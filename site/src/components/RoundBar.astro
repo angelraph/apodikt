@@ -1,0 +1,22 @@
+---
+import { COMMIT_BLOCKS as c, REVEAL_BLOCKS as r, ROUND_BLOCKS as n } from "../data/site";
+const parts = [["commit", "Answer", c, "Miners search and seal"], ["reveal", "Publish", r, ""], ["settle", "Check and pay", n - c - r, "Validators check"]] as const;
+---
+<div class="clock" data-hand>
+  <div class="track">
+    {parts.map(([k, t, size, d]) => <div data-phase={k} style={`flex:${size}`}><b>{t}</b>{d && <span>{d}</span>}</div>)}
+    <i aria-hidden="true"></i>
+  </div>
+  <div class="marks" aria-hidden="true"><span style="left:0">0</span><span style={`left:${(c / n) * 100}%`}>{c}</span><span style={`left:${((c + r) / n) * 100}%`}>{c + r}</span><span style="right:0">{n} blocks</span></div>
+</div>
+<style>
+  .track { position: relative; display: flex; gap: 4px; height: 92px; }
+  .track > div { border-radius: 12px; background: #dfe8e8; padding: 14px 16px; min-width: 0; overflow: hidden; line-height: 1.35; transition: background-color .4s, color .4s; }
+  .track b { font-weight: 580; display: block; } .track span { font-size: 14.5px; color: var(--soft); }
+  .track > div[data-phase="reveal"] { padding-inline: 10px; }
+  .track > div[data-now] { background: var(--proof); color: #fff; } .track > div[data-now] span { color: #dff5ec; }
+  .track i { position: absolute; top: -8px; bottom: -8px; left: calc(var(--at, -1) * 100%); width: 3px; border-radius: 3px; background: var(--break); transition: left .8s var(--ease); }
+  .clock:not([style]) .track i { display: none; }
+  .marks { position: relative; height: 26px; margin-top: 10px; font-size: 14px; color: var(--soft); } .marks span { position: absolute; } .marks span:nth-child(2) { transform: translateX(-50%); }
+  @media (max-width: 760px) { .track > div { padding: 10px; font-size: 14.5px; } .track > div[data-phase="reveal"] { writing-mode: vertical-rl; padding: 8px 4px; display: grid; align-items: center; } .track span { font-size: 13px; } .marks span:nth-child(3) { display: none; } }
+</style>

@@ -1,0 +1,14 @@
+---
+import type { Verdict } from "../data/tasks";
+interface Props { is: Verdict; big?: boolean }
+const { is, big = false } = Astro.props;
+const label = { HOLDS: "Proven", BROKEN: "Broken", OPEN: "Not settled" }[is];
+---
+<span class:list={["verdict", is.toLowerCase(), { big }]}>
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    {is === "HOLDS" && <path d="m2.5 7.5 3 3 6-7" />}
+    {is === "BROKEN" && <path d="m2 12 4-4M8 6l4-4M4 3.5 5.5 6M8.5 8l2 2.5" />}
+    {is === "OPEN" && <path d="M3 7h.01M7 7h.01M11 7h.01" />}
+  </svg>
+  {label}
+</span>

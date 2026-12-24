@@ -1,0 +1,32 @@
+---
+import Doc from "../../layouts/Doc.astro";
+import { breakExample, proofExample } from "../../data/tasks";
+const pretty = (v: unknown) => JSON.stringify(v, null, 2);
+const steps = breakExample.certificate!.trace!.steps;
+const short = { ...breakExample.certificate, trace: { constructor_args: "0x", steps: [steps[6], steps[7]] } };
+---
+<Doc title="Certificates" heading="What an answer looks like" description="The format of Apodikt proofs and breaks." lead="A certificate is a small JSON file. It is the only thing a validator judges. How you found it does not matter." toc={[["proof", "A proof"], ["language", "The fact language"], ["break", "A break"], ["limits", "Limits"], ["digest", "Fingerprint"]]}>
+  <h2 id="proof">A proof</h2>
+  <p>A proof gives one fact for each place where the contract can loop: between transactions (<code>state</code>), while it calls other contracts (<code>reentry</code>) and at the start of each loop. This one is real:</p>
+  <pre tabindex="0"><code>{pretty(proofExample.certificate)}</code></pre>
+  <p>The judge asks both solvers three things. Is the fact true when the contract starts? Does every step keep it true? Does it rule out a failure? All three must be confirmed.</p>
+  <h2 id="language">The fact language</h2>
+  <p>Facts put the operator first and use the contract’s own variable names. A name with a mark, such as <code>supply'</code>, is the value after the step.</p>
+  <div class="scroll"><table><thead><tr><th scope="col">Write</th><th scope="col">To say</th></tr></thead><tbody>
+    <tr><td><code>(&lt;= supply cap)</code></td><td>supply is at most cap</td></tr>
+    <tr><td><code>(or a b)</code>, <code>(and a b)</code>, <code>(not a)</code>, <code>(=&gt; a b)</code></td><td>or, and, not, if a then b</td></tr>
+    <tr><td><code>(at balances k)</code></td><td>the balance of k</td></tr>
+    <tr><td><code>(.owner (at stakes k))</code></td><td>the owner field of k’s stake</td></tr>
+    <tr><td><code>(forall k (&lt;= (at balances k) cap))</code></td><td>the same for every k</td></tr>
+  </tbody></table></div>
+  <p>There is no way yet to talk about the sum of a mapping.</p>
+  <h2 id="break">A break</h2>
+  <p>A break is a list of transactions, run in order against a fresh copy of the contract. These are the last two of a real one:</p>
+  <pre tabindex="0"><code>{pretty(short)}</code></pre>
+  <p><code>data</code> is the encoded function call, <code>value</code> is the amount sent in wei, and <code>wait</code> is the number of seconds that pass before the step. A step can also deploy a helper contract with <code>deploy</code> and <code>at</code>. The break counts only if one of the target’s own rules fails.</p>
+  <h2 id="limits">Limits</h2>
+  <ul><li>64,000 bytes per certificate</li><li>64 transactions and 30 million gas per break</li><li>240 seconds and 3 GB of memory to judge one</li><li>fixed solver step budgets, so the same proof gets the same result on every machine</li></ul>
+  <h2 id="digest">Fingerprint</h2>
+  <p>A certificate’s fingerprint is the SHA-256 of its JSON with sorted keys and no spaces. A miner seals this text, hashed with SHA-256:</p>
+  <pre tabindex="0"><code>apodikt-v1|hotkey|round|task|verdict|fingerprint</code></pre>
+</Doc>

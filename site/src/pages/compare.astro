@@ -1,0 +1,25 @@
+---
+import Base from "../layouts/Base.astro";
+const rows = [
+  ["Unit tests", "The cases you thought of", "No", "Yes, for those cases"],
+  ["Random testing (fuzzing)", "Many random cases", "No", "Yes, when it finds a failure"],
+  ["Manual audit", "Whatever the auditor looks for, including things you never asked", "No, it is expert judgement", "Sometimes"],
+  ["AI review", "Whatever the model notices", "No", "Only if someone checks its claim"],
+  ["Free automatic provers", "The rule you wrote", "Yes, for easier rules", "Yes"],
+  ["Apodikt", "The rule you wrote", "Yes, within the compiler’s model", "Yes, you can run the break yourself"],
+];
+---
+<Base title="Compare" description="How Apodikt differs from tests, audits, fuzzing and AI reviews.">
+  <div class="wrap">
+    <header class="page-head"><h1>Where this fits</h1><p class="lead">Apodikt does not replace good tests or a good auditor. It does one job: it settles a rule you already care about, with evidence anyone can check.</p></header>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th scope="col">Method</th><th scope="col">What it looks at</th><th scope="col">Can it show a rule never fails?</th><th scope="col">Can you check the finding yourself?</th></tr></thead>
+      <tbody>{rows.map((r) => <tr class={r[0] === "Apodikt" ? "us" : ""}><th scope="row">{r[0]}</th><td data-label="Looks at">{r[1]}</td><td data-label="Shows a rule never fails">{r[2]}</td><td data-label="You can check it">{r[3]}</td></tr>)}</tbody>
+    </table></div>
+    <div class="two" style="margin:clamp(48px,7vw,88px) 0 112px">
+      <section class="panel"><h2>Use it when</h2><ul><li>one rule must hold no matter what</li><li>free tools gave up on that rule</li><li>you need evidence that others can check without trusting you</li></ul></section>
+      <section class="panel"><h2>Use something else when</h2><ul><li>you do not know what could go wrong yet; start with an audit</li><li>the rule depends on prices or people, which code cannot state</li><li>the contract relies on inline assembly, which is not supported</li></ul></section>
+    </div>
+  </div>
+</Base>
+<style> .us th, .us td { background: var(--proof-wash); } .us th { padding-left: 14px; } .panel h2 { font-size: 27px; margin-bottom: 14px; } ul { padding-left: 20px; } li + li { margin-top: 8px; } @media (max-width: 760px) { table.stack tr.us { padding: 16px; border-radius: 14px; background: var(--proof-wash); } .us th { padding-left: 0; } } </style>

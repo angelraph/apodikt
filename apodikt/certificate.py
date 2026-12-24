@@ -1,0 +1,71 @@
+"""One entry point for judging an answer, run in a limited child process."""
+from __future__ import annotations
+
+import hashlib
+import json
+import multiprocessing as mp
+from dataclasses import asdict
+
+from .encode import Task
+
+MAX_BYTES = 64_000
+WALL_SECONDS = 240  # safety net only; solver step limits decide first
+MEMORY_BYTES = 3 * 1024**3
+
+
+def canonical(cert: dict) -> bytes:
+    return json.dumps(cert, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
+
+
+def digest(cert: dict) -> str:
+    return hashlib.sha256(canonical(cert)).hexdigest()
+
+
+def judge(task: Task, cert: dict) -> dict:
+    """Judge in this process. Prefer `judge_safely` for untrusted input."""
+    from . import check_broken, check_holds, reality
+
+    if not isinstance(cert, dict) or cert.get("task") != task.task_id:
+        return {"ok": False, "reason": "certificate is for a different task"}
+    if len(canonical(cert)) > MAX_BYTES:
+        return {"ok": False, "reason": "certificate is too large"}
+    if cert.get("verdict") == "HOLDS":
+        verdict = asdict(check_holds.check(task, cert.get("invariants")))
+        if verdict["ok"]:
+            clash = reality.contradiction(task, cert["invariants"], seed=digest(cert))
+            if clash:
+                return {"ok": False, "model_gap": True, "reason": clash}
+        return verdict
+    if cert.get("verdict") == "BROKEN":
+        return asdict(check_broken.check(task, cert.get("trace")))
+    return {"ok": False, "reason": "verdict must be HOLDS or BROKEN"}
+
+
+def _child(task, cert, pipe):
+    try:
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
+    except ImportError:
+        pass  # not available on Windows; the CLI still works there
+    try:
+        pipe.send(judge(task, cert))
+    except BaseException as err:  # noqa: BLE001 - report, never crash the validator
+        pipe.send({"ok": False, "undecided": True, "reason": f"checker stopped: {type(err).__name__}"})
+
+
+def judge_safely(task: Task, cert: dict, seconds: int = WALL_SECONDS) -> dict:
+    ctx = mp.get_context("spawn")
+    here, there = ctx.Pipe(duplex=False)
+    proc = ctx.Process(target=_child, args=(task, cert, there), daemon=True)
+    proc.start()
+    there.close()
+    try:
+        if here.poll(seconds):
+            return here.recv()
+        return {"ok": False, "undecided": True, "reason": "checker ran out of time"}
+    except EOFError:
+        return {"ok": False, "undecided": True, "reason": "checker crashed"}
+    finally:
+        proc.kill()
+        proc.join()

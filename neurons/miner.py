@@ -1,0 +1,168 @@
+"""Miner: solve this round's tasks, seal the answers, publish them afterwards.
+
+    python -m neurons.miner --network test --netuid N --wallet miner/default --ip YOUR_PUBLIC_IP
+
+Replace `answer()` with something smarter: that is where miners compete.
+The wallet's coldkey signs commitments, so give the miner its own wallet and
+keep only fee money in it.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import re
+import threading
+import urllib.request
+from concurrent.futures import ProcessPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import bittensor as bt
+
+import corpus
+from apodikt import certificate, chain, ledger, score, solver
+from apodikt.params import deadline, round_of, start
+
+log = logging.getLogger("miner")
+
+
+def answer(task_id: str) -> dict | None:
+    """Return a certificate that the real judge accepts, or None."""
+    task = corpus.load(task_id)
+    cert = solver.solve(task, tries=300, seconds=90)
+    return cert if cert and certificate.judge(task, cert)["ok"] else None
+
+
+class Vault:
+    """Certificates on disk. Each is served only once its round has closed."""
+
+    def __init__(self, folder: str):
+        self.folder = Path(folder)
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.block = 0
+
+    def path(self, round_id: int, slot: int) -> Path:
+        return self.folder / f"{round_id}-{slot}.json"
+
+    def put(self, round_id: int, slot: int, cert: dict) -> None:
+        self.path(round_id, slot).write_bytes(certificate.canonical(cert))
+
+    def get(self, round_id: int, slot: int) -> bytes | None:
+        path = self.path(round_id, slot)
+        return path.read_bytes() if self.block > deadline(round_id) and path.exists() else None
+
+
+def serve(vault: Vault, port: int) -> None:
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            m = re.fullmatch(r"/(\d{1,12})/(\d{1,3})", self.path)
+            body = vault.get(int(m[1]), int(m[2])) if m else None
+            self.send_response(200 if body else 404)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body or b"")))
+            self.end_headers()
+            self.wfile.write(body or b"")
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("", port), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+def published_rounds(url: str) -> list[dict]:
+    """The validator's public history, which fixes which tasks are open."""
+    with urllib.request.urlopen(f"{url}/rounds/", timeout=10) as r:
+        names = re.findall(r'href="(\d+)\.json"', r.read(4_000_000).decode())
+    out = []
+    for n in sorted(map(int, names)):
+        with urllib.request.urlopen(f"{url}/rounds/{n}.json", timeout=10) as r:
+            out.append(json.loads(r.read(8_000_000)))
+    return out
+
+
+class Miner:
+    def __init__(self, args):
+        self.args = args
+        self.wallet = bt.Wallet(args.wallet, **({"path": args.wallet_path} if args.wallet_path else {}))
+        self.hotkey = self.wallet.hotkey.ss58_address
+        self.vault = Vault(args.answers)
+        self.known: dict[str, dict | None] = {}
+
+    async def play(self, net, round_id: int, pool) -> None:
+        history = await asyncio.to_thread(published_rounds, self.args.validator)
+        history = [r for r in history if r["round"] < round_id]
+        beacon = await chain.block_hash(net, start(round_id))
+        tasks = list(ledger.plan(sorted(corpus.entries()), history, beacon))
+        log.info("round %s: %s tasks", round_id, len(tasks))
+        loop = asyncio.get_running_loop()
+
+        async def one(slot: int, task_id: str):
+            if task_id not in self.known:
+                self.known[task_id] = await loop.run_in_executor(pool, answer, task_id)
+            return slot, task_id, self.known[task_id]
+
+        for next_done in asyncio.as_completed([one(s, t) for s, t in enumerate(tasks)]):
+            slot, task_id, cert = await next_done
+            if cert is None:
+                log.info("  slot %s: no answer", slot)
+                continue
+            if await net.block() >= deadline(round_id):
+                log.info("  slot %s: solved too late", slot)
+                continue
+            self.vault.put(round_id, slot, cert)
+            commitment = score.commitment(self.hotkey, round_id, task_id, cert["verdict"], certificate.digest(cert))
+            result = await chain.seal(net, self.wallet, self.args.netuid, slot, commitment)
+            log.info("  slot %s: %s sealed in %s", slot, cert["verdict"], result.extrinsic_id or result.message)
+
+    async def clock(self, net) -> None:
+        async for header in net.blocks():
+            self.vault.block = header.number
+
+    async def run(self) -> None:
+        async with chain.connect(self.args.network) as net:
+            self.vault.block = await net.block()
+            clock = asyncio.create_task(self.clock(net))
+            if self.args.ip:
+                result = await chain.announce(net, self.wallet, self.args.netuid, self.args.ip, self.args.port)
+                log.info("announced %s:%s %s", self.args.ip, self.args.port, result.message)
+            last, count = -1, 0
+            with ProcessPoolExecutor(self.args.solvers) as pool:
+                while not self.args.rounds or count < self.args.rounds:
+                    if clock.done():
+                        clock.result()
+                    now = round_of(self.vault.block)
+                    if now > last and self.vault.block < deadline(now):
+                        try:
+                            await self.play(net, now, pool)
+                            last, count = now, count + 1
+                        except OSError as err:
+                            log.warning("validator records not reachable: %s", err)
+                    await asyncio.sleep(1)
+                await net.wait_for_block(start(last + 1))  # keep serving until the round is settled
+            clock.cancel()
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--network", default="test")
+    p.add_argument("--netuid", type=int, required=True)
+    p.add_argument("--wallet", default="miner/default", help="WALLET/HOTKEY")
+    p.add_argument("--wallet-path", help="wallet folder (default: ~/.bittensor/wallets)")
+    p.add_argument("--validator", required=True, help="web address of a validator's public records")
+    p.add_argument("--ip", help="public address where validators can reach this miner")
+    p.add_argument("--port", type=int, default=8091)
+    p.add_argument("--answers", default="answers", help="folder for certificates")
+    p.add_argument("--solvers", type=int, default=2, help="tasks attempted at once")
+    p.add_argument("--rounds", type=int, default=0)
+    args = p.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    miner = Miner(args)
+    serve(miner.vault, args.port)
+    asyncio.run(miner.run())
+
+
+if __name__ == "__main__":
+    main()

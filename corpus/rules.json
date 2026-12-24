@@ -1,0 +1,688 @@
+[
+[
+"0x9b37039c981151742d8e5539cccf99dc69bb85d5",
+"UShardStakingRewards",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No staker owns more than the whole pool."
+],
+[
+"0xa047aa7baa7e5d6c9ff84d893fa8a2123bf8be52",
+"FlipBattle",
+"",
+"totalMinted <= maxSupply",
+"Minting never exceeds the maximum supply."
+],
+[
+"0x784c8f1e70fd86919b2630f5b1536812cd1fdbb4",
+"Saving",
+"address a",
+"balanceOf(a) <= totalSupply()",
+"No account can hold more than the total supply."
+],
+[
+"0x784c8f1e70fd86919b2630f5b1536812cd1fdbb4",
+"Saving",
+"address a",
+"savedAmount[a] <= totalSupply()",
+"No saver has more on record than the pool."
+],
+[
+"0x78c921fc636dd38c351127c32e6c55c44f1d511e",
+"Saving",
+"address a",
+"balanceOf(a) <= totalSupply()",
+"No account can hold more than the total supply."
+],
+[
+"0x78c921fc636dd38c351127c32e6c55c44f1d511e",
+"Saving",
+"address a",
+"savedAmount[a] <= totalSupply()",
+"No saver has more on record than the pool."
+],
+[
+"0xf1acfb5d95bc090bc55d8ae58a8df4081d73e009",
+"CodyfightToken",
+"",
+"_totalSupply <= 127000001 ether",
+"Supply never grows."
+],
+[
+"0x4233f284E96D92590a80BF2b19Ba6741FbC35533",
+"ASIA",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x8b07C08638e3C854BfA972E2103174D7F51e9041",
+"FKCASH",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x8DF619c6f4A07d9E4AD8f3e5eb46cd08e5C44463",
+"KINGCZ",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x2137d2aDED24aCd8FF68DA9900f6D86E9F76aA82",
+"Token",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x10821Fdfb49c5CC77b6CAB20e0b6B4bc8A0d26fa",
+"Leo",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x3B39BE2138eb087291369F336F135EDD1C094A0c",
+"LoyaltyLabs",
+"address a",
+"balances[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x3be3c62d9f4BB0cFF47421fCE3CC2C2d7be8c1F6",
+"Love",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x311a570b1f4a0044e214c49d64f1a18000ced8e9",
+"TheCryptoVolcano",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x3bbef829c0c6c8d2028e529530e3279a6c4a673e",
+"Worldcorecoin",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x427A03Fb96D9A94A6727fbcfbBA143444090dd64",
+"PIXL",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x4263291CF4F8Cd6f57B0C84256E552460cbf7d2d",
+"zeroHoDL",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x784c8f1e70fd86919b2630f5b1536812cd1fdbb4",
+"Saving",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x78c921fc636dd38c351127c32e6c55c44f1d511e",
+"Saving",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x8a928c618523d9876248adcf3cb7af2045d5bfea",
+"Void",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x8d0C13b485eB69548D99768956729c6179b96BA3",
+"SAO",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x79cd1ce78cc296109fd9455ad5cf1c753e1eb7c9",
+"BrokenTime",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x8d5b26d6bd280a991f9164f2ca8fe60adc2b3728",
+"SERINU",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x8d549579e8207391391a091c6abf9f51ba4ceb13",
+"ST_Standard_Token",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x9442e6a551f0e5c4e12d3f9a8f9e4e7a293c634f",
+"DeadCat",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x9bF72Ae7A4108247d7D42a8ec01d9Cff1D7a5DAF",
+"FTX",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xa01df624d9e215b3437a611e509dfd7a6d972e6a",
+"Fortune",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xa0ebb2e552363fab2d294fe796454dbc44b8403a",
+"Token",
+"address a",
+"balances[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x9b7e44900df4b461209a876546f68122e003bfcb",
+"BeautyOfImperfection",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xb7388A6f0b85F9ca98dB9C2737Cf0e1D93E0A212",
+"PlanetGPT",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xb74eb33ed41db55a84abd8b9cd10a723cb0e06da",
+"MyToken",
+"address a",
+"balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xa0c0e37afaeba67943e2f6589980dd2825881855",
+"Saving",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xD666Fdb74e611A97B1619c79E22A2eDCe66FA31d",
+"TOKEN",
+"address a",
+"balances[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xb79f4e5f2760943e2DA08c3c4996F45642f244F8",
+"TokensnifferGay",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xd608b0ea41afffd539f40151d910228bea00182c",
+"Token",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xe852457e59862bd60cc1732585c0bdcca1d3767b",
+"Token",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xE8dBBb7E074213a8adb56E5D653589C7C3167B1C",
+"cockballs",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xe882D0cA63E5e0b9b1e5C26c88457Ca51bf3Fc8b",
+"Token",
+"address a",
+"balances[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xF0B6E2E359F3DeA543b744bD3ce196F23b645B88",
+"MrJesusWasHere",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xf05f35bea7059e7b2c84b8d3afb8bcced6525aa5",
+"LLA",
+"address a",
+"balances[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xf1175209E05c0D6cab1bf0243031F1959851477E",
+"MMC",
+"address a",
+"balanceOf[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xf130fc93a147be564a36c810dad749610eea6f7a",
+"OxCoinToken",
+"address a",
+"balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xf1acfb5d95bc090bc55d8ae58a8df4081d73e009",
+"CodyfightToken",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xe8f8b89e21c76b4a70306686e1550ca71a9761b4",
+"ProtectiveShield",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xff3882a90816f0d956075ea637bab464e46b1bcc",
+"EverHulk",
+"address a",
+"balances[a] <= totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xffc14642a9e13cfb0b5cd1b4bba385c91d5f2566",
+"LiveFantasySports",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0xf1c802e56bd6c023bf40a606fc989bd4fad5a9f0",
+"BrokeToken",
+"address a",
+"_balances[a] <= _totalSupply",
+"No account can hold more than the total supply."
+],
+[
+"0x4233f284E96D92590a80BF2b19Ba6741FbC35533",
+"ASIA",
+"",
+"buyFee <= 25",
+"The buy fee never exceeds 25%."
+],
+[
+"0x8b07C08638e3C854BfA972E2103174D7F51e9041",
+"FKCASH",
+"",
+"buyFee <= 25",
+"The buy fee never exceeds 25%."
+],
+[
+"0x8DF619c6f4A07d9E4AD8f3e5eb46cd08e5C44463",
+"KINGCZ",
+"",
+"buyFee <= 25",
+"The buy fee never exceeds 25%."
+],
+[
+"0x4233f284E96D92590a80BF2b19Ba6741FbC35533",
+"ASIA",
+"",
+"buyFee <= 100",
+"This fee never exceeds 100%."
+],
+[
+"0x4233f284E96D92590a80BF2b19Ba6741FbC35533",
+"ASIA",
+"",
+"sellFee <= 100",
+"This fee never exceeds 100%."
+],
+[
+"0x8b07C08638e3C854BfA972E2103174D7F51e9041",
+"FKCASH",
+"",
+"buyFee <= 100",
+"This fee never exceeds 100%."
+],
+[
+"0x8b07C08638e3C854BfA972E2103174D7F51e9041",
+"FKCASH",
+"",
+"sellFee <= 100",
+"This fee never exceeds 100%."
+],
+[
+"0x8DF619c6f4A07d9E4AD8f3e5eb46cd08e5C44463",
+"KINGCZ",
+"",
+"buyFee <= 100",
+"This fee never exceeds 100%."
+],
+[
+"0x8DF619c6f4A07d9E4AD8f3e5eb46cd08e5C44463",
+"KINGCZ",
+"",
+"sellFee <= 100",
+"This fee never exceeds 100%."
+],
+[
+"0xf130fc93a147be564a36c810dad749610eea6f7a",
+"OxCoinToken",
+"",
+"feePoint <= 100",
+"This fee never exceeds 100%."
+],
+[
+"0xf130fc93a147be564a36c810dad749610eea6f7a",
+"OxCoinToken",
+"",
+"feeRatio <= 100",
+"This fee never exceeds 100%."
+],
+[
+"0x949c9763636716bbaaa0df70e5afa8dd78544424",
+"Staking",
+"uint256 a",
+"stakes[a].tokenId == 0 || stakes[a].tokenId == a",
+"A stake is always filed under the NFT it holds."
+],
+[
+"0x949c9763636716bbaaa0df70e5afa8dd78544424",
+"Staking",
+"uint256 a",
+"stakes[a].owner != address(0) || stakes[a].startTime == 0",
+"A stake with no owner has no start time."
+],
+[
+"0xf1c6c8F078B957069286A8c954E7F4c1AeCC17Ba",
+"KONG_LP_LOCK_180D",
+"",
+"isWithdrawalTriggered == (lockUpEndTime != 0)",
+"The withdrawal flag and the unlock time always agree."
+],
+[
+"0xf1c6c8F078B957069286A8c954E7F4c1AeCC17Ba",
+"KONG_LP_LOCK_180D",
+"",
+"!isWithdrawalTriggered || isNFTLocked",
+"A withdrawal can be pending only while the NFT is locked."
+],
+[
+"0xf1c6c8F078B957069286A8c954E7F4c1AeCC17Ba",
+"KONG_LP_LOCK_180D",
+"",
+"lockUpEndTime == 0 || lockUpEndTime >= 180 days",
+"An unlock time is never shorter than the lock period."
+],
+[
+"0x9b37039c981151742d8e5539cccf99dc69bb85d5",
+"UShardStakingRewards",
+"address a",
+"userRewardPerTokenPaid[a] <= rewardPerTokenStored",
+"No user is ahead of the reward index."
+],
+[
+"0x9b37039c981151742d8e5539cccf99dc69bb85d5",
+"UShardStakingRewards",
+"",
+"updatedAt <= finishAt",
+"Reward accounting never runs past the end of the period."
+],
+[
+"0x9b37039c981151742d8e5539cccf99dc69bb85d5",
+"UShardStakingRewards",
+"",
+"rewardRate == 0 || duration > 0",
+"Rewards flow only when a duration is set."
+],
+[
+"0x9b37039c981151742d8e5539cccf99dc69bb85d5",
+"UShardStakingRewards",
+"",
+"rewardRate == 0 || finishAt > 0",
+"Rewards flow only when an end date is set."
+],
+[
+"0xa047aa7baa7e5d6c9ff84d893fa8a2123bf8be52",
+"FlipBattle",
+"",
+"mintedAstra + mintedThunder + mintedGrabber + mintedCustom == totalMinted",
+"The four counters always add up to the total."
+],
+[
+"0xa047aa7baa7e5d6c9ff84d893fa8a2123bf8be52",
+"FlipBattle",
+"",
+"mintedAstra + mintedCustom <= totalMinted",
+"Two of the counters never exceed the total."
+],
+[
+"0xFF7D3CF73f7b6B73B28f864ca244a2F8b1C1efc2",
+"TokenRewardContract",
+"address a",
+"myReceivedReward[a] <= totalReceivedReward",
+"No user received more than everyone together."
+],
+[
+"0xFF7D3CF73f7b6B73B28f864ca244a2F8b1C1efc2",
+"TokenRewardContract",
+"address a",
+"myReceivedReward[a] == 0 || lastClaimTime[a] > 0",
+"Anyone who received a reward has a claim time."
+],
+[
+"0xFF7D3CF73f7b6B73B28f864ca244a2F8b1C1efc2",
+"TokenRewardContract",
+"address a",
+"lastClaimTime[a] == 0 || myReceivedReward[a] > 0",
+"A claim time is recorded only for a real reward."
+],
+[
+"0x3b3Dce4674179934F43B607529e1362e021aBBe4",
+"Treasury",
+"",
+"lpTokenPrice == previousLpTokenPrice",
+"The stored price always equals the highest price seen."
+],
+[
+"0x3b3Dce4674179934F43B607529e1362e021aBBe4",
+"Treasury",
+"",
+"mintAmount == lpTokens * lpTokenPrice / 1e18",
+"The mint amount always matches tokens times price."
+],
+[
+"0x316d5ab453c0246c6db0a88b06a9190434a26619",
+"RiperAuction",
+"uint256 a",
+"(maxBids[a] == 0) == (winners[a] == address(0))",
+"An NFT has a winner exactly when it has a bid."
+],
+[
+"0x316d5ab453c0246c6db0a88b06a9190434a26619",
+"RiperAuction",
+"uint256 a",
+"winners[a] == address(0) || maxBids[a] > 0",
+"No one can win without paying."
+],
+[
+"0x316d5ab453c0246c6db0a88b06a9190434a26619",
+"RiperAuction",
+"",
+"startTimeAuction <= endTimeAuction",
+"An auction never ends before it starts."
+],
+[
+"0x4258d0e3c3e2860d0d1eb450aec99aa3a042368e",
+"ZikopikaMarketPlace",
+"uint256 a",
+"a % 2 == 0 || idToItem[a]._owner == address(0)",
+"Listings only ever use even numbers."
+],
+[
+"0x4258d0e3c3e2860d0d1eb450aec99aa3a042368e",
+"ZikopikaMarketPlace",
+"uint256 a",
+"a < itemCounter || idToItem[a]._nftContract == address(0)",
+"No listing exists beyond the counter."
+],
+[
+"0x4258d0e3c3e2860d0d1eb450aec99aa3a042368e",
+"ZikopikaMarketPlace",
+"uint256 a",
+"idToItem[a]._owner == address(0) || idToItem[a]._id == a",
+"A listing is stored under its own number."
+],
+[
+"0x4258d0e3c3e2860d0d1eb450aec99aa3a042368e",
+"ZikopikaMarketPlace",
+"uint256 a",
+"idToItem[a]._offer == 0",
+"Offers are never recorded."
+],
+[
+"0x21aB368efd099702d83974f9d4345C47b97dF635",
+"TokenTimelock",
+"address a",
+"ReleaseTime[a] == 0 || ReleaseTime[a] > 30 days",
+"A recorded lock is at least a month long."
+],
+[
+"0x1006dc7c926d78ff72301f3a7b869966fb94a32f",
+"CryptoPot",
+"uint256 a",
+"!_tokenId2taken[a] || (a > 0 && a <= 100)",
+"Only tickets 1 to 100 can be taken."
+],
+[
+"0x1006dc7c926d78ff72301f3a7b869966fb94a32f",
+"CryptoPot",
+"uint256 a",
+"!_tokenId2taken[a] || _tokenId2address[a] != address(0)",
+"A taken ticket has an owner."
+],
+[
+"0x1006dc7c926d78ff72301f3a7b869966fb94a32f",
+"CryptoPot",
+"",
+"!_coolPeriodStarted || _contestId > 1",
+"A cool period follows a finished contest."
+],
+[
+"0x1006dc7c926d78ff72301f3a7b869966fb94a32f",
+"CryptoPot",
+"",
+"!_coolPeriodStarted || _winnerBlock > 0",
+"A cool period always has a winner block."
+],
+[
+"0x1006dc7c926d78ff72301f3a7b869966fb94a32f",
+"CryptoPot",
+"",
+"_winnerPrice <= _price * _maxPlayers",
+"The prize is always covered by full ticket sales."
+],
+[
+"0x78e90f179d4497ac7750c287406984137737cc17",
+"CTMinter",
+"address a",
+"whitelist[a] <= 1000",
+"No whitelist entry exceeds 1000 mints."
+],
+[
+"0x78e90f179d4497ac7750c287406984137737cc17",
+"CTMinter",
+"",
+"price <= 0.01 ether",
+"The mint price never rises above its launch price."
+],
+[
+"0x8B100598eBEC91af6438E8b4a6A9c4a533fC6724",
+"zenApeTokenAccessControlBasic",
+"",
+"featurePrice >= 1 ether",
+"The feature always costs at least 1 token."
+],
+[
+"0xd650f524A417C746787f7047F38aDA7696b1718F",
+"DIAMONDS_tokenswap",
+"",
+"blocked == 0",
+"Blocked deposits are never added to the counter meant to track them."
+],
+[
+"0x783c66bfcdf7dd60f00af78d2501113923915d98",
+"ClaimableContract",
+"",
+"totalTokenClaimed == 0",
+"The claimed total is never updated."
+],
+[
+"0x784c8f1e70fd86919b2630f5b1536812cd1fdbb4",
+"Saving",
+"",
+"timeLock == 3 days && yearly == 365 days",
+"The lock and year lengths never change."
+],
+[
+"0x78c921fc636dd38c351127c32e6c55c44f1d511e",
+"Saving",
+"",
+"timeLock == 3 days && yearly == 365 days",
+"The lock and year lengths never change."
+],
+[
+"0x4233f284E96D92590a80BF2b19Ba6741FbC35533",
+"ASIA",
+"",
+"buyFee <= 100 && sellFee <= 100",
+"Fees never exceed 100%."
+],
+[
+"0x8b07C08638e3C854BfA972E2103174D7F51e9041",
+"FKCASH",
+"",
+"buyFee <= 100 && sellFee <= 100",
+"Fees never exceed 100%."
+],
+[
+"0x8DF619c6f4A07d9E4AD8f3e5eb46cd08e5C44463",
+"KINGCZ",
+"",
+"buyFee <= 100 && sellFee <= 100",
+"Fees never exceed 100%."
+]
+]

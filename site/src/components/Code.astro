@@ -1,0 +1,4 @@
+---
+const { code } = Astro.props as { code: string };
+---
+<div class="codebox"><pre tabindex="0"><code>{code}</code></pre><button class="copy" type="button" data-copy={code}>Copy</button></div>

@@ -1,0 +1,60 @@
+---
+import Base from "../layouts/Base.astro";
+import Verdict from "../components/Verdict.astro";
+import { breakExample as b, slug } from "../data/tasks";
+const next = [["/verify", "See a rule break", "Run a real example. It takes about ten seconds."], ["/how-it-works", "See how a round works", "From question to payment, step by step."], ["/glossary", "Look up a word", "Every technical term, in plain language."]];
+---
+<Base title="New here" description="What Apodikt does, explained in plain words. No crypto knowledge needed.">
+  <div class="wrap narrow">
+    <header class="page-head"><h1>The whole idea, in plain words</h1><p class="lead">You need no crypto knowledge for this page. It takes about three minutes.</p></header>
+
+    <section><h2>Start with a vending machine</h2>
+      <p>You own a vending machine. It has one rule you care about: <strong>nobody gets a drink without paying.</strong></p>
+      <p>You could watch it for a week and see no problem. But that only tells you about that week. Someone might press three buttons in an odd order next month and walk away with a free drink.</p>
+      <p>You would like one of two things instead:</p>
+      <div class="two pair">
+        <div class="panel"><Verdict is="HOLDS" /><p>A complete argument that no order of buttons, ever, can release a free drink.</p></div>
+        <div class="panel"><Verdict is="BROKEN" /><p>The exact buttons that do release one, so you can press them yourself and see.</p></div>
+      </div>
+      <p>Both answers are useful, and neither one asks you to trust anybody.</p>
+    </section>
+
+    <section><h2>A smart contract is that machine</h2>
+      <p>A smart contract is a small program that runs on a blockchain. Many of them hold money. Anyone in the world can press the buttons, and once the program is published its code usually cannot be changed. A mistake can be expensive and permanent.</p>
+      <p>So the same question matters: is there <em>any</em> order of actions that breaks an important rule?</p>
+    </section>
+
+    <section><h2>Here is a real one</h2>
+      <p>A published contract called <code>{b.contract}</code> lets people mint items and has a maximum supply. A sensible rule is: <strong>{b.statement.toLowerCase().replace(/^./, (c) => c.toUpperCase())}</strong></p>
+      <p>It sounds safe. But the owner can mint four items and then lower the maximum to three. Now more items exist than the maximum allows. Two free checking tools did not find that. Our miner did.</p>
+      <p><a class="btn" href={`/verify?task=${slug(b)}`}>Watch it happen in your browser</a></p>
+    </section>
+
+    <section><h2>Who finds the answers?</h2>
+      <p>Finding an answer can be hard. Checking one is easy, like a finished jigsaw puzzle. So Apodikt is designed as an open competition:</p>
+      <ul>
+        <li><strong>Miners</strong> look for answers, using any method they like.</li>
+        <li><strong>Validators</strong> check every answer. They do not need to trust the miner.</li>
+        <li><strong>The first correct answer</strong> earns that task’s reward.</li>
+      </ul>
+      <p>The competition will run on Bittensor, a network that pays people for useful digital work. It is not running yet. The checking tool and the results on this site are.</p>
+    </section>
+
+    <section><h2>What an answer does not tell you</h2>
+      <p>A proof covers one rule. It does not say that the whole contract is safe, just as a machine that never gives free drinks can still overheat. Choosing good rules is part of the work.</p>
+    </section>
+
+    <h2>What next?</h2>
+    <ul class="next">{next.map(([h, t, d]) => <li><a href={h}><b>{t}</b><span>{d}</span></a></li>)}</ul>
+  </div>
+</Base>
+<style>
+  .narrow { max-width: 820px; padding-bottom: 112px; font-size: 19px; }
+  section { margin-bottom: 64px; } section > * + * { margin-top: 18px; }
+  h2 { font-size: clamp(26px, 3vw, 34px); }
+  .pair p { margin-top: 12px; font-size: 17px; }
+  ul:not(.next) { padding-left: 22px; } li + li { margin-top: 8px; }
+  .next { list-style: none; padding: 0; margin-top: 16px; border-top: 1px solid var(--ink); }
+  .next li { margin: 0; } .next a { display: block; padding: 18px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .next a:hover b { text-decoration: underline; } .next b { font-weight: 580; font-size: 20px; } .next span { display: block; color: var(--soft); font-size: 16.5px; }
+</style>

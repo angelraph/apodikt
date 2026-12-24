@@ -1,0 +1,48 @@
+---
+import Base from "../layouts/Base.astro";
+import RoundBar from "../components/RoundBar.astro";
+---
+<Base title="Live network" description="Bittensor blocks as they arrive, read straight from the network by your browser.">
+  <div class="wrap">
+    <header class="page-head"><h1>Live from Bittensor</h1><p class="lead">Your browser is connected straight to Bittensor’s public servers. There is no copy in between and no stored data. If the connection drops, this page says so.</p></header>
+    <section class="panel tell" data-net="test" data-live="wait">
+      <div><p class="st"><span class="dot"></span><span data-test="state" role="status">Connecting</span></p><h2>Testnet block</h2></div>
+      <p class="mono big" data-test="block">…</p>
+      <p class="fine" data-test="age">waiting for the first block</p>
+    </section>
+    <div class="three">
+      <section class="panel" data-net="main" data-live="wait"><p class="st"><span class="dot"></span><span data-main="state">Connecting</span></p><h3>Main network block</h3><p class="mono mid" data-main="block">…</p><p class="fine" data-main="age">waiting</p></section>
+      <section class="panel"><h3>Networks registered</h3><dl><dt>Testnet</dt><dd class="mono" data-test="subnets">…</dd><dt>Main network</dt><dd class="mono" data-main="subnets">…</dd></dl></section>
+      <section class="panel"><h3>Price to register a subnet</h3><dl><dt>Testnet (coins have no value)</dt><dd class="mono" data-test="cost">…</dd><dt>Main network</dt><dd class="mono" data-main="cost">…</dd></dl></section>
+    </div>
+
+    <section class="part"><h2>The round clock</h2>
+      <p class="lead">Rounds follow the block number, so anyone can work out where we are. The clock below uses the live testnet block above. It is a schedule only: the subnet is not registered, so nobody is answering yet.</p>
+      <p class="line"><span>Round <b class="mono" data-test="round">…</b></span><span class="fine" data-test="left"></span></p>
+      <RoundBar />
+    </section>
+
+    <section class="part last"><h2>Latest testnet blocks</h2>
+      <p class="fine" style="margin:8px 0 18px">New blocks appear about every 12 seconds. These are Bittensor’s own transactions, not Apodikt’s.</p>
+      <ul class="feed" data-feed="test"><li data-empty><span>Waiting for the next block</span></li></ul>
+    </section>
+  </div>
+</Base>
+<script src="../scripts/live.ts"></script>
+<style>
+  .tell { display: grid; grid-template-columns: 1fr auto auto; gap: 14px 40px; align-items: center; }
+  .st { display: flex; align-items: center; gap: 11px; color: var(--soft); font-size: 15.5px; }
+  .big { font-size: clamp(34px, 6vw, 76px); letter-spacing: -.05em; line-height: 1.1; font-weight: 500; } .tell .fine { min-width: 8ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+  .mid { font-size: 27px; letter-spacing: -.03em; margin: 8px 0 2px; }
+  dt { font-size: 15px; color: var(--soft); margin-top: 12px; } dd { font-size: 22px; letter-spacing: -.02em; }
+  .part { margin-top: clamp(64px, 8vw, 104px); } .part .lead { margin-top: 14px; }
+  .line { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; margin: 30px 0 18px; font-size: 22px; } .line b { font-weight: 550; }
+  .last { padding-bottom: 112px; }
+  .feed { list-style: none; padding: 0; border-top: 1px solid var(--ink); min-height: 300px; }
+  .feed :global(li) { display: grid; grid-template-columns: 1fr 1.6fr 1fr auto; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); animation: rise .4s var(--ease); font-variant-numeric: tabular-nums; }
+  .feed :global(span:nth-child(-n+2)) { font-family: var(--mono); font-size: 15px; } .feed :global(span:nth-child(n+3)) { color: var(--soft); }
+  .feed :global([data-empty] span) { font-family: var(--sans); color: var(--soft); }
+  @media (max-width: 1040px) { .three { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 760px) { .tell { grid-template-columns: minmax(0, 1fr); gap: 6px; } .feed :global(li) { grid-template-columns: 1fr auto; gap: 2px 12px; } .feed :global(span:nth-child(2n)) { text-align: right; } }
+</style>

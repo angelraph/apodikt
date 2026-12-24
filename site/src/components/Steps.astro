@@ -1,0 +1,30 @@
+---
+import { type Task, ether, person, show } from "../data/tasks";
+interface Props { task: Task; toggles?: boolean }
+const { task, toggles = false } = Astro.props;
+const steps = task.certificate!.trace!.steps;
+const wait = (s: number) => (s >= 86400 ? `${Math.round(s / 86400)} days` : s >= 3600 ? `${Math.round(s / 3600)} h` : `${s} s`);
+---
+<ol class="steps">
+  {steps.map((s, i) => {
+    const c = task.calls![i];
+    return (
+      <li data-step={i}>
+        <span class="node" aria-hidden="true"></span>
+        <div>
+          <p><strong>{person(s.from)}</strong> calls <code>{c.name}</code></p>
+          {(c.args.length > 0 || !!s.value || !!s.wait) && (
+            <p class="fine">
+              {c.args.map((a) => <span class="arg">{a.name || a.type}: <code>{show(a.value)}</code></span>)}
+              {!!s.value && <span class="arg">sends <code>{ether(s.value)}</code></span>}
+              {!!s.wait && <span class="arg">after {wait(s.wait)}</span>}
+            </p>
+          )}
+        </div>
+        {toggles && (
+          <label class="switch"><input type="checkbox" checked data-toggle={i} /><span>Include<span class="sr"> step {i + 1}</span></span></label>
+        )}
+      </li>
+    );
+  })}
+</ol>

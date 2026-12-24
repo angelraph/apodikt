@@ -1,0 +1,163 @@
+"""The public record of every round, and the arithmetic that replays it.
+
+A validator writes one JSON file per round plus the certificates it used.
+Anyone with those files can redo every judgement and every weight.
+"""
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Callable
+from dataclasses import asdict
+from pathlib import Path
+
+from . import certificate, rounds, score
+from .params import CHALLENGE_SLOT, deadline, round_of, start
+
+STRIKE_ROUNDS = score.WINDOW
+
+
+class Ledger:
+    def __init__(self, folder: str | Path):
+        self.folder = Path(folder)
+        (self.folder / "rounds").mkdir(parents=True, exist_ok=True)
+        (self.folder / "certificates").mkdir(exist_ok=True)
+
+    @staticmethod
+    def _write(path: Path, raw: bytes) -> None:
+        part = path.with_suffix(".part")
+        part.write_bytes(raw)
+        os.replace(part, path)
+
+    def rounds(self) -> list[dict]:
+        files = sorted((self.folder / "rounds").glob("*.json"), key=lambda p: int(p.stem))
+        return [json.loads(p.read_text()) for p in files]
+
+    def certificate(self, digest: str) -> dict | None:
+        path = self.folder / "certificates" / f"{digest}.json"
+        if len(digest) != 64 or not path.exists():
+            return None
+        return json.loads(path.read_text())
+
+    def keep(self, cert: dict) -> str:
+        digest = certificate.digest(cert)
+        self._write(self.folder / "certificates" / f"{digest}.json", certificate.canonical(cert))
+        return digest
+
+    def save(self, record: dict) -> None:
+        self._write(self.folder / "rounds" / f"{record['round']}.json",
+                    json.dumps(record, indent=1).encode())  # task order is slot order
+
+
+def open_tasks(corpus: list[str], history: list[dict]) -> dict[str, int]:
+    """Tasks nobody has settled yet, with how many rounds each was offered."""
+    state = {t: 0 for t in corpus}
+    for r in history:
+        state = rounds.after(state, list(r["tasks"]), r["settled"])
+    return state
+
+
+def standing_proofs(history: list[dict]) -> set[str]:
+    """Tasks whose accepted answer is HOLDS, so a break would overturn them."""
+    out: set[str] = set()
+    for r in history:
+        for task, verdict in r["settled"].items():
+            (out.add if verdict == "HOLDS" else out.discard)(task)
+    return out
+
+
+def strikes(history: list[dict], round_id: int) -> set[str]:
+    """Hotkeys whose recent answers were refused. They are checked last."""
+    return {
+        a["hotkey"] for r in history if r["round"] >= round_id - STRIKE_ROUNDS
+        for a in r["answers"] if a["result"].get("ok") is False and not a["result"].get("skipped")
+    }
+
+
+def plan(corpus: list[str], history: list[dict], beacon: str) -> dict[str, int]:
+    """The round's tasks and their ages, in slot order."""
+    state = open_tasks(corpus, history)
+    return {t: state[t] for t in rounds.pick(corpus, state, beacon)}
+
+
+def judge_round(tasks: dict[str, int], answers: list[dict], proofs: set[str], struck: set[str], beacon: str,
+                judge: Callable[[list[dict]], list[dict]]) -> list[dict]:
+    """Attach a result to every answer.
+
+    For each task, breaks and proofs are each checked in payment order until
+    one is accepted. Later ones cannot win, so they are marked as skipped.
+    `judge` takes a batch (one per task and verdict) and returns results.
+    """
+    def order(a):
+        return (a["hotkey"] in struck, *score._order(score.Answer(
+            a["hotkey"], a["task"], a["verdict"], a["block"], a["size"], a["digest"], True, a["registered"]), beacon))
+
+    queues: dict[tuple[str, str], list[dict]] = {}
+    for a in answers:
+        allowed = a["task"] in tasks if a["slot"] != CHALLENGE_SLOT else a["task"] in proofs and a["verdict"] == "BROKEN"
+        if allowed:
+            queues.setdefault((a["task"], a["verdict"]), []).append(a)
+        else:
+            a["result"] = {"ok": False, "reason": "this task is not open for that answer"}
+    for q in queues.values():
+        q.sort(key=order)
+    while queues:
+        batch = [q.pop(0) for q in queues.values()]
+        for a, result in zip(batch, judge(batch)):
+            a["result"] = result
+            key = (a["task"], a["verdict"])
+            if result["ok"]:
+                for later in queues[key]:
+                    later["result"] = {"ok": False, "skipped": True, "reason": "an earlier answer was accepted"}
+                queues[key] = []
+        queues = {k: q for k, q in queues.items() if q}
+    return answers
+
+
+def close(round_id: int, beacon: str, tasks: dict[str, int], answers: list[dict], members: dict[str, list[int]],
+          history: list[dict], corpus_root: str) -> dict:
+    """Settle a judged round and work out the resulting weights."""
+    final = [score.Answer(a["hotkey"], a["task"], a["verdict"], a["block"], a["size"], a["digest"],
+                          bool(a["result"]["ok"]), a["registered"]) for a in answers]
+    # A successful challenge is paid like a task at its highest price.
+    overturned = {a.task: score.WINDOW for a in final if a.valid and a.task not in tasks}
+    result = score.settle({**tasks, **overturned}, final, beacon)
+    alarms = sorted({*result.alarms, *overturned})
+    past = [score.RoundResult(r["paid"], r["burned"], r["settled"]) for r in history]
+    weights = score.weights([*past, result], {h: uid for h, (uid, _) in members.items()})
+    return {
+        "version": 1, "round": round_id, "start": start(round_id), "deadline": deadline(round_id),
+        "beacon": beacon, "corpus": corpus_root, "tasks": tasks,
+        "answers": sorted(answers, key=lambda a: (a["slot"], a["block"], a["hotkey"])),
+        **{k: v for k, v in asdict(result).items() if k != "alarms"}, "alarms": alarms,
+        "members": dict(sorted(members.items())), "weights": {str(u): w for u, w in weights.items()},
+    }
+
+
+def replay(ledger: Ledger, corpus: list[str], corpus_root: str, judge, say=lambda text: None) -> list[str]:
+    """Redo a published history from its certificates. Returns every mismatch."""
+    problems: list[str] = []
+    history: list[dict] = []
+    for r in ledger.rounds():
+        rid = r["round"]
+        if r["corpus"] != corpus_root:
+            return [*problems, f"round {rid} used a different task list"]
+        if list(plan(corpus, history, r["beacon"]).items()) != list(r["tasks"].items()):
+            problems.append(f"round {rid}: tasks do not follow from the beacon and the history")
+        answers = []
+        for a in r["answers"]:
+            a = {k: v for k, v in a.items() if k != "result"}
+            sealed = score.commitment(a["hotkey"], rid, a["task"], a["verdict"], a["digest"])
+            if sealed != a["commitment"] or not r["start"] <= a["block"] <= r["deadline"] or round_of(a["block"]) != rid:
+                problems.append(f"round {rid}: answer from {a['hotkey']} does not match its commitment")
+                continue
+            answers.append(a)
+        judge_round(r["tasks"], answers, standing_proofs(history), strikes(history, rid), r["beacon"],
+                    lambda batch: judge([(a["task"], ledger.certificate(a["digest"])) for a in batch]))
+        again = close(rid, r["beacon"], r["tasks"], answers, r["members"], history, corpus_root)
+        for key in ("settled", "paid", "burned", "alarms", "weights"):
+            if json.loads(json.dumps(again[key])) != r[key]:
+                problems.append(f"round {rid}: {key} should be {again[key]}, the file says {r[key]}")
+        say(f"round {rid}: {len(answers)} answers, settled {len(again['settled'])}")
+        history.append(r)
+    return problems

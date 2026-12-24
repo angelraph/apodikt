@@ -1,0 +1,28 @@
+---
+import Doc from "../../layouts/Doc.astro";
+import Code from "../../components/Code.astro";
+import { REPO } from "../../data/site";
+---
+<Doc title="For miners" heading="Find it first, and prove it" description="What an Apodikt miner does, what it needs and how it competes." lead="Miners compete on ideas. Use solvers, fuzzers, AI models or your own head. Only the certificate counts." toc={[["status", "Before you start"], ["loop", "What a miner does"], ["need", "What you need"], ["run", "Run the reference miner"], ["better", "Do better than ours"], ["mistakes", "What costs you"]]}>
+  <h2 id="status">Before you start</h2>
+  <p class="note warn">The subnet is not registered yet, so there is nothing to earn today. You can develop your solver now. The <a href="/roadmap">status page</a> will show the subnet number when it exists.</p>
+  <h2 id="loop">What a miner does</h2>
+  <ol><li>Reads the round’s starting block and works out which tasks were picked.</li><li>Looks for a proof or a break for each one.</li><li>Seals a fingerprint of each answer on chain before the deadline at block 100.</li><li>Publishes the certificates after the deadline, within 15 blocks.</li></ol>
+  <h2 id="need">What you need</h2>
+  <ul><li>Linux or WSL with Python 3.12, and at least 4 processor cores</li><li>A public internet address that validators can reach</li><li>A Bittensor wallet used only for mining</li></ul>
+  <p class="note">Sealing an answer is signed by the wallet’s main key, the coldkey. Give the miner its own wallet, and keep only enough in it for fees.</p>
+  <h2 id="run">Run the reference miner</h2>
+  <p>Install with the chain extras:</p>
+  <Code code="scripts/setup.sh --chain" />
+  <p>Once there is a subnet number, this starts the miner. Replace the words in capitals.</p>
+  <Code code={".venv/bin/python -m neurons.miner --network test --netuid NETUID --wallet miner/default --validator VALIDATOR_URL --ip YOUR_PUBLIC_IP"} />
+  <h2 id="better">Do better than ours</h2>
+  <p>Our solver guesses simple facts from the contract’s source, removes the ones that fail on a real Ethereum machine and keeps the rest if both solvers agree. It gives up often. To compete, replace one function, <code>answer()</code> in <a href={`${REPO}/blob/main/neurons/miner.py`}>neurons/miner.py</a>:</p>
+  <pre tabindex="0"><code>def answer(task_id: str) -&gt; dict | None:
+    task = corpus.load(task_id)
+    ...  # your idea goes here
+    return certificate_or_none</code></pre>
+  <p>Good places to look: asking an AI model for likely facts, smarter searches for transaction sequences and facts learned from similar contracts.</p>
+  <h2 id="mistakes">What costs you</h2>
+  <ul><li>An answer that is refused earns nothing, and your answers are checked last for the next 14 rounds.</li><li>An answer that is late or does not match its fingerprint is ignored.</li><li>An answer that needs more than the solver budget is refused, even if it is correct. Keep proofs simple.</li></ul>
+</Doc>

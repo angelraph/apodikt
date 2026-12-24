@@ -1,0 +1,68 @@
+---
+import Base from "../../layouts/Base.astro";
+import Verdict from "../../components/Verdict.astro";
+import { certified, contracts, freeTool, needsSum, slug, tasks, verdict } from "../../data/tasks";
+const rank = { BROKEN: 0, HOLDS: 1, OPEN: 2 };
+const list = [...tasks].sort((a, b) => Number(!!a.free_tool) - Number(!!b.free_tool) || rank[verdict(a)] - rank[verdict(b)] || a.contract.localeCompare(b.contract));
+const count = (v: string) => list.filter((t) => verdict(t) === v).length;
+---
+<Base title="Results" description="Real published contracts, the rules we checked and what was found.">
+  <div class="wrap">
+    <header class="page-head"><h1>Results</h1>
+      <p class="lead">{tasks.length} rules about {contracts} contracts published on Ethereum mainnet. Every certificate you can download here was accepted by the same checker that validators run.</p></header>
+    <div class="bar2">
+      <div class="chips" role="group" aria-label="Filter by result">
+        <button type="button" data-f="ALL" aria-pressed="true">All {list.length}</button>
+        <button type="button" data-f="BROKEN" aria-pressed="false">Broken {count("BROKEN")}</button>
+        <button type="button" data-f="HOLDS" aria-pressed="false">Proven {count("HOLDS")}</button>
+        <button type="button" data-f="OPEN" aria-pressed="false">Not settled {count("OPEN")}</button>
+      </div>
+      <input type="search" placeholder="Filter by contract or rule" aria-label="Filter by contract or rule" data-q />
+    </div>
+    <ul class="list">
+      {list.map((t) => (
+        <li data-v={verdict(t)} data-t={`${t.contract} ${t.statement} ${t.rule} ${t.address}`.toLowerCase()}>
+          <a href={`/explore/${slug(t)}`}>
+            <Verdict is={verdict(t)} />
+            <div><h2>{t.statement}</h2><p class="fine"><code>{t.contract}</code></p></div>
+            <p class="fine who">{t.free_tool ? `${certified(t) ? "Also settled" : "Settled"} by ${freeTool[t.free_tool]}` : verdict(t) === "OPEN" ? "Free tools failed too" : "Free tools failed on this"}</p>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="fine none" hidden>No result matches that filter.</p>
+    <p class="note warn" style="margin:36px 0 14px">{list.filter(needsSum).length} of the unsettled rules say that no balance exceeds the total supply. Proving that needs a fact about the sum of all balances, which our proof format cannot state yet. See <a href="/roadmap">what comes next</a>.</p>
+    <p class="note" style="margin:0 0 112px">We wrote these rules ourselves. A broken rule shows that a contract does not guarantee something. It does not mean that money can be stolen.</p>
+  </div>
+</Base>
+<script>
+  const rows = [...document.querySelectorAll<HTMLElement>(".list li")];
+  const q = document.querySelector<HTMLInputElement>("[data-q]")!;
+  const chips = [...document.querySelectorAll<HTMLButtonElement>("[data-f]")];
+  let kind = "ALL";
+  const apply = () => {
+    const w = q.value.trim().toLowerCase();
+    let n = 0;
+    for (const r of rows) { const on = (kind === "ALL" || r.dataset.v === kind) && r.dataset.t!.includes(w); r.hidden = !on; n += Number(on); }
+    document.querySelector<HTMLElement>(".none")!.hidden = n > 0;
+  };
+  q.addEventListener("input", apply);
+  for (const c of chips) c.addEventListener("click", () => { kind = c.dataset.f!; chips.forEach((x) => x.setAttribute("aria-pressed", String(x === c))); apply(); });
+</script>
+<style>
+  .bar2 { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; margin-bottom: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { min-height: 44px; padding: 6px 18px; border-radius: 99px; border: 1px solid #c3cfd1; background: none; font-size: 16px; font-weight: 500; }
+  .chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .bar2 input { min-height: 44px; border-radius: 99px; border: 1px solid #c3cfd1; background: var(--card); padding: 6px 20px; width: 290px; max-width: 100%; }
+  .list { list-style: none; padding: 0; }
+  .list a { display: grid; grid-template-columns: 132px minmax(0, 1fr) 230px; gap: 20px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .list a:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .list h2 { font-size: 19px; letter-spacing: -.012em; line-height: 1.35; }
+  .who { text-align: right; }
+  @media (max-width: 760px) {
+    .list a { grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; }
+    .who { text-align: left; } .bar2 input { width: 100%; }
+    .chips button { padding: 6px 14px; font-size: 15px; }
+  }
+</style>

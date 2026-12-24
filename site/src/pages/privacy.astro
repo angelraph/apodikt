@@ -1,0 +1,15 @@
+---
+import Doc from "../layouts/Doc.astro";
+---
+<Doc title="Privacy" description="What the Apodikt site does with your data." lead="This site has no accounts, no cookies, no analytics and no forms." toc={[["here", "On this site"], ["others", "Services your browser contacts"], ["replay", "Replaying breaks"]]}>
+  <h2 id="here">On this site</h2>
+  <p>We do not ask for your name, email or wallet, and we do not track what you do. Search runs inside your browser, so what you type is not sent anywhere.</p>
+  <h2 id="others">Services your browser contacts</h2>
+  <ul>
+    <li><strong>Vercel</strong> hosts the site. Like any host, it sees your internet address and the pages you request.</li>
+    <li><strong>Bittensor’s public servers</strong> send live block data to the home page and the network page. They see your internet address.</li>
+  </ul>
+  <p>Links to Etherscan and GitHub open those sites, which have their own policies.</p>
+  <h2 id="replay">Replaying breaks</h2>
+  <p>The replay runs entirely on your device. It downloads the contract’s compiled code from this site and sends nothing back.</p>
+</Doc>

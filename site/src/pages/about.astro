@@ -1,0 +1,15 @@
+---
+import Doc from "../layouts/Doc.astro";
+import { REPO } from "../data/site";
+---
+<Doc title="About" heading="Evidence instead of opinion" description="Why Apodikt exists and what the name means." lead="Contracts that hold money are often called safe because someone respected said so. We think the answer should be something you can check." toc={[["name", "The name"], ["why", "Why we built it"], ["bittensor", "Why Bittensor"], ["who", "Who is behind it"]]}>
+  <h2 id="name">The name</h2>
+  <p>“Apodictic” is an old word from logic. It describes a statement that is shown to be true beyond dispute, as opposed to one that is only likely or widely believed. Apodikt is our spelling of it.</p>
+  <h2 id="why">Why we built it</h2>
+  <p>Tests show that a contract worked in the cases someone tried. Reviews show that a careful person did not see a problem. Both are valuable, and neither one settles whether a rule can ever fail.</p>
+  <p>Tools that do settle it exist, but they give up on many real contracts. The missing step is often one good idea about how the contract behaves. People and machines can compete to find that idea, and a program can check it.</p>
+  <h2 id="bittensor">Why Bittensor</h2>
+  <p>The work is hard to do and easy to check, so nobody has to be trusted to judge it. Bittensor already pays open groups of people for that kind of work, and its blocks give everyone the same clock for deciding who was first.</p>
+  <h2 id="who">Who is behind it</h2>
+  <p>Apodikt is an independent open-source project, built for the 2026 Bittensor Global Hackathon. It is not run by or endorsed by the Opentensor Foundation, Ethereum or the Solidity team. The code is on <a href={REPO}>GitHub</a>.</p>
+</Doc>

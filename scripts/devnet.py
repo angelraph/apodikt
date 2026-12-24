@@ -1,0 +1,168 @@
+"""Run real rounds with an honest miner and two cheats on a local chain.
+
+Start a chain first (needs Docker):
+
+    docker run -d --name apodikt-chain -p 127.0.0.1:9966:9944 ghcr.io/raofoundation/subtensor-localnet:testnet True
+
+Then:
+
+    python scripts/devnet.py --rounds 2
+
+This is a private chain with worthless coins, but nothing in the protocol is
+stubbed: real extrinsics, real solving, real judging, real weights.
+
+  honest   runs neurons/miner.py unchanged
+  copycat  copies the honest miner's sealed hash, then its certificates
+  forger   seals an empty "proof" for every task before anyone else
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+# Local blocks take 0.25 s, so a round needs many more of them. Set before the protocol is imported.
+TIMING = {"APODIKT_ROUND_BLOCKS": "3600", "APODIKT_COMMIT_BLOCKS": "2400", "APODIKT_REVEAL_BLOCKS": "120"}
+for name, value in TIMING.items():
+    os.environ.setdefault(name, value)
+
+import bittensor as bt  # noqa: E402
+from bittensor import storage as st  # noqa: E402
+from bittensor.keyfiles import Keypair  # noqa: E402
+
+import corpus  # noqa: E402
+from apodikt import certificate, chain, ledger, score  # noqa: E402
+from apodikt.params import deadline, round_of, start  # noqa: E402
+from neurons.miner import Vault, published_rounds, serve  # noqa: E402
+
+RECORDS = "http://127.0.0.1:8190"
+
+
+class Dev:
+    """The chain's built-in rich account."""
+
+    coldkey = coldkeypub = hotkey = Keypair.create_from_uri("//Alice")
+
+
+async def send(net, intent, wallet, what: str):
+    result = await net.execute(intent, wallet)
+    print(f"{what}: {'ok' if result.success else result.message}", flush=True)
+    if not result.success:
+        raise SystemExit(1)
+    return result
+
+
+async def setup(net, folder: Path) -> tuple[int, dict]:
+    wallets = {}
+    for name in ("validator", "honest", "copycat", "forger"):
+        w = bt.Wallet(name, "default", path=str(folder))
+        if not w.coldkey_file.exists_on_device():
+            w.create_new_coldkey(use_password=False, suppress=True)
+            w.create_new_hotkey(suppress=True)
+        wallets[name] = w
+        await send(net, bt.Transfer(dest_ss58=w.coldkeypub.ss58_address, amount_tao=20_000 if name == "validator" else 100), Dev, f"fund {name}")
+    before = {int(k[0] if isinstance(k, (list, tuple)) else k) for k, _ in await net.query_map(st.SubtensorModule.NetworksAdded, [])}
+    await send(net, bt.RegisterSubnet(), wallets["validator"], "register subnet")
+    after = {int(k[0] if isinstance(k, (list, tuple)) else k) for k, _ in await net.query_map(st.SubtensorModule.NetworksAdded, [])}
+    netuid = max(after - before)
+    print("netuid", netuid, flush=True)
+    for name in ("honest", "copycat", "forger"):
+        await send(net, bt.BurnedRegister(netuid=netuid), wallets[name], f"register {name}")
+    for _ in range(40):
+        result = await net.execute(bt.StartCall(netuid=netuid), wallets["validator"])
+        if result.success:
+            break
+        await asyncio.sleep(3)
+    print("start subnet:", "ok" if result.success else result.message, flush=True)
+    hotkey = wallets["validator"].hotkey.ss58_address
+    await send(net, bt.AddStake(hotkey_ss58=hotkey, netuid=netuid, amount_tao=1000, slippage_protection=False), wallets["validator"], "stake validator")
+    return netuid, wallets
+
+
+async def cheat(net, netuid: int, wallets: dict, folder: Path, rounds: int) -> None:
+    """Both attackers, playing as hard as the protocol lets them."""
+    forged, copied = Vault(folder / "forger"), Vault(folder / "copycat")
+    serve(forged, 8193)
+    serve(copied, 8192)
+    await chain.announce(net, wallets["forger"], netuid, "127.0.0.1", 8193)
+    await chain.announce(net, wallets["copycat"], netuid, "127.0.0.1", 8192)
+    honest = wallets["honest"].hotkey.ss58_address
+    played, last = 0, -1
+    while played < rounds + 1:
+        block = await net.block()
+        forged.block = copied.block = block
+        now = round_of(block)
+        if now == last or block >= deadline(now):
+            await asyncio.sleep(1)
+            continue
+        last, played = now, played + 1
+        history = [r for r in await asyncio.to_thread(published_rounds, RECORDS) if r["round"] < now]
+        tasks = ledger.plan(sorted(corpus.entries()), history, await chain.block_hash(net, start(now)))
+        me = wallets["forger"].hotkey.ss58_address
+        for slot, task in enumerate(tasks):
+            cert = {"task": task, "verdict": "HOLDS", "invariants": [{"state": "true"}]}
+            forged.put(now, slot, cert)
+            await chain.seal(net, wallets["forger"], netuid, slot, score.commitment(me, now, task, "HOLDS", certificate.digest(cert)))
+        print(f"round {now}: forger sealed {len(tasks)} fake proofs", flush=True)
+        seen = set()
+        while (block := await net.block()) < deadline(now) - 8:
+            for s in await chain.sealed(net, netuid, [honest], list(range(len(tasks)))):
+                if s.slot not in seen and round_of(s.block) == now:
+                    seen.add(s.slot)
+                    await chain.seal(net, wallets["copycat"], netuid, s.slot, s.commitment)
+                    print(f"round {now}: copycat copied slot {s.slot}", flush=True)
+            await asyncio.sleep(1)
+        while (block := await net.block()) <= deadline(now) + 1:
+            await asyncio.sleep(0.3)
+        for slot in seen:  # the answers are public now; serve them as our own
+            raw = (folder / "honest" / f"{now}-{slot}.json").read_bytes()
+            copied.put(now, slot, json.loads(raw))
+        forged.block = copied.block = block
+
+
+async def main(args) -> None:
+    folder = Path(args.folder).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    os.environ["BT_WALLET_PASSWORD"] = ""
+    async with chain.connect(args.network) as net:
+        netuid, wallets = await setup(net, folder / "wallets")
+        common = [sys.executable, "-m"]
+        shared = ["--network", args.network, "--netuid", str(netuid), "--wallet-path", str(folder / "wallets")]
+        logs = [open(folder / f"{n}.log", "w") for n in ("validator", "honest")]  # noqa: SIM115
+        validator = subprocess.Popen([*common, "neurons.validator", *shared, "--wallet", "validator/default", "--records", str(folder / "records"),
+                                      "--port", "8190", "--allow-private", "--rounds", str(args.rounds)], cwd=ROOT, stderr=logs[0], stdout=logs[0])
+        await asyncio.sleep(6)
+        honest = subprocess.Popen([*common, "neurons.miner", *shared, "--wallet", "honest/default", "--validator", RECORDS, "--ip", "127.0.0.1",
+                                   "--port", "8191", "--answers", str(folder / "honest"), "--solvers", "3"], cwd=ROOT, stderr=logs[1], stdout=logs[1])
+        try:
+            job = asyncio.create_task(cheat(net, netuid, wallets, folder, args.rounds))
+            while validator.poll() is None:
+                if job.done() and job.exception():
+                    raise job.exception()
+                await asyncio.sleep(2)
+            job.cancel()
+        finally:
+            honest.terminate()
+            validator.terminate()
+        names = {w.hotkey.ss58_address: n for n, w in wallets.items()}
+        totals: dict[str, int] = {}
+        for r in ledger.Ledger(folder / "records").rounds():
+            for a in r["answers"]:
+                print(r["round"], names.get(a["hotkey"]), a["slot"], a["verdict"], a["result"]["reason"])
+            for hotkey, amount in r["paid"].items():
+                totals[names[hotkey]] = totals.get(names[hotkey], 0) + amount
+        print("paid:", {n: totals.get(n, 0) / score.UNIT for n in ("honest", "copycat", "forger")})
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--network", default="ws://127.0.0.1:9966")
+    p.add_argument("--rounds", type=int, default=2)
+    p.add_argument("--folder", default="devnet")
+    asyncio.run(main(p.parse_args()))

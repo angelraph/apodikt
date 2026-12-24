@@ -1,0 +1,44 @@
+---
+import Doc from "../../layouts/Doc.astro";
+import Code from "../../components/Code.astro";
+import { REPO } from "../../data/site";
+import source from "../../../../examples/Token.sol?raw";
+---
+<Doc title="Get started" heading="Check your first contract" description="Install Apodikt and settle a rule about a Solidity contract." lead="You will break a small contract, fix it and then prove that the fix works. Allow about ten minutes, most of it for downloads." toc={[["install", "Install"], ["break", "Break a rule"], ["fix", "Fix it and prove it"], ["verify", "Verify an answer"], ["own", "Use your own contract"], ["codes", "Results"]]}>
+  <h2 id="install">Install</h2>
+  <p>You need Linux, or Windows with WSL, and Python 3.12 or newer. The script creates its own environment and downloads the Solidity compiler, then checks the compiler’s fingerprint.</p>
+  <Code code={`git clone ${REPO}\ncd apodikt\nscripts/setup.sh`} />
+  <h2 id="break">Break a rule</h2>
+  <p>The repository includes a small teaching contract, <code>examples/Token.sol</code>:</p>
+  <pre tabindex="0"><code>{source}</code></pre>
+  <p>Does the supply always stay within the cap? Ask:</p>
+  <Code code={`.venv/bin/apodikt check examples/Token.sol --contract Token --rule "totalSupply <= cap" --out break.json`} />
+  <pre tabindex="0"><code>BROKEN: These transactions break the rule on a real EVM.
+certificate written to break.json</code></pre>
+  <p>The owner can mint tokens and then set a cap below the supply. The certificate holds the exact transactions.</p>
+  <h2 id="fix">Fix it and prove it</h2>
+  <p>Add one line to <code>setCap</code>, so the cap can never go below the supply:</p>
+  <pre tabindex="0"><code>require(newCap &gt;= totalSupply);</code></pre>
+  <p>Run the same command, with <code>--out proof.json</code> this time:</p>
+  <pre tabindex="0"><code>HOLDS: The rule holds after every possible sequence of transactions,
+in the Solidity compiler's model.</code></pre>
+  <h2 id="verify">Verify an answer</h2>
+  <p>Anyone with the contract can check a certificate. This runs the same judge that validators use:</p>
+  <Code code={`.venv/bin/apodikt verify proof.json --file examples/Token.sol --contract Token --rule "totalSupply <= cap"`} />
+  <pre tabindex="0"><code>ACCEPTED HOLDS: every step confirmed by z3 and cvc5</code></pre>
+  <p>For a certificate from this site’s <a href="/explore">results</a>, you only need the file name. The tool fetches the contract and checks its fingerprint.</p>
+  <h2 id="own">Use your own contract</h2>
+  <ul>
+    <li>Put everything in one file. Imports are not followed, so flatten the contract first.</li>
+    <li>It must compile with Solidity 0.8.39. Inline assembly is not supported.</li>
+    <li>To say something about every account, add parameters: <code>--params "address a" --rule "balances[a] &lt;= cap"</code>.</li>
+    <li>If you know a helpful fact, offer it with <code>--guess</code>. A wrong guess cannot cause a wrong proof.</li>
+    <li>Give hard rules more time with <code>--seconds 300</code>.</li>
+  </ul>
+  <h2 id="codes">Results</h2>
+  <div class="scroll"><table><thead><tr><th scope="col">Result</th><th scope="col">Exit code</th><th scope="col">Meaning</th></tr></thead><tbody>
+    <tr><th scope="row">HOLDS</th><td>0</td><td>Proven, and accepted by the judge.</td></tr>
+    <tr><th scope="row">BROKEN</th><td>1</td><td>The certificate contains transactions that break the rule.</td></tr>
+    <tr><th scope="row">UNDECIDED</th><td>2</td><td>Neither was found in time. This says nothing about safety.</td></tr>
+  </tbody></table></div>
+</Doc>

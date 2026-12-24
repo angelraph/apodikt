@@ -1,0 +1,119 @@
+---
+import "@fontsource-variable/instrument-sans/wght.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
+import "../styles/global.css";
+import sans from "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url";
+import Logo from "../components/Logo.astro";
+import { REPO, groups, more } from "../data/site";
+import { faq, id } from "../data/faq";
+import { terms } from "../data/glossary";
+
+interface Props { title: string; description: string; noindex?: boolean }
+const { title, description, noindex = false } = Astro.props;
+const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "").replace(/(.)\/$/, "$1") || "/";
+const full = path === "/" ? title : `${title} · Apodikt`;
+const canonical = new URL(path, Astro.site);
+const isHere = (href: string) => path === href || (href !== "/docs" && path.startsWith(href + "/"));
+const pages = [{ href: "/", title: "Home", blurb: "Start page" }, ...groups.flatMap((g) => g.pages), ...more];
+const find = [
+  ...pages.map((p) => [p.href, p.title, p.blurb]),
+  ...faq.flatMap((g) => g.items.map((q) => [`/faq#${id(q.q)}`, q.q, "FAQ"])),
+  ...terms.map((t) => [`/glossary#${id(t.term)}`, t.term, "Glossary"]),
+];
+const rules = {
+  prerender: [{ where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/*.json" } }] }, eagerness: "moderate" }],
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#f4f7f7" />
+    <meta property="og:title" content={full} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL("/og.png", Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
+    <script type="speculationrules" is:inline set:html={JSON.stringify(rules)}></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-head" data-head>
+      <div class="wrap bar">
+        <a class="brand" href="/"><Logo />Apodikt</a>
+        <nav aria-label="Main">
+          <ul class="menu">
+            {groups.map((g) => (
+              <li>
+                <button type="button" aria-expanded="false" aria-controls={`m-${g.name}`} data-current={g.pages.some((p) => isHere(p.href)) || undefined}>
+                  {g.name}
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 3.5 3 3 3-3" /></svg>
+                </button>
+                <div class="drop" id={`m-${g.name}`}>
+                  {g.pages.map((p) => <a href={p.href} aria-current={path === p.href ? "page" : undefined}><b>{p.title}</b><span>{p.blurb}</span></a>)}
+                </div>
+              </li>
+            ))}
+            <li><a class="top" href="/roadmap" data-current={path === "/roadmap" || undefined}>Status</a></li>
+          </ul>
+        </nav>
+        <div class="tools">
+          <button class="find" type="button" data-open="search" aria-label="Search the site">
+            <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7.4" cy="7.4" r="5.2" /><path d="m11.4 11.4 3.8 3.8" /></svg>
+            <span>Search</span><kbd>/</kbd>
+          </button>
+          <a class="btn" href="/verify">Replay a break</a>
+          <button class="burger" type="button" data-open="sheet" aria-label="Open menu">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7.5h16M3 14.5h16" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" style="outline:none"><slot /></main>
+
+    <footer class="foot deep">
+      <div class="wrap">
+        <div class="cols">
+          <div>
+            <a class="brand" href="/"><Logo />Apodikt</a>
+            <p class="fine" style="max-width:32ch;margin-top:10px">Proof, or the transactions that break it. Built for Bittensor.</p>
+          </div>
+          {groups.map((g) => (
+            <nav aria-label={g.name}><h2>{g.name}</h2><ul>{g.pages.map((p) => <li><a href={p.href}>{p.title}</a></li>)}</ul></nav>
+          ))}
+          <nav aria-label="Project"><h2>Project</h2><ul>{more.map((p) => <li><a href={p.href}>{p.title}</a></li>)}<li><a href={REPO}>Source code</a></li></ul></nav>
+        </div>
+        <div class="base"><span>Apodikt is open source and in development. Its subnet is not live yet.</span><a href="/roadmap">See what works today</a></div>
+      </div>
+    </footer>
+
+    <dialog class="search" id="search" aria-label="Search the site">
+      <input type="search" placeholder="Search pages, questions and terms" aria-label="Search" autocomplete="off" />
+      <ul></ul>
+      <p class="none" hidden>Nothing matches. Try a shorter word.</p>
+    </dialog>
+    <dialog class="sheet" id="sheet" aria-label="Menu">
+      <div class="bar">
+        <a class="brand" href="/"><Logo />Apodikt</a>
+        <button class="burger" type="button" data-close aria-label="Close menu">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 12 12M17 5 5 17" /></svg>
+        </button>
+      </div>
+      <nav aria-label="Menu">
+        {[...groups, { name: "Project", pages: more }].map((g) => (
+          <div><h2>{g.name}</h2>{g.pages.map((p) => <a href={p.href} aria-current={path === p.href ? "page" : undefined}>{p.title}</a>)}</div>
+        ))}
+      </nav>
+    </dialog>
+    <script type="application/json" id="find-data" is:inline set:html={JSON.stringify(find).replace(/</g, "\\u003c")}></script>
+    <script src="../scripts/shell.ts"></script>
+  </body>
+</html>

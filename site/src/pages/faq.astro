@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+import { faq, id } from "../data/faq";
+---
+<Base title="FAQ" description="Short, plain answers to common questions about Apodikt.">
+  <div class="wrap">
+    <header class="page-head"><h1>Questions, answered plainly</h1><p class="lead">Can’t see yours? Press <kbd class="mono">/</kbd> to search the whole site.</p></header>
+    <div class="doc">
+      <nav class="toc" aria-label="Topics"><p>Topics</p>{faq.map((g) => <a href={`#${id(g.name)}`}>{g.name}</a>)}</nav>
+      <div>{faq.map((g) => <section id={id(g.name)}><h2>{g.name}</h2>{g.items.map((q) => <details class="q" id={id(q.q)}><summary>{q.q}</summary><div>{q.a.map((p) => <p set:html={p} />)}</div></details>)}</section>)}</div>
+    </div>
+  </div>
+</Base>
+<style> section + section { margin-top: 60px; } h2 { font-size: 27px; padding-bottom: 14px; border-bottom: 1px solid var(--ink); } </style>

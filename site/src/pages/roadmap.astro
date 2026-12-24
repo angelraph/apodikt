@@ -1,0 +1,36 @@
+---
+import Base from "../layouts/Base.astro";
+import { STATUS_DATE } from "../data/site";
+import { solvedHard, tasks } from "../data/tasks";
+const done = [
+  ["The checker", "Accepts or refuses proofs with Z3 and cvc5, and breaks with a real Ethereum virtual machine."],
+  ["The command-line tool", "Checks a rule about your own contract and verifies anyone’s certificate."],
+  ["A solver", `Settled ${solvedHard.length} real rules that two free tools could not, out of ${tasks.length} studied so far.`],
+  ["Browser replay", "Runs a break on this site with a second, separate Ethereum implementation."],
+  ["Scoring and public records", "Whole-number scoring that anyone can recompute. Tested with automated tests, not yet with real miners."],
+];
+const now = [
+  ["Miner and validator on a chain", "Both programs are written. They have not yet completed rounds on a real chain."],
+  ["A larger task list", "More real contracts and more rules that free tools cannot settle."],
+];
+const next = [
+  ["Testnet subnet", "Register, publish the subnet number here and run public rounds."],
+  ["Proofs about sums", "Let a proof talk about the total of all balances. Many useful token rules need it."],
+  ["Outside miners and a second validator", "Rounds that do not depend on us."],
+  ["A check for pull requests", "Settle your rules each time your code changes."],
+];
+const parts = [["Works today", done, "done"], ["In progress", now, "now"], ["Planned", next, "next"]] as const;
+---
+<Base title="Status and roadmap" description="What works on Apodikt today, what is in progress and what is planned.">
+  <div class="wrap">
+    <header class="page-head"><h1>What works, and what does not yet</h1><p class="lead">Last updated {STATUS_DATE}.</p></header>
+    <p class="note warn" style="margin-bottom:48px"><strong>The Apodikt subnet is not live.</strong> It has no subnet number, no paid miners and no token. Anyone offering you an Apodikt token is not us.</p>
+    {parts.map(([name, items, k]) => <section class="stage"><h2><i class={k}></i>{name}</h2><dl>{items.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}</dl></section>)}
+  </div>
+</Base>
+<style>
+  .stage { display: grid; grid-template-columns: 1fr 2.4fr; gap: 32px; padding: 40px 0; border-top: 1px solid var(--ink); } .stage:last-child { padding-bottom: 112px; }
+  h2 { font-size: 25px; display: flex; gap: 14px; align-items: center; align-self: start; } i { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--proof); } i.done { background: var(--proof); } i.now { background: linear-gradient(90deg, var(--proof) 50%, transparent 50%); } i.next { border-color: #9fb1b6; }
+  dl > div + div { margin-top: 24px; } dt { font-weight: 580; font-size: 19px; } dd { color: var(--soft); }
+  @media (max-width: 760px) { .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+</style>

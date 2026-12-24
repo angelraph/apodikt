@@ -1,0 +1,114 @@
+"""Round records: checking order, settlement, challenges and replay."""
+import copy
+import json
+
+from apodikt import certificate, ledger, score
+from apodikt.params import CHALLENGE_SLOT, start
+
+BEACON = "0x" + "11" * 32
+CORPUS = sorted(f"{i:064x}" for i in range(12))
+
+
+def cert(task, verdict="HOLDS", good=True, note=""):
+    return {"task": task, "verdict": verdict, "good": good, "note": note}
+
+
+def judge(book):
+    """Stands in for the real judge, which has its own tests: `good` decides."""
+    calls = []
+
+    def run(batch):
+        calls.extend(batch)
+        return [{"ok": book.certificate(a["digest"])["good"], "reason": "-"} for a in batch]
+
+    run.calls = calls
+    return run
+
+
+def answer(book, rid, hotkey, slot, c, block=1, registered=0):
+    digest = book.keep(c)
+    return {"hotkey": hotkey, "slot": slot, "block": start(rid) + block, "task": c["task"], "verdict": c["verdict"],
+            "digest": digest, "size": len(certificate.canonical(c)), "registered": registered,
+            "commitment": score.commitment(hotkey, rid, c["task"], c["verdict"], digest)}
+
+
+def play(book, rid, make):
+    history = book.rounds()
+    tasks = ledger.plan(CORPUS, history, BEACON)
+    answers = make(list(tasks))
+    run = judge(book)
+    ledger.judge_round(tasks, answers, ledger.standing_proofs(history), ledger.strikes(history, rid), BEACON, run)
+    members = {h: [i + 1, 0] for i, h in enumerate("abcdefgh")}
+    record = ledger.close(rid, BEACON, tasks, answers, members, history, "root")
+    book.save(record)
+    return json.loads(json.dumps(record)), run  # as another machine would read it
+
+
+def test_first_valid_answer_is_paid_and_later_ones_are_not_checked(tmp_path):
+    book = ledger.Ledger(tmp_path)
+    r, run = play(book, 5, lambda t: [
+        answer(book, 5, "a", 0, cert(t[0], good=False), block=1),
+        answer(book, 5, "b", 0, cert(t[0]), block=2),
+        answer(book, 5, "c", 0, cert(t[0], note="copy"), block=3)])
+    assert r["paid"] == {"b": score.UNIT}
+    assert [a["hotkey"] for a in run.calls] == ["a", "b"]
+
+
+def test_spam_is_checked_last_next_time(tmp_path):
+    book = ledger.Ledger(tmp_path)
+    play(book, 5, lambda t: [answer(book, 5, "a", 0, cert(t[0], good=False))])
+    _, run = play(book, 6, lambda t: [
+        answer(book, 6, "a", 1, cert(t[1], good=False), block=1), answer(book, 6, "b", 1, cert(t[1]), block=9)])
+    assert [a["hotkey"] for a in run.calls] == ["b"]
+
+
+def test_a_break_overturns_an_accepted_proof(tmp_path):
+    book = ledger.Ledger(tmp_path)
+    first, _ = play(book, 5, lambda t: [answer(book, 5, "a", 0, cert(t[0]))])
+    task = next(iter(first["settled"]))
+    second, _ = play(book, 6, lambda t: [answer(book, 6, "b", CHALLENGE_SLOT, cert(task, "BROKEN"))])
+    assert second["alarms"] == [task]
+    assert second["paid"]["b"] == score.PRICE_CAP
+    assert task not in ledger.standing_proofs(book.rounds())
+
+
+def test_challenge_slot_cannot_be_used_for_ordinary_answers(tmp_path):
+    book = ledger.Ledger(tmp_path)
+    r, run = play(book, 5, lambda t: [answer(book, 5, "a", CHALLENGE_SLOT, cert(t[0]))])
+    assert not r["paid"] and not run.calls
+
+
+def test_answer_for_a_task_outside_the_round_is_refused(tmp_path):
+    book = ledger.Ledger(tmp_path)
+    r, _ = play(book, 5, lambda t: [answer(book, 5, "a", 0, cert(next(x for x in CORPUS if x not in t)))])
+    assert not r["paid"]
+
+
+def test_replay_accepts_honest_records_and_finds_every_edit(tmp_path):
+    book = ledger.Ledger(tmp_path)
+    play(book, 5, lambda t: [answer(book, 5, "a", 0, cert(t[0])), answer(book, 5, "b", 1, cert(t[1], "BROKEN"))])
+    good, _ = play(book, 6, lambda t: [answer(book, 6, "b", 0, cert(t[0]))])
+
+    def replay():
+        return ledger.replay(book, CORPUS, "root", lambda batch: [{"ok": c["good"], "reason": "-"} for _, c in batch])
+
+    assert replay() == []
+    edits = [
+        lambda r: r["paid"].update(c=5), lambda r: r["weights"].update({"3": 9}), lambda r: r.update(burned=0),
+        lambda r: r["tasks"].pop(next(iter(r["tasks"]))), lambda r: r["answers"][0].update(hotkey="c"),
+        lambda r: r["answers"][0].update(block=r["deadline"] + 1), lambda r: r["answers"].clear(),
+        lambda r: r.update(beacon="0x" + "22" * 32), lambda r: r["members"].update(b=[7, 0]),
+    ]
+    for edit in edits:
+        bad = copy.deepcopy(good)
+        edit(bad)
+        book.save(bad)
+        assert replay(), "an edited record went unnoticed"
+    book.save(good)
+    assert replay() == []
+
+
+def test_weights_use_every_unit(tmp_path):
+    book = ledger.Ledger(tmp_path)
+    r, _ = play(book, 5, lambda t: [answer(book, 5, "a", 0, cert(t[0]))])
+    assert sum(r["weights"].values()) == 65_535 and r["weights"]["0"] > 0

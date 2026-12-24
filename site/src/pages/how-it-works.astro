@@ -1,0 +1,36 @@
+---
+import Base from "../layouts/Base.astro";
+import RoundBar from "../components/RoundBar.astro";
+const steps = [
+  ["A rule becomes a puzzle", "We take the published source of a contract and add one rule as a line of code. The Solidity compiler turns the pair into a precise logical question: can this line ever be false?", "The compiler version is fixed, so everybody gets the same question."],
+  ["Free tools go first", "A random tester and an automatic prover each try the puzzle within a fixed budget. If either one settles it, the puzzle is dropped.", "Nobody is paid for work that a free tool already does."],
+  ["Chance picks the tasks", "The fingerprint of the round’s first Bittensor block picks up to six open tasks. Nobody knows that value in advance.", "Neither miners nor validators can choose easy tasks for themselves."],
+  ["Miners seal their answers", "A miner who finds an answer puts a fingerprint of it on the blockchain. The fingerprint includes the miner’s own key.", "Others can see that an answer exists. They cannot read it, and a copied fingerprint is worthless to them."],
+  ["Answers are published and checked", "After the deadline miners publish the full answers. A proof must satisfy two different solvers, Z3 and cvc5, at every step. A break must make the rule fail on a real Ethereum virtual machine.", "If the solvers disagree or run out of budget, nobody is paid."],
+  ["The first correct answer is paid", "Each task has one share, and it goes to the earliest sealed answer that passes. If nobody settles a task, its share is burned and the task is worth more next time.", "One share per task means that running many accounts does not multiply the reward."],
+];
+---
+<Base title="How it works" description="One Apodikt round, from question to payment.">
+  <div class="wrap">
+    <header class="page-head"><h1>One round, from question to payment</h1><p class="lead">A round lasts 150 Bittensor blocks, about 30 minutes. Finding answers is hard and checking them is easy. The whole design rests on that.</p></header>
+    <RoundBar />
+    <ol class="flow">
+      {steps.map(([t, d, why], i) => <li><span class="n" aria-hidden="true">{i + 1}</span><h2>{t}</h2><div><p>{d}</p><p class="why">{why}</p></div></li>)}
+    </ol>
+    <section class="panel over">
+      <h2>What if a proof turns out to be wrong?</h2>
+      <p>An executed break always beats a proof. Anyone can challenge an accepted proof in a later round. If their transactions really break the rule, the challenge is paid, the task’s result is changed and an alarm is recorded in public.</p>
+      <p>This matters because a proof is about the compiler’s model of a contract. A break is something that happened.</p>
+    </section>
+    <p class="note" style="margin-bottom:112px">This describes the built mechanism. The checker, scoring and round records run today. The subnet is not registered yet, so no round has been paid. <a href="/roadmap">See the status</a>.</p>
+  </div>
+</Base>
+<style>
+  .flow { list-style: none; padding: 0; margin: clamp(48px, 7vw, 88px) 0; }
+  .flow li { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.35fr); gap: 24px; padding: 34px 0; border-top: 1px solid var(--line); }
+  .n { font-size: 34px; line-height: 1; font-weight: 500; color: var(--proof); letter-spacing: -.04em; }
+  .flow h2 { font-size: clamp(22px, 2.3vw, 29px); }
+  .why { color: var(--soft); margin-top: 12px; font-size: 16px; }
+  .over { margin-bottom: 20px; } .over p { max-width: 70ch; margin-top: 14px; } .over h2 { font-size: clamp(24px, 2.6vw, 32px); }
+  @media (max-width: 760px) { .flow li { grid-template-columns: 34px minmax(0, 1fr); gap: 10px 12px; padding: 26px 0; } .n { font-size: 25px; } .flow li > div { grid-column: 2; } }
+</style>

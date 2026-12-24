@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+import { id } from "../data/faq";
+import { terms } from "../data/glossary";
+---
+<Base title="Glossary" description="Every technical word on this site, explained simply.">
+  <div class="wrap">
+    <header class="page-head"><h1>Glossary</h1><p class="lead">Every technical word on this site, explained simply.</p></header>
+    <input type="search" placeholder="Find a word" aria-label="Find a word" data-q />
+    <dl>{terms.map((t) => <div id={id(t.term)}><dt>{t.term}</dt><dd>{t.text}</dd></div>)}</dl>
+    <p class="fine" data-none hidden>No word matches that.</p>
+  </div>
+</Base>
+<script>
+  const q = document.querySelector<HTMLInputElement>("[data-q]")!, rows = [...document.querySelectorAll<HTMLElement>("dl > div")];
+  q.addEventListener("input", () => { const w = q.value.trim().toLowerCase(); rows.forEach((r) => (r.hidden = !r.textContent!.toLowerCase().includes(w))); document.querySelector<HTMLElement>("[data-none]")!.hidden = rows.some((r) => !r.hidden); });
+</script>
+<style>
+  .wrap { padding-bottom: 112px; } input { width: 340px; max-width: 100%; min-height: 48px; border-radius: 99px; border: 1px solid #c3cfd1; background: var(--card); padding: 8px 22px; margin-bottom: 22px; }
+  dl > div { display: grid; grid-template-columns: 1fr 2.4fr; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); } dl > div:target { background: var(--proof-wash); box-shadow: 0 0 0 14px var(--proof-wash); border-radius: 2px; }
+  dt { font-weight: 580; font-size: 20px; letter-spacing: -.015em; } dd { color: var(--soft); max-width: 62ch; }
+  @media (max-width: 760px) { dl > div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+</style>

@@ -1,0 +1,33 @@
+[project]
+name = "apodikt"
+version = "0.1.0"
+description = "Prove a Solidity rule always holds, or break it. A Bittensor subnet."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["z3-solver==5.5.0.0", "cvc5==1.5.0", "py-evm==0.12.1b1", "eth-abi", "eth-hash[pycryptodome]"]
+
+[project.optional-dependencies]
+chain = ["bittensor>=11.3"]
+dev = ["pytest", "pytest-xdist", "ruff"]
+
+[project.scripts]
+apodikt = "apodikt.cli:main"
+
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["apodikt", "neurons", "corpus"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "tests"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 160
+extend-exclude = ["site"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = ["UP031", "B905"]

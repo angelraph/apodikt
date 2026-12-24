@@ -1,0 +1,34 @@
+---
+import Base from "../layouts/Base.astro";
+import { REPO } from "../data/site";
+const rows = [
+  ["Copying someone’s answer", "The sealed fingerprint includes the miner’s own key, and answers are published only after the deadline. A copy arrives too late and does not match.", "None known for answers in the same round."],
+  ["Running many accounts", "One share and one winner per task. A tie goes to the account that joined first.", "More accounts can still attempt more tasks at once, which is real work."],
+  ["Preparing answers early", "Tasks are picked by a block fingerprint nobody can predict.", "The task list is public, so a miner may solve tasks before they come up. The work is still real."],
+  ["Holding an answer until the price rises", "The price stops at three shares, and any rival can claim the task first.", "Weak while there are few miners."],
+  ["A certificate built to crash the checker", "Strict format, a 64 KB limit, fixed solver budgets and a separate process with memory and time limits.", "A valid but very hard proof can be refused."],
+  ["A proof that is wrong in reality", "Two different solvers, then a comparison against the contract running on a real Ethereum virtual machine. A break always overrides a proof.", "The comparison samples behaviour. It cannot cover everything."],
+  ["A dishonest validator", "Every round is published with its answers. Anyone can recompute each judgement and each weight.", "Validators with most of the stake could still agree to cheat, as on any subnet."],
+  ["Showing an answer to only some validators", "Validators publish the certificates they accept.", "This needs more than one validator to help, and sharing between them is not built yet."],
+];
+---
+<Base title="Security" description="Known attacks on Apodikt, how each is stopped and what remains open.">
+  <div class="wrap">
+    <header class="page-head"><h1>How to cheat, and why it fails</h1><p class="lead">We list the attacks we know, what stops each one and what is still open. If you find another, we want to hear about it.</p></header>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th scope="col">Attack</th><th scope="col">What stops it</th><th scope="col">What is still open</th></tr></thead>
+      <tbody>{rows.map(([a, b, c]) => <tr><th scope="row">{a}</th><td data-label="What stops it">{b}</td><td data-label="Still open">{c}</td></tr>)}</tbody>
+    </table></div>
+    <div class="two" style="margin:clamp(48px,7vw,88px) 0 112px">
+      <section class="panel"><h2>What a proof covers</h2><p>One rule, for one exact version of one contract, in the Solidity compiler’s model. It does not cover:</p>
+        <ul><li>problems the rule does not mention</li><li>other contracts it calls, beyond assuming they may do anything</li><li>running out of gas</li><li>mistakes shared by the compiler’s model and both solvers</li></ul></section>
+      <section class="panel"><h2>A mistake we found in testing</h2><p>Our tests turned up a case where the compiler’s way of describing division let a false proof through. Two solvers agreed with it, because they were both given the same wrong description.</p><p>We changed the compiler setting and added the comparison with a real Ethereum machine. That is why we call a proof strong evidence about a model, and a break a fact.</p></section>
+    </div>
+    <p class="note" style="margin:-88px 0 112px">To report a problem, <a href={`${REPO}/issues`}>open an issue</a>. If publishing the details could put anyone’s money at risk, leave them out and ask for a private channel first.</p>
+  </div>
+</Base>
+<style>
+  td, th { width: 36%; } th:first-child { width: 28%; }
+  .panel h2 { font-size: clamp(23px, 2.4vw, 30px); } .panel > * + * { margin-top: 14px; } ul { padding-left: 20px; }
+  @media (max-width: 760px) { td, th, th:first-child { width: auto; } }
+</style>
