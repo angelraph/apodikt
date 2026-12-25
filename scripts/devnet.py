@@ -126,10 +126,23 @@ async def cheat(net, netuid: int, wallets: dict, folder: Path, rounds: int) -> N
         forged.block = copied.block = block
 
 
+async def ready(network: str) -> None:
+    for _ in range(60):
+        try:
+            async with chain.connect(network) as net:
+                if await net.block() > 2:
+                    return
+        except (bt.BittensorError, OSError):
+            pass
+        await asyncio.sleep(3)
+    raise SystemExit(f"no chain at {network}")
+
+
 async def main(args) -> None:
     folder = Path(args.folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     os.environ["BT_WALLET_PASSWORD"] = ""
+    await ready(args.network)
     async with chain.connect(args.network) as net:
         netuid, wallets = await setup(net, folder / "wallets")
         common = [sys.executable, "-m"]

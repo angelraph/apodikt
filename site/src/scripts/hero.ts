@@ -1,6 +1,8 @@
 // Every strand is one possible run of a contract. The two outer lines are the
 // rule. When the rule holds, no strand can leave. When it breaks, one does.
-const STRANDS = 132, SEGMENTS = 110;
+// Phones get a lighter weave; slow devices drop to half of that, then to a still image.
+const SMALL = innerWidth < 760;
+const STRANDS = SMALL ? 66 : 132, SEGMENTS = SMALL ? 64 : 110;
 
 const vertex = `#version 300 es
 precision highp float;
@@ -92,7 +94,7 @@ export function hero(root: HTMLElement) {
   const u = Object.fromEntries(["uSize", "uTime", "uBreak", "uDpr", "uGrow", "uPointer", "uWide"].map((n) => [n, gl.getUniformLocation(prog, n)]));
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let time = 9, last = 0, broken = 0, target = 0, grow = calm.matches ? 1.1 : 0.05, seen = true, paused = calm.matches, raf = 0, dpr = 1;
+  let time = 9, last = 0, broken = 0, target = 0, grow = calm.matches ? 1.1 : 0.05, seen = true, paused = calm.matches, raf = 0, dpr = 1, slow = 0, frames = 0, step = 1;
   let px = -1e4, py = -1e4, gx = -1e4, gy = -1e4;
 
   const draw = () => {
@@ -105,7 +107,16 @@ export function hero(root: HTMLElement) {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, STRANDS + 3);
   };
   const frame = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000 || 0);
+    if (SMALL && now - last < 28) { raf = 0; return wake(); }
+    const gap = now - last;
+    if (gap < 1000 && ++frames > 3) {
+      slow = slow * 0.85 + gap * 0.15;
+      if (frames > 14 && slow > 42) {
+        if (step === 1) { step = 2; frames = 0; slow = 0; dpr = 1; canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+        else if (!paused && frames > 24) { paused = true; grow = 1.1; broken = target; label(); }
+      }
+    }
+    const dt = Math.min(0.05, gap / 1000 || 0);
     last = now; raf = 0;
     if (!paused) time += dt;
     grow = Math.min(1.1, grow + dt * 1.1);
@@ -119,7 +130,7 @@ export function hero(root: HTMLElement) {
   const restart = () => { last = performance.now(); wake(); };
 
   new ResizeObserver(() => {
-    dpr = Math.min(devicePixelRatio || 1, 1.75);
+    if (step === 1) dpr = Math.min(devicePixelRatio || 1, SMALL ? 1.5 : 1.75);
     canvas.width = Math.round(canvas.clientWidth * dpr);
     canvas.height = Math.round(canvas.clientHeight * dpr);
     draw(); restart();
@@ -153,4 +164,6 @@ export function hero(root: HTMLElement) {
 }
 
 const el = document.querySelector<HTMLElement>("[data-hero]");
-if (el) hero(el);
+// Text and buttons first. The animation starts once the browser has nothing better to do.
+const begin = () => ("requestIdleCallback" in window ? requestIdleCallback(() => hero(el!), { timeout: 1500 }) : setTimeout(() => hero(el!), 200));
+if (el) (document as any).prerendering ? document.addEventListener("prerenderingchange", begin, { once: true }) : begin();
