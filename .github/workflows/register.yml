@@ -1,0 +1,43 @@
+# Runs scripts/register_subnet.py to the end on a private Bittensor chain.
+name: register
+on:
+  workflow_dispatch:
+  push:
+    paths: [scripts/register_subnet.py, .github/workflows/register.yml]
+permissions:
+  contents: read
+jobs:
+  register:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: docker run -d --name chain -p 127.0.0.1:9966:9944 ghcr.io/raofoundation/subtensor-localnet:testnet True
+      - run: bash scripts/setup.sh --chain
+      - run: sleep 10
+      - name: Two funded wallets on the private chain
+        run: |
+          cat > fund.py <<'PY'
+          import asyncio, sys
+          sys.path.insert(0, "scripts")
+          import bittensor as bt
+          from devnet import Dev, send
+          async def main():
+              async with bt.Subtensor("ws://127.0.0.1:9966") as net:
+                  for name in ("first", "second"):
+                      w = bt.Wallet(name, "owner", path="w")
+                      w.create_new_coldkey(use_password=False, suppress=True); w.create_new_hotkey(suppress=True)
+                      await send(net, bt.Transfer(dest_ss58=w.coldkeypub.ss58_address, amount_tao=50_000), Dev, name)
+          asyncio.run(main())
+          PY
+          .venv/bin/python fund.py
+      - name: The first wallet registers
+        run: .venv/bin/python -u scripts/register_subnet.py --wallet first --hotkey owner --wallet-path w --network ws://127.0.0.1:9966 --most 40000 | tee out && grep -q DONE out
+      - name: Running it again must refuse
+        run: |
+          if .venv/bin/python -u scripts/register_subnet.py --wallet first --hotkey owner --wallet-path w --network ws://127.0.0.1:9966 --most 40000; then exit 1; fi
+      - name: A price above the limit must refuse
+        run: |
+          if .venv/bin/python -u scripts/register_subnet.py --wallet second --hotkey owner --wallet-path w --network ws://127.0.0.1:9966 --most 0.000001; then exit 1; fi
