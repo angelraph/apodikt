@@ -1,3 +1,5 @@
+<p align="center"><img src="site/public/logo.svg" width="260" alt="Apodikt"></p>
+
 # Apodikt
 
 **Prove it, or break it.** Give Apodikt a Solidity contract and one rule it must never break. Miners return either a proof that the rule always holds, or the exact transactions that break it. Anyone can check either answer.

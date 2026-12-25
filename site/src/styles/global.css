@@ -10,6 +10,7 @@
   --break: #e0452a;
   --break-text: #b9331b;
   --break-wash: #fde6e0;
+  --logo-tick: #0cbf88; /* the logo green, deepened to show on light paper */
   --deep: #0d1b22;
   --deep-2: #14262f;
   --deep-line: #26404b;
@@ -78,7 +79,12 @@ code { overflow-wrap: anywhere; }
 .site-head { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(14px) saturate(1.4); border-bottom: 1px solid transparent; transition: border-color .2s; }
 .site-head.stuck { border-color: var(--line); }
 .bar { display: flex; align-items: center; gap: 8px; height: 68px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 620; font-size: 20px; letter-spacing: -.03em; text-decoration: none; margin-right: 20px; min-height: 44px; }
+.brand { display: flex; align-items: center; gap: 11px; text-decoration: none; margin-right: 20px; min-height: 44px; }
+.brand .mark { height: 27px; width: auto; }
+.brand .word { height: 14px; width: auto; }
+.foot { --logo-tick: #1aefae; }
+.foot .mark { height: 40px; }
+.foot .word { height: 20px; }
 .menu { display: flex; gap: 2px; list-style: none; padding: 0; }
 .menu > li { position: relative; }
 .menu button, .menu a.top { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border: 0; background: none; border-radius: 999px; font-size: 15.5px; font-weight: 500; text-decoration: none; transition: background-color .15s; }

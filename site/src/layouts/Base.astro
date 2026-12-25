@@ -40,6 +40,7 @@ const rules = {
     <meta property="og:image" content={new URL("/og.png", Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
     <script type="speculationrules" is:inline set:html={JSON.stringify(rules)}></script>
   </head>
@@ -47,7 +48,7 @@ const rules = {
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-head" data-head>
       <div class="wrap bar">
-        <a class="brand" href="/"><Logo />Apodikt</a>
+        <a class="brand" href="/"><Logo /></a>
         <nav aria-label="Main">
           <ul class="menu">
             {groups.map((g) => (
@@ -83,7 +84,7 @@ const rules = {
       <div class="wrap">
         <div class="cols">
           <div>
-            <a class="brand" href="/"><Logo />Apodikt</a>
+            <a class="brand" href="/"><Logo /></a>
             <p class="fine" style="max-width:32ch;margin-top:10px">Proof, or the transactions that break it. Built for Bittensor.</p>
           </div>
           {groups.map((g) => (
@@ -102,7 +103,7 @@ const rules = {
     </dialog>
     <dialog class="sheet" id="sheet" aria-label="Menu">
       <div class="bar">
-        <a class="brand" href="/"><Logo />Apodikt</a>
+        <a class="brand" href="/"><Logo /></a>
         <button class="burger" type="button" data-close aria-label="Close menu">
           <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 12 12M17 5 5 17" /></svg>
         </button>
