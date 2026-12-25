@@ -52,7 +52,17 @@ class Dev:
 
 
 async def send(net, intent, wallet, what: str):
-    result = await net.execute(intent, wallet)
+    for _ in range(6):  # a busy block can turn a transaction away
+        try:
+            result = await net.execute(intent, wallet)
+        except bt.BittensorError as err:
+            result = None
+            print(f"{what}: {str(err)[:120]}; trying again", flush=True)
+        if result and result.success:
+            break
+        await asyncio.sleep(4)
+    if result is None:
+        raise SystemExit(1)
     print(f"{what}: {'ok' if result.success else result.message}", flush=True)
     if not result.success:
         raise SystemExit(1)
