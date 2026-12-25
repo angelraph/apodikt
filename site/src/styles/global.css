@@ -185,12 +185,12 @@ dialog::backdrop { background: rgb(13 27 34 / .45); }
 .prose ul, .prose ol:not(.steps) { padding-left: 22px; }
 .prose li + li { margin-top: 8px; }
 .prose code:not(pre code) { background: #e4ebec; padding: 2px 6px; border-radius: 6px; }
-.codebox { position: relative; }
+.codebox { display: flex; align-items: flex-start; background: var(--deep); border-radius: 14px; }
+.codebox pre { flex: 1; min-width: 0; }
 pre { background: var(--deep); color: #dfeaed; border-radius: 14px; padding: 20px 22px; overflow-x: auto; font-size: 14.5px; line-height: 1.65; }
 pre code { overflow-wrap: normal; font-size: 1em; }
-.copy { position: absolute; top: 9px; right: 9px; border: 1px solid var(--deep-line); background: var(--deep-2); color: #dfeaed; border-radius: 8px; font-size: 13.5px; padding: 5px 11px; min-height: 32px; }
+.copy { flex: none; margin: 14px 12px 14px 4px; border: 1px solid var(--deep-line); background: var(--deep-2); color: #dfeaed; border-radius: 8px; font-size: 13.5px; padding: 5px 11px; min-height: 32px; }
 .copy:hover { border-color: #6b8791; }
-.codebox pre { padding-right: 84px; }
 
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 16px; }
