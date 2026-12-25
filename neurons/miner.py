@@ -127,7 +127,9 @@ class Miner:
             clock = asyncio.create_task(self.clock(net))
             if self.args.ip:
                 result = await chain.announce(net, self.wallet, self.args.netuid, self.args.ip, self.args.port)
-                log.info("announced %s:%s %s", self.args.ip, self.args.port, result.message)
+                if not result.success:  # validators could never fetch an answer
+                    raise SystemExit(f"the chain refused the address {self.args.ip}: {result.message}")
+                log.info("announced %s:%s", self.args.ip, self.args.port)
             last, count = -1, 0
             with ProcessPoolExecutor(self.args.solvers) as pool:
                 while not self.args.rounds or count < self.args.rounds:

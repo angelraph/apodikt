@@ -42,6 +42,7 @@ from apodikt.params import deadline, round_of, start  # noqa: E402
 from neurons.miner import Vault, published_rounds, serve  # noqa: E402
 
 RECORDS = "http://127.0.0.1:8190"
+HERE = "127.0.0.2"  # this machine too; the chain refuses 127.0.0.1
 
 
 class Dev:
@@ -90,8 +91,8 @@ async def cheat(net, netuid: int, wallets: dict, folder: Path, rounds: int) -> N
     forged, copied = Vault(folder / "forger"), Vault(folder / "copycat")
     serve(forged, 8193)
     serve(copied, 8192)
-    await chain.announce(net, wallets["forger"], netuid, "127.0.0.1", 8193)
-    await chain.announce(net, wallets["copycat"], netuid, "127.0.0.1", 8192)
+    await send(net, bt.ServeAxon(netuid=netuid, ip=HERE, port=8193), wallets["forger"], "announce forger")
+    await send(net, bt.ServeAxon(netuid=netuid, ip=HERE, port=8192), wallets["copycat"], "announce copycat")
     honest = wallets["honest"].hotkey.ss58_address
     played, last = 0, -1
     while played < rounds + 1:
@@ -151,7 +152,7 @@ async def main(args) -> None:
         validator = subprocess.Popen([*common, "neurons.validator", *shared, "--wallet", "validator/default", "--records", str(folder / "records"),
                                       "--port", "8190", "--allow-private", "--rounds", str(args.rounds)], cwd=ROOT, stderr=logs[0], stdout=logs[0])
         await asyncio.sleep(6)
-        honest = subprocess.Popen([*common, "neurons.miner", *shared, "--wallet", "honest/default", "--validator", RECORDS, "--ip", "127.0.0.1",
+        honest = subprocess.Popen([*common, "neurons.miner", *shared, "--wallet", "honest/default", "--validator", RECORDS, "--ip", HERE,
                                    "--port", "8191", "--answers", str(folder / "honest"), "--solvers", "3"], cwd=ROOT, stderr=logs[1], stdout=logs[1])
         try:
             job = asyncio.create_task(cheat(net, netuid, wallets, folder, args.rounds))
