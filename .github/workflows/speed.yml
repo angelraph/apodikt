@@ -1,0 +1,16 @@
+# Lighthouse on the live site, from a clean machine.
+name: speed
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - run: |
+          for page in "" start faq explore docs; do for form in mobile desktop; do
+            flag=""; [ $form = desktop ] && flag="--preset=desktop"
+            npx -y lighthouse@13 "https://apodikt.vercel.app/$page" --quiet --chrome-flags="--headless=new" $flag --output=json --output-path=r.json
+            jq -r --arg n "/$page $form" '[$n, (.categories[] | "\(.id) \(.score*100|round)"), "LCP \(.audits["largest-contentful-paint"].displayValue)", "TBT \(.audits["total-blocking-time"].displayValue)", "CLS \(.audits["cumulative-layout-shift"].displayValue)"] | join(" | ")' r.json
+          done; done
