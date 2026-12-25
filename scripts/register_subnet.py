@@ -120,7 +120,7 @@ async def one_slot(net, link: Link, wallet, key, nonce: int, most: float) -> boo
         if await nonce_of(net, key.ss58_address) > nonce:
             return True
         await asyncio.sleep(2)
-    return False
+    return await nonce_of(net, key.ss58_address) > nonce
 
 
 def st_call(hotkey: str):
