@@ -6,6 +6,8 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -21,14 +23,26 @@ def url(address: str, name: str) -> str:
     return f"https://raw.githubusercontent.com/{REPO}/{COMMIT}/contracts/mainnet/{bare[:2].lower()}/{bare}_{name}.sol"
 
 
+def _download(link: str) -> bytes:
+    """Busy servers are normal, so try a few times. A missing file is final."""
+    for wait in (2, 5, 15, 30, 0):
+        try:
+            with urllib.request.urlopen(link, timeout=30) as r:
+                return r.read(200_000)
+        except OSError as err:
+            if not wait or isinstance(err, urllib.error.HTTPError) and err.code == 404:
+                raise OSError(f"could not download {link}: {err}") from None
+            time.sleep(wait)
+    raise AssertionError
+
+
 def fetch(address: str, name: str, sha256: str | None = None) -> str:
     """The exact published source, checked against its recorded hash."""
     path = CACHE / f"{address}_{name}.sol"
     if path.exists():
         raw = path.read_bytes()
     else:
-        with urllib.request.urlopen(url(address, name), timeout=30) as r:
-            raw = r.read(200_000)
+        raw = _download(url(address, name))
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_suffix(f".{os.getpid()}.part")
         part.write_bytes(raw)

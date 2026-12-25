@@ -171,6 +171,10 @@ async def main(args) -> None:
                     raise job.exception()
                 await asyncio.sleep(2)
             job.cancel()
+            if validator.returncode:
+                raise SystemExit(f"the validator stopped with an error; see {folder / 'validator.log'}")
+            if honest.poll() is not None:
+                raise SystemExit(f"the honest miner stopped early; see {folder / 'honest.log'}")
         finally:
             honest.terminate()
             validator.terminate()
@@ -182,6 +186,8 @@ async def main(args) -> None:
             for hotkey, amount in r["paid"].items():
                 totals[names[hotkey]] = totals.get(names[hotkey], 0) + amount
         print("paid:", {n: totals.get(n, 0) / score.UNIT for n in ("honest", "copycat", "forger")})
+        if not totals.get("honest") or totals.get("copycat") or totals.get("forger"):
+            raise SystemExit("FAILED: the honest miner must be paid and the cheats must not")
 
 
 if __name__ == "__main__":

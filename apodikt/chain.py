@@ -31,10 +31,11 @@ def connect(network: str):
 
 
 async def block_hash(chain, block: int) -> str:
-    info = await chain.block_info(block)
-    if info is None:
+    """Only the hash. Reading the whole block needs old state, which ordinary nodes discard."""
+    found = await chain._block_hash(block)
+    if not found:
         raise RuntimeError(f"block {block} is not available")
-    return info.hash
+    return found
 
 
 async def members(view, netuid: int) -> dict[str, Member]:

@@ -147,6 +147,7 @@ def main() -> None:
     args = p.parse_args()
     args.commit_blocks = COMMIT_BLOCKS
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    corpus.download()
     validator = Validator(args)
     if args.port:
         server = ThreadingHTTPServer(("", args.port), partial(_Files, directory=args.records))

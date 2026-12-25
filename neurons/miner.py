@@ -161,6 +161,7 @@ def main() -> None:
     p.add_argument("--rounds", type=int, default=0)
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    corpus.download()
     miner = Miner(args)
     serve(miner.vault, args.port)
     asyncio.run(miner.run())

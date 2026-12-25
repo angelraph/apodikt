@@ -26,6 +26,12 @@ def root() -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def download() -> None:
+    """Get every source before the first round, so a slow website cannot cost an answer."""
+    for e in entries().values():
+        fetch(e["address"], e["contract"], e["sha256"])
+
+
 @lru_cache(maxsize=512)
 def load(task_id: str) -> Task:
     """Fetch the published source, add the rule and compile it."""
