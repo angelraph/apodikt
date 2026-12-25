@@ -4,7 +4,7 @@
 
 A Bittensor subnet for Track 1 of the 2026 Bittensor Global Hackathon.
 
-> **Status:** the checker, solver, scoring and website work today. The miner and validator programs are written but have not yet completed rounds on a real chain. **There is no NetUID yet.** This line changes when there is one.
+> **Status:** the checker, solver, scoring and website work today. The miner and validator have completed two rounds on a private Bittensor chain, where [two cheats earned nothing](evidence/devnet-2026-12-25/README.md). **There is no NetUID yet.** This line changes when there is one.
 
 ## Try it
 
@@ -47,6 +47,8 @@ A round is 150 blocks: 100 to answer, 15 to publish, the rest to check.
 | `apodikt/score.py`, `rounds.py`, `ledger.py` | Integer scoring and replayable public records |
 | `neurons/` | Miner and validator |
 | `corpus/` | Rules about contracts published on Ethereum, pinned by hash |
+| `scripts/devnet.py` | Runs those rounds yourself: a validator, an honest miner and two cheats |
+| `evidence/` | Public records of the rounds, ready to replay |
 | `site/` | The website, including a browser EVM that replays breaks |
 | `tests/` | Known answers, forged certificates, attacks on scoring |
 

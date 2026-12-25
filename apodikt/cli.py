@@ -99,7 +99,7 @@ def recompute(args) -> int:
             for task_id, cert in batch:
                 key = certificate.digest(cert) if cert else ""
                 if key not in cache:
-                    cache[key] = certificate.judge_safely(corpus.load(task_id), cert)
+                    cache[key] = certificate.judge_safely(corpus.load(task_id), cert, seconds=3600)  # no hurry here
                 out.append(cache[key])
             return out
 

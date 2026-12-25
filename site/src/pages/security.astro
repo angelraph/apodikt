@@ -5,6 +5,7 @@ const rows = [
   ["Copying someone’s answer", "The sealed fingerprint includes the miner’s own key, and answers are published only after the deadline. A copy arrives too late and does not match.", "None known for answers in the same round."],
   ["Running many accounts", "One share and one winner per task. A tie goes to the account that joined first.", "More accounts can still attempt more tasks at once, which is real work."],
   ["Preparing answers early", "Tasks are picked by a block fingerprint nobody can predict.", "The task list is public, so a miner may solve tasks before they come up. The work is still real."],
+  ["Flooding the judge with fakes", "After a refused answer, a miner’s next answers are checked after everyone else’s.", "An honest mistake has the same cost, and it can lose a task you sealed first."],
   ["Holding an answer until the price rises", "The price stops at three shares, and any rival can claim the task first.", "Weak while there are few miners."],
   ["A certificate built to crash the checker", "Strict format, a 64 KB limit, fixed solver budgets and a separate process with memory and time limits.", "A valid but very hard proof can be refused."],
   ["A proof that is wrong in reality", "Two different solvers, then a comparison against the contract running on a real Ethereum virtual machine. A break always overrides a proof.", "The comparison samples behaviour. It cannot cover everything."],

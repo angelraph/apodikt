@@ -145,7 +145,7 @@ def compile_task(source: str, contract: str | None = None) -> Task:
     if SOLC_VERSION not in _version(path):
         raise RuntimeError(f"wrong solc: Apodikt is pinned to {SOLC_VERSION}")
     run = subprocess.run(
-        [path, "--standard-json"], input=json.dumps(request), capture_output=True, text=True, timeout=60
+        [path, "--standard-json"], input=json.dumps(request), capture_output=True, text=True, timeout=600
     )
     out = json.loads(run.stdout)
 

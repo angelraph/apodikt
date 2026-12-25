@@ -1,0 +1,20 @@
+# Judge the published test rounds again on a fresh machine, using the exact
+# version that ran them. Any difference in a verdict, payment or weight fails.
+name: replay
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 51b49365069f44d88ec6d41fb8309ab7941b6bec}
+      - uses: actions/checkout@v4
+        with: {path: latest, sparse-checkout: evidence}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: bash scripts/setup.sh
+      - run: .venv/bin/apodikt recompute latest/evidence/devnet-2026-12-25
+        env: {APODIKT_ROUND_BLOCKS: "3600", APODIKT_COMMIT_BLOCKS: "2400", APODIKT_REVEAL_BLOCKS: "120"}

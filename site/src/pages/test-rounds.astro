@@ -1,0 +1,76 @@
+---
+import Base from "../layouts/Base.astro";
+import first from "../../../evidence/devnet-2026-12-25/rounds/0.json";
+import second from "../../../evidence/devnet-2026-12-25/rounds/1.json";
+import { REPO } from "../data/site";
+import { slug, tasks } from "../data/tasks";
+
+const HONEST = "5Dr32SPD19V3irPovTk3dYxdmJPQNFnrkvSkMhgktam7GS8t";
+const UNIT = 1_000_000;
+const rounds = [first, second].map((r: any) => ({
+  ...r,
+  rows: Object.keys(r.tasks).map((id, slot) => {
+    const by = (honest: boolean) => r.answers.find((a: any) => a.slot === slot && (a.hotkey === HONEST) === honest);
+    return { task: tasks.find((t) => t.id === id)!, honest: by(true), forger: by(false) };
+  }),
+}));
+const paid = rounds.reduce((n, r) => n + (r.paid[HONEST] ?? 0), 0) / UNIT;
+const copies = rounds.reduce((n, r) => n + r.rows.filter((x: any) => x.honest).length, 0);
+const fakes = rounds.reduce((n, r) => n + r.rows.filter((x: any) => x.forger).length, 0);
+const pairs = rounds.flatMap((r) => r.rows).filter((x: any) => x.honest && x.forger);
+const ahead = pairs.filter((x: any) => x.forger.block < x.honest.block).length;
+const fate = (x: any) => !x.forger ? "No answer" : !x.forger.result.skipped ? "Fake, refused" : x.forger.block < x.honest.block ? "Fake, checked last" : "Fake, too late";
+const others = rounds.flatMap((r) => Object.entries(r.paid)).filter(([k]) => k !== HONEST).length;
+if (others) throw new Error("a cheat was paid; this page would be wrong");
+const run = `${REPO}/actions/runs/51695757369`;
+---
+<Base title="Test rounds" description="Two full rounds on a private Bittensor chain: one honest miner against a copycat and a forger.">
+  <div class="wrap">
+    <header class="page-head"><h1>We tried to cheat. It paid nothing.</h1><p class="lead">On 25 December 2026 we ran two full rounds with one honest miner and two cheats. Every seal and every payment weight went through a real Bittensor chain.</p></header>
+    <p class="note warn"><strong>This was a private test chain, not testnet.</strong> We ran every participant, and its coins are worthless. What it shows is that the programs work together and that these two attacks fail.</p>
+
+    <div class="who">
+      <section class="panel win"><h2>Honest miner</h2><p class="n">{paid}<small>shares paid</small></p><p>Searched for real proofs and breaks, then sealed what it found.</p></section>
+      <section class="panel"><h2>Copycat</h2><p class="n">0<small>shares paid</small></p><p>Watched the chain and copied {copies} sealed answers. Each seal contains the honest miner’s own key, so none matched the copycat.</p></section>
+      <section class="panel"><h2>Forger</h2><p class="n">0<small>shares paid</small></p><p>Sealed {fakes} empty proofs, and reached the chain before the honest miner on {ahead} of {pairs.length} tasks. The judge accepted none.</p></section>
+    </div>
+
+    {rounds.map((r, i) => (
+      <section class="round"><h2>Round {i + 1}</h2>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th scope="col">Rule</th><th scope="col">Honest miner</th><th scope="col">Copycat</th><th scope="col">Forger</th></tr></thead>
+          <tbody>{r.rows.map((x: any) => (
+            <tr>
+              <th scope="row"><a href={`/explore/${slug(x.task)}`}>{x.task.statement}</a><span class="fine">{x.task.contract}: <code>{x.task.rule}</code></span></th>
+              <td data-label="Honest miner">{x.honest ? <span class:list={["r", x.honest.verdict.toLowerCase()]}>{x.honest.verdict === "HOLDS" ? "Proved it, paid" : "Broke it, paid"}</span> : <span class="r">No answer found</span>}</td>
+              <td data-label="Copycat">{x.honest ? "Copied, no match" : "Nothing to copy"}</td>
+              <td data-label="Forger">{fate(x)}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      </section>
+    ))}
+
+    <p class="fine foot">“Checked last” means the forger sealed first but had fakes refused in the round before, so honest answers were judged ahead of it.</p>
+
+    <section class="after">
+      <div><h2>Check it yourself</h2><p>The records are public. A replay judges every answer again and recalculates every weight. It ran on two machines and found no differences.</p>
+        <p class="links"><a class="btn" href={`${REPO}/tree/main/evidence/devnet-2026-12-25`}>Get the records</a><a class="btn quiet" href={run}>See the full log</a></p></div>
+      <div><h2>What this does not show</h2><ul><li>Miners we do not control</li><li>More than one validator</li><li>The timing of a public network</li></ul><p>Those need testnet, which is <a href="/roadmap">the next step</a>.</p></div>
+    </section>
+  </div>
+</Base>
+<style>
+  .who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 28px; }
+  .who h2 { font-size: 21px; } .who p { color: var(--soft); }
+  .who .n { display: flex; align-items: baseline; gap: 10px; font-size: clamp(56px, 7vw, 92px); font-weight: 540; letter-spacing: -.05em; line-height: 1.1; color: var(--ink); margin: 12px 0 14px; }
+  .n small { font-size: 16px; letter-spacing: 0; font-weight: 450; } .win .n { color: var(--proof); }
+  .round { margin-top: clamp(56px, 7vw, 92px); } .round h2 { margin-bottom: 18px; }
+  tbody th { font-weight: 500; width: 46%; } tbody th .fine { display: block; font-weight: 400; } td { width: 18%; }
+  .r { font-weight: 550; } .r.holds { color: var(--proof); } .r.broken { color: var(--break-text); }
+  .after { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; margin: clamp(64px, 8vw, 104px) 0 112px; } .after h2 { font-size: clamp(24px, 2.6vw, 32px); } .after > div > * + * { margin-top: 16px; } .after ul { padding-left: 20px; }
+  .foot { margin-top: 18px; max-width: 70ch; }
+  .links { display: flex; flex-wrap: wrap; gap: 12px; }
+  @media (max-width: 900px) { .who, .after { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 760px) { tbody th, td { width: auto; } }
+</style>

@@ -108,7 +108,7 @@ def judge_round(tasks: dict[str, int], answers: list[dict], proofs: set[str], st
             key = (a["task"], a["verdict"])
             if result["ok"]:
                 for later in queues[key]:
-                    later["result"] = {"ok": False, "skipped": True, "reason": "an earlier answer was accepted"}
+                    later["result"] = {"ok": False, "skipped": True, "reason": "another answer was already accepted"}
                 queues[key] = []
         queues = {k: q for k, q in queues.items() if q}
     return answers

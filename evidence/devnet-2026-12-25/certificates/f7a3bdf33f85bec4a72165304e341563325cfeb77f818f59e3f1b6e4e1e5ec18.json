@@ -1,0 +1,1 @@
+{"invariants":[{"state":"(<= buyFee 100)"}],"task":"99e05deb838d4f222021fe2ba77ff2c13e35d84fe609eb463f551c9905a1a847","verdict":"HOLDS"}

@@ -1,0 +1,28 @@
+2026-12-25 00:42:30,052 validator waiting for block 2520 to settle round 0
+2026-12-25 00:55:00,325 validator round 0: 16 sealed, 11 revealed
+2026-12-25 00:55:19,053 validator   5Dr32SPD slot 0 HOLDS: every step confirmed by z3 and cvc5
+2026-12-25 00:55:19,053 validator   5Dr32SPD slot 1 HOLDS: every step confirmed by z3 and cvc5
+2026-12-25 00:55:19,053 validator   5Dr32SPD slot 2 HOLDS: every step confirmed by z3 and cvc5
+2026-12-25 00:55:19,053 validator   5Dr32SPD slot 3 HOLDS: every step confirmed by z3 and cvc5
+2026-12-25 00:55:19,053 validator   5Dr32SPD slot 4 HOLDS: every step confirmed by z3 and cvc5
+2026-12-25 00:55:19,053 validator   5DtuXEwf slot 0 HOLDS: a proof step is false
+2026-12-25 00:55:19,053 validator   5DtuXEwf slot 1 HOLDS: a proof step is false
+2026-12-25 00:55:19,053 validator   5DtuXEwf slot 2 HOLDS: an earlier answer was accepted
+2026-12-25 00:55:19,053 validator   5DtuXEwf slot 3 HOLDS: missing invariant for: block_41_return_function_mint__275_303, block_43_if_header_mint_240_303, block_44_if_true_mint_234_303, block_45_if_false_mint_239_303, block_46_mint_274_303, block_50_if_header_mint_262_303, block_51_if_true_mint_256_303, block_52_if_false_mint_261_303, block_53_mint_274_303, nondet_call_42, nondet_call_47, nondet_call_48, nondet_call_49, reentry, summary_33_function_mint__275_303, summary_34_function_mint__275_303
+2026-12-25 00:55:19,053 validator   5DtuXEwf slot 4 HOLDS: a proof step is false
+2026-12-25 00:55:19,053 validator   5DtuXEwf slot 5 HOLDS: a proof step is false
+2026-12-25 00:55:20,753 validator weights {0: 10923, 1: 54612}: 2582-0003
+2026-12-25 00:55:20,753 validator waiting for block 6120 to settle round 1
+2026-12-25 01:13:27,778 validator round 1: 16 sealed, 11 revealed
+2026-12-25 01:13:39,457 validator   5Dr32SPD slot 0 BROKEN: the target's assert fails
+2026-12-25 01:13:39,457 validator   5Dr32SPD slot 1 HOLDS: every step confirmed by z3 and cvc5
+2026-12-25 01:13:39,457 validator   5Dr32SPD slot 2 HOLDS: every step confirmed by z3 and cvc5
+2026-12-25 01:13:39,457 validator   5Dr32SPD slot 3 HOLDS: every step confirmed by z3 and cvc5
+2026-12-25 01:13:39,457 validator   5Dr32SPD slot 4 HOLDS: every step confirmed by z3 and cvc5
+2026-12-25 01:13:39,457 validator   5DtuXEwf slot 0 HOLDS: missing invariant for: block_44_for_header_addTesters_163_204, block_45_for_body_addTesters_162_204, block_47_for_post_addTesters_153_204
+2026-12-25 01:13:39,457 validator   5DtuXEwf slot 1 HOLDS: an earlier answer was accepted
+2026-12-25 01:13:39,457 validator   5DtuXEwf slot 2 HOLDS: an earlier answer was accepted
+2026-12-25 01:13:39,457 validator   5DtuXEwf slot 3 HOLDS: an earlier answer was accepted
+2026-12-25 01:13:39,457 validator   5DtuXEwf slot 4 HOLDS: an earlier answer was accepted
+2026-12-25 01:13:39,457 validator   5DtuXEwf slot 5 HOLDS: a proof step is false
+2026-12-25 01:13:41,884 validator weights {0: 12038, 1: 53497}: 6159-0002

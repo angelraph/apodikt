@@ -3,6 +3,8 @@
 !site/**
 !examples
 !examples/**
+!evidence
+!evidence/**
 site/node_modules
 site/dist
 site/.astro

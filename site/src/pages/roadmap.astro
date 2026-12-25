@@ -7,10 +7,10 @@ const done = [
   ["The command-line tool", "Checks a rule about your own contract and verifies anyone’s certificate."],
   ["A solver", `Settled ${solvedHard.length} real rules that two free tools could not, out of ${tasks.length} studied so far.`],
   ["Browser replay", "Runs a break on this site with a second, separate Ethereum implementation."],
-  ["Scoring and public records", "Whole-number scoring that anyone can recompute. Tested with automated tests, not yet with real miners."],
+  ["Scoring and public records", "Whole-number scoring that anyone can recompute. Two machines replayed our test rounds with no differences."],
+  ["Miner and validator on a private chain", "Two full rounds with one honest miner and two cheats, all run by us. The cheats earned nothing.", "/test-rounds"],
 ];
 const now = [
-  ["Miner and validator on a chain", "Both programs are written. They have not yet completed rounds on a real chain."],
   ["A larger task list", "More real contracts and more rules that free tools cannot settle."],
 ];
 const next = [
@@ -25,7 +25,7 @@ const parts = [["Works today", done, "done"], ["In progress", now, "now"], ["Pla
   <div class="wrap">
     <header class="page-head"><h1>What works, and what does not yet</h1><p class="lead">Last updated {STATUS_DATE}.</p></header>
     <p class="note warn" style="margin-bottom:48px"><strong>The Apodikt subnet is not live.</strong> It has no subnet number, no paid miners and no token. Anyone offering you an Apodikt token is not us.</p>
-    {parts.map(([name, items, k]) => <section class="stage"><h2><i class={k}></i>{name}</h2><dl>{items.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}</dl></section>)}
+    {parts.map(([name, items, k]) => <section class="stage"><h2><i class={k}></i>{name}</h2><dl>{items.map(([t, d, link]) => <div><dt>{t}</dt><dd>{d}{link && <> <a href={link}>See the rounds</a></>}</dd></div>)}</dl></section>)}
   </div>
 </Base>
 <style>

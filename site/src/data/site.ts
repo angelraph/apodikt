@@ -27,6 +27,7 @@ export const groups: { name: string; pages: Page[] }[] = [
     pages: [
       { href: "/explore", title: "Results", blurb: "Real contracts, real rules and what was found." },
       { href: "/verify", title: "Replay a break", blurb: "Run the evidence in your own browser." },
+      { href: "/test-rounds", title: "Test rounds", blurb: "An honest miner against two cheats, on a private chain." },
       { href: "/network", title: "Live network", blurb: "Bittensor blocks as they arrive." },
     ],
   },

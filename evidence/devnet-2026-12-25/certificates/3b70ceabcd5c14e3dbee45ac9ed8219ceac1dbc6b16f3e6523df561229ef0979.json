@@ -1,0 +1,1 @@
+{"invariants":[{"state":"(<= sellFee 100)"}],"task":"04868c12ec7020f9c12df68f7dab428b6bb0ef850fa41a4518a1ae60a9367ab4","verdict":"HOLDS"}
