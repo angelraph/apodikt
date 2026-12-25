@@ -1,0 +1,27 @@
+---
+import Base from "../layouts/Base.astro";
+const steps = [
+  ["Break a rule", "A small token should never create more coins than its cap. Apodikt finds the steps that make it happen.", "/docs"],
+  ["Fix it and prove it", "One extra line fixes the token. Apodikt then proves the rule for every possible sequence of transactions.", "/docs#fix"],
+  ["Replay a real break", "Your browser runs a contract that was published on Ethereum and watches its rule fail.", "/verify"],
+  ["Try to cheat", "On a private Bittensor chain, an honest miner earned 10 shares. A copycat and a forger earned none.", "/test-rounds"],
+  ["See the live network", "Bittensor’s own blocks set the clock for every round.", "/network"],
+];
+---
+<Base title="Watch the demo" description="Apodikt in under two minutes: a rule broken, fixed, proven and checked.">
+  <div class="wrap">
+    <header class="page-head"><h1>See it work</h1><p class="lead">Under two minutes, with captions and no sound. Everything shown is the real product. Waiting time in the command line is cut.</p></header>
+    <video controls playsinline preload="metadata" poster="/demo-poster.jpg" width="1280" height="720" src="/apodikt-demo.mp4" aria-label="Apodikt demo. The same steps are written out below."></video>
+    <section><h2>What you will see</h2>
+      <ol>{steps.map(([t, d, h]) => <li><a href={h}><b>{t}</b></a><p>{d}</p></li>)}</ol>
+      <p class="note">This is a first draft. The Apodikt subnet is not on testnet yet. <a href="/roadmap">See what works today</a>.</p>
+    </section>
+  </div>
+</Base>
+<style>
+  video { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; border-radius: 20px; background: var(--deep); }
+  section { margin: clamp(48px, 6vw, 80px) 0 112px; } h2 { margin-bottom: 20px; }
+  ol { list-style: none; padding: 0; border-top: 1px solid var(--ink); } li { display: grid; grid-template-columns: 1fr 2fr; gap: 6px 32px; padding: 20px 0; border-bottom: 1px solid var(--line); } li b { font-weight: 560; font-size: 19px; } li p { color: var(--soft); }
+  .note { margin-top: 32px; }
+  @media (max-width: 760px) { video { border-radius: 12px; } li { grid-template-columns: minmax(0, 1fr); } }
+</style>
