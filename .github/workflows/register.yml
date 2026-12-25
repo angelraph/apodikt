@@ -16,7 +16,13 @@ jobs:
         with: {python-version: "3.12"}
       - run: docker run -d --name chain -p 127.0.0.1:9966:9944 ghcr.io/raofoundation/subtensor-localnet:testnet True
       - run: bash scripts/setup.sh --chain
-      - run: sleep 10
+      - name: Wait until the chain answers
+        run: |
+          for i in $(seq 60); do
+            curl -sf -m 5 -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"chain_getHeader","params":[]}' http://127.0.0.1:9966 | grep -q '"number"' && exit 0
+            sleep 2
+          done
+          docker logs --tail 40 chain; exit 1
       - name: Two funded wallets on the private chain
         run: |
           cat > fund.py <<'PY'
