@@ -17,16 +17,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import http.client
 import json
 import time
-from urllib.parse import urlsplit
 
 import bittensor as bt
+import websockets
 from bittensor import storage as st
 
 S = st.SubtensorModule
-RPC = {"test": "https://test.finney.opentensor.ai"}
+RPC = {"test": "wss://test.finney.opentensor.ai"}
 
 
 def say(text: str) -> None:
@@ -34,28 +33,64 @@ def say(text: str) -> None:
 
 
 class Link:
-    """One open connection to the chain, so that sending takes a single round trip."""
+    """One open connection to the chain. The chain announces each new block on it.
+
+    Asking for the block number again and again gets refused: the public server
+    allows about 100 requests a minute.
+    """
 
     def __init__(self, url: str):
-        self.at = urlsplit(url)
-        self.http = None
+        self.url, self.head, self.waiting, self.count = url, 0, {}, 0
 
-    def ask(self, method: str, params: list) -> dict:
-        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
-        for last in (False, True):
-            try:
-                if self.http is None:
-                    kind = http.client.HTTPSConnection if self.at.scheme == "https" else http.client.HTTPConnection
-                    self.http = kind(self.at.hostname, self.at.port, timeout=10)
-                self.http.request("POST", "/", body, {"Content-Type": "application/json", "User-Agent": "apodikt"})
-                return json.loads(self.http.getresponse().read())
-            except (OSError, http.client.HTTPException, ValueError):
-                self.http = None
-                if last:
-                    raise ConnectionError(f"no answer to {method}") from None
+    async def __aenter__(self):
+        self.ws = await websockets.connect(self.url, open_timeout=20, max_size=None)
+        self.news = asyncio.Event()
+        self.reader = asyncio.create_task(self.read())
+        try:
+            started = await self.ask("chain_subscribeNewHeads", [])
+            if "result" not in started:
+                raise ConnectionError(f"no block announcements: {str(started)[:80]}")
+        except BaseException:
+            await self.__aexit__()
+            raise
+        return self
 
-    async def block(self) -> int:
-        return int((await asyncio.to_thread(self.ask, "chain_getHeader", []))["result"]["number"], 16)
+    async def __aexit__(self, *_):
+        self.reader.cancel()
+        await self.ws.close()
+
+    async def read(self) -> None:
+        try:
+            async for text in self.ws:
+                message = json.loads(text)
+                if message.get("method") == "chain_newHead":
+                    self.head = max(self.head, int(message["params"]["result"]["number"], 16))
+                    self.news.set()
+                elif message.get("id") in self.waiting:
+                    self.waiting.pop(message["id"]).set_result(message)
+        finally:
+            for answer in self.waiting.values():
+                if not answer.done():
+                    answer.set_exception(ConnectionError("the connection closed"))
+            self.waiting.clear()
+
+    async def ask(self, method: str, params: list) -> dict:
+        self.count += 1
+        number, answer = self.count, asyncio.get_running_loop().create_future()
+        self.waiting[number] = answer
+        try:
+            await self.ws.send(json.dumps({"jsonrpc": "2.0", "id": number, "method": method, "params": params}))
+            return await asyncio.wait_for(answer, 20)
+        except websockets.WebSocketException as err:
+            raise ConnectionError(str(err)) from None
+        finally:
+            self.waiting.pop(number, None)
+
+    async def next_block(self, longest: float = 40) -> int:
+        """Wait for the next announcement and return the newest block."""
+        self.news.clear()
+        await asyncio.wait_for(self.news.wait(), longest)
+        return self.head
 
 
 def number(key) -> int:
@@ -88,7 +123,7 @@ async def one_slot(net, link: Link, wallet, key, nonce: int, most: float) -> boo
     if await opens_at(net) != opens:
         return False
 
-    cost = int((await asyncio.to_thread(link.ask, "subnetInfo_getLockCost", []))["result"]) / 1e9
+    cost = int((await link.ask("subnetInfo_getLockCost", []))["result"]) / 1e9
     if cost > most:
         raise SystemExit(f"The price is now {cost} TAO, above your limit of {most}. Nothing was sent.")
     call = await net.compose(st_call(wallet.hotkeypub.ss58_address))
@@ -100,19 +135,23 @@ async def one_slot(net, link: Link, wallet, key, nonce: int, most: float) -> boo
     ready = await signed()
     say(f"price {cost} TAO; ready, signed and waiting for block {opens:,}")
     # A transaction is checked against the block after the current one.
-    while (head := await link.block()) < opens - 1:
-        await asyncio.sleep(0.2)
+    head = link.head
+    while head < opens - 1:
+        head = await link.next_block()
 
     accepted, give_up = False, max(head, opens) + 3
     while head < give_up:
-        reply = await asyncio.to_thread(link.ask, "author_submitExtrinsic", [ready])
+        reply = await link.ask("author_submitExtrinsic", [ready])
         if "result" in reply:
             say(f"sent at block {head:,}: {reply['result']}")
             accepted = True
             break
-        say(f"block {head:,}: not accepted yet ({str(reply['error'].get('data') or reply['error'].get('message'))[:90]})")
+        say(f"block {head:,}: not accepted yet ({str(reply.get('error'))[:120]})")
         ready = await signed()  # a refused transaction is remembered, so sign a fresh one
-        head = await link.block()
+        try:
+            head = await link.next_block(2)
+        except asyncio.TimeoutError:
+            head = link.head
         if await opens_at(net) != opens:
             break
     until = await net.block() + (5 if accepted else 1)
@@ -140,7 +179,6 @@ async def main() -> None:
     args = p.parse_args()
     if args.network not in RPC and not args.network.startswith("ws://127.0.0.1"):
         p.error("this script is for testnet or a private chain only")
-    link = Link(RPC.get(args.network) or args.network.replace("ws://", "http://"))
 
     wallet = bt.Wallet(args.wallet, args.hotkey, path=args.wallet_path)
     address = wallet.coldkeypub.ss58_address
@@ -155,7 +193,7 @@ async def main() -> None:
     tried = 0
     while tried < args.slots:
         try:
-            async with bt.Subtensor(args.network) as net:
+            async with bt.Subtensor(args.network) as net, Link(RPC.get(args.network, args.network)) as link:
                 done = await nonce_of(net, address) > nonce or await one_slot(net, link, wallet, key, nonce, args.most)
                 if done:
                     mine = await owned(net, address)
@@ -166,8 +204,8 @@ async def main() -> None:
                     return
                 tried += 1
                 say("Somebody else took that slot. Nothing was spent.")
-        except (OSError, asyncio.TimeoutError, bt.BittensorError) as err:
-            say(f"connection problem ({type(err).__name__}: {str(err)[:80]}); trying again")
+        except Exception as err:  # a crash would lose the slot; the fixed nonce makes trying again safe
+            say(f"problem ({type(err).__name__}: {str(err)[:80]}); trying again")
             await asyncio.sleep(5)
     say("No slot after all tries. Nothing was spent.")
 
