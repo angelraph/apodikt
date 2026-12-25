@@ -1,0 +1,34 @@
+# Real rounds on a private Bittensor chain: one validator, an honest miner and
+# two cheats. The log and the public records are kept as evidence.
+name: devnet
+on:
+  workflow_dispatch:
+    inputs:
+      rounds: {description: Rounds to settle, default: "2"}
+permissions:
+  contents: read
+jobs:
+  rounds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: bash scripts/setup.sh --chain
+      - run: docker run -d --name chain -p 127.0.0.1:9966:9944 ghcr.io/raofoundation/subtensor-localnet:testnet True
+      - run: sleep 25
+      - run: .venv/bin/python scripts/devnet.py --rounds "$ROUNDS"
+        env: {ROUNDS: "${{ inputs.rounds }}", PYTHONUNBUFFERED: "1"}
+      - name: Recompute every judgement and weight from the public records
+        run: .venv/bin/apodikt recompute devnet/records
+        env: {APODIKT_ROUND_BLOCKS: "3600", APODIKT_COMMIT_BLOCKS: "2400", APODIKT_REVEAL_BLOCKS: "120"}
+      - if: always()
+        run: tail -n 60 devnet/validator.log devnet/honest.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devnet-records
+          path: |
+            devnet/records
+            devnet/*.log

@@ -147,6 +147,45 @@
   "lines": 207
  },
  {
+  "id": "ab8ae13b84d4da47a5b67c4a8789d60db270867e9a300454bbbbca47e1f8c6b0",
+  "address": "0xf1acfb5d95bc090bc55d8ae58a8df4081d73e009",
+  "contract": "CodyfightToken",
+  "params": "address a",
+  "rule": "_balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "8ea7340e7406bb74099f21e113136806fd66be00eb1c74206fd58bb32d6877ca",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 233
+ },
+ {
+  "id": "ea77f908eae2d7577aa2c0b65ffa61bbf11ac135293387a0ac9563eab688bad0",
+  "address": "0xf1acfb5d95bc090bc55d8ae58a8df4081d73e009",
+  "contract": "CodyfightToken",
+  "params": "",
+  "rule": "_totalSupply <= 127000001 ether",
+  "statement": "Supply never grows.",
+  "sha256": "8ea7340e7406bb74099f21e113136806fd66be00eb1c74206fd58bb32d6877ca",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 233
+ },
+ {
+  "id": "650cb52db32dac800c6ea153a8d8aa3c510c13084d274d7b92b2b07f2efa7155",
+  "address": "0xff3882a90816f0d956075ea637bab464e46b1bcc",
+  "contract": "EverHulk",
+  "params": "address a",
+  "rule": "balances[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "5f076f60adc658e55ffa08cd3bdfd73508cf0205cc9bbab3c451cc2725546a72",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 79
+ },
+ {
   "id": "50af92b7270aa096feac35005477ed938bb4f8cf883d9425a50fecf680b7e9f5",
   "address": "0x8b07C08638e3C854BfA972E2103174D7F51e9041",
   "contract": "FKCASH",
@@ -292,6 +331,19 @@
    ]
   },
   "lines": 207
+ },
+ {
+  "id": "89271035f9e884527cee387ae3ab9a9f5cec599d1800eda4b55c1abb7616371f",
+  "address": "0x9bF72Ae7A4108247d7D42a8ec01d9Cff1D7a5DAF",
+  "contract": "FTX",
+  "params": "address a",
+  "rule": "balanceOf[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "146a20c2c6cadcbb33b6c486e5c9f564bf88dcbfe4db01d812c80c4c7fa19e19",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 68
  },
  {
   "id": "5d442bd9fb077b8ee7180c1891497882dc0aacd3a34180584d2194c898ad4bab",
@@ -689,6 +741,45 @@
   "lines": 234
  },
  {
+  "id": "77bb92b6e51535a12be3b3789a31b1f0cb3b60944f8b334ff7468ba6d2cfbd3d",
+  "address": "0xf05f35bea7059e7b2c84b8d3afb8bcced6525aa5",
+  "contract": "LLA",
+  "params": "address a",
+  "rule": "balances[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "70113cec95b75f86d2f914162a6470c78672fd73637406e0e61cd08c6f8fc812",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 91
+ },
+ {
+  "id": "4d0cf5ca5e86ffb1cab63e8fa0a5ae0d7e030d2ce3826c2f11022854751e87e1",
+  "address": "0x10821Fdfb49c5CC77b6CAB20e0b6B4bc8A0d26fa",
+  "contract": "Leo",
+  "params": "address a",
+  "rule": "_balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "3e0771addf314a0c772c791e8415fdd5b6b066329a16703d92fc005030154f3d",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 328
+ },
+ {
+  "id": "3f3d14fb11221c36cdcf0aa866741480664a9307152db893ab3fd1d9cda6782a",
+  "address": "0x3be3c62d9f4BB0cFF47421fCE3CC2C2d7be8c1F6",
+  "contract": "Love",
+  "params": "address a",
+  "rule": "_balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "d417372e7da5d3236c812d4e03e28657924c177b29cbe3e2253a98a4b3979bf6",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 211
+ },
+ {
   "id": "a463de6ff086bc71a11555b70a53669ea3ddc7ee4a6e7a01f89aac0986c2704b",
   "address": "0x3B39BE2138eb087291369F336F135EDD1C094A0c",
   "contract": "LoyaltyLabs",
@@ -737,6 +828,58 @@
     ]
    }
   ]
+ },
+ {
+  "id": "cc9c6a0b03002989592dbe0dd447f4babd603c0a16069d875322315d18660055",
+  "address": "0xf1175209E05c0D6cab1bf0243031F1959851477E",
+  "contract": "MMC",
+  "params": "address a",
+  "rule": "balanceOf[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "b9873d26f68af45295fb40ef83026b926cbea39a51291b371da502c9553c741e",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 67
+ },
+ {
+  "id": "837dca1f876ae826469f33397c829179def835eb8dda68c5a50678f44c6c0e33",
+  "address": "0xF0B6E2E359F3DeA543b744bD3ce196F23b645B88",
+  "contract": "MrJesusWasHere",
+  "params": "address a",
+  "rule": "balanceOf[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "6a22ec2f097fc799727ff093156913c53f89d631f9568ff8feed74c3bebcdf1c",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 150
+ },
+ {
+  "id": "bfc7b3bd13e10907121894f4ab2805fd632663e5cbe6fee0b513f79816b0ab00",
+  "address": "0xb74eb33ed41db55a84abd8b9cd10a723cb0e06da",
+  "contract": "MyToken",
+  "params": "address a",
+  "rule": "balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "7479aa6fb10e8dc57d8ee4374e651daddcf1db6209e5bca94f45460496d57fca",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 97
+ },
+ {
+  "id": "0649098c5cdcb710103eacd198be4525e6bbbd577620bd1b77dc574874fab005",
+  "address": "0xf130fc93a147be564a36c810dad749610eea6f7a",
+  "contract": "OxCoinToken",
+  "params": "address a",
+  "rule": "balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "4c3fcf5a4381c9d2887f0dae4206233073947bc19d72cadf12a508fbc7ebfe3f",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 206
  },
  {
   "id": "5a78f2487fcb1a859eaa59c5edbf04d14aa6fad535684e78fbff4bcc78206ebd",
@@ -839,6 +982,32 @@
   ]
  },
  {
+  "id": "b2df558de784569018c2422792dc66cfffef37e937629fbaf0565a2c51f1a8e0",
+  "address": "0x427A03Fb96D9A94A6727fbcfbBA143444090dd64",
+  "contract": "PIXL",
+  "params": "address a",
+  "rule": "_balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "e7a338ffa63770a897d7b6e9aad443330afe774c77bb9c6bc21c1373571613dd",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 184
+ },
+ {
+  "id": "3b82e7efa3621c1e5c5d4b48578b7e89889525c746f7d6f8e3f7b125481826f0",
+  "address": "0xb7388A6f0b85F9ca98dB9C2737Cf0e1D93E0A212",
+  "contract": "PlanetGPT",
+  "params": "address a",
+  "rule": "balanceOf[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "7a5a1be9a2621b03a097e26b5fa486980f21102d54ad8c98e5792f9a7cddda53",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 145
+ },
+ {
   "id": "eac38228c1cfab75c65f7cfbe57dc744e1b9ce14a55152315f8cdf436bcffb89",
   "address": "0x316d5ab453c0246c6db0a88b06a9190434a26619",
   "contract": "RiperAuction",
@@ -894,6 +1063,19 @@
   ]
  },
  {
+  "id": "1a9ef514a8cb1b31d7a49a58d8fc93b9b6bbb1c326e054d0c73fda4f89dd5406",
+  "address": "0x8d0C13b485eB69548D99768956729c6179b96BA3",
+  "contract": "SAO",
+  "params": "address a",
+  "rule": "_balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "2f1fc4c004b22f3c91178d2146ebd2dbc5db1217e58bd7f6ca4965532f87dc02",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 211
+ },
+ {
   "id": "612c7ef5f8abf25d488e087c3f9870c25ade206559fddb6e9536075f9a25ebb2",
   "address": "0x784c8f1e70fd86919b2630f5b1536812cd1fdbb4",
   "contract": "Saving",
@@ -918,6 +1100,123 @@
   "miner": null,
   "certificate": null,
   "lines": 257
+ },
+ {
+  "id": "1e3cf6bd3e40eb1b28533ba10fc8402afd338309b622b5624918279736ef63c9",
+  "address": "0x784c8f1e70fd86919b2630f5b1536812cd1fdbb4",
+  "contract": "Saving",
+  "params": "address a",
+  "rule": "savedAmount[a] <= totalSupply()",
+  "statement": "No saver has more on record than the pool.",
+  "sha256": "64c6b09894d28073f65b971402e431250bcdcc7f66e8a73b0c92a03e57981c42",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 246
+ },
+ {
+  "id": "66c0eb9c84b7c4507afed3bd4248be2e11aca507ab7dd8413ce76cb3aee3d157",
+  "address": "0x78c921fc636dd38c351127c32e6c55c44f1d511e",
+  "contract": "Saving",
+  "params": "address a",
+  "rule": "savedAmount[a] <= totalSupply()",
+  "statement": "No saver has more on record than the pool.",
+  "sha256": "3d0f8e6cae3efb3c678662154a9ffdb791409b4ff5beab30b2373c779d2e95c0",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 257
+ },
+ {
+  "id": "d88160652501e740f3c025626c2a57cbe87f3bacd80451b4dfaefdb988b404b6",
+  "address": "0xD666Fdb74e611A97B1619c79E22A2eDCe66FA31d",
+  "contract": "TOKEN",
+  "params": "address a",
+  "rule": "balances[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "57d68fdffcf270d2113150ba7e7886f299c46a1cfe18d64949db44e6ab82bfc8",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 51
+ },
+ {
+  "id": "b01feed688d0ed2858c09426dc4583a4c65dd679b3fb6421ee00da461f723d8d",
+  "address": "0x2137d2aDED24aCd8FF68DA9900f6D86E9F76aA82",
+  "contract": "Token",
+  "params": "address a",
+  "rule": "_balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "8f7b29db5072bb437192fe20110ec5858f37d044c3ce13e46cf96be53b381dac",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 129
+ },
+ {
+  "id": "e0a34bcf198cfdd6b1a60c44b75ce3f8950dbb665721b11004d2fea69f59ba0d",
+  "address": "0xd608b0ea41afffd539f40151d910228bea00182c",
+  "contract": "Token",
+  "params": "address a",
+  "rule": "_balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "5ff16610a65068ec84a5ddac0c4ff195bc8edbde02510a768a5611cb56b815d8",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 130
+ },
+ {
+  "id": "103615123b22dab73028e73603f93e26dcf75ec95b3680389cd13795c2b5fb84",
+  "address": "0xe852457e59862bd60cc1732585c0bdcca1d3767b",
+  "contract": "Token",
+  "params": "address a",
+  "rule": "balanceOf[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "3350f8900a157f53ec964df94d77ce00d47ebb8a9cff8631998ca1b677e9afce",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 87
+ },
+ {
+  "id": "ae1919b789b73d7c1c4de0d85889460a31fac36c765dfc57e849ccdc9bf7791e",
+  "address": "0xa0ebb2e552363fab2d294fe796454dbc44b8403a",
+  "contract": "Token",
+  "params": "address a",
+  "rule": "balances[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "7e4407de36cba7239a81d32998d5bc392161ce1c1b3332f6fc864b141de5edfe",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 44
+ },
+ {
+  "id": "8e7c57972520cf5f07815d8d87daa49ff0cb05f084d9d7118abd5bfb2d3e23ac",
+  "address": "0xe882D0cA63E5e0b9b1e5C26c88457Ca51bf3Fc8b",
+  "contract": "Token",
+  "params": "address a",
+  "rule": "balances[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "14cbd645194b643cbf8d243b0d8ee68b149fd140a1c7e88e0d804f95e6b05b31",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 71
+ },
+ {
+  "id": "b169476a72245b4a1559ab515c9786375aea2cc8268372d9e16ccd9072f18272",
+  "address": "0xb79f4e5f2760943e2DA08c3c4996F45642f244F8",
+  "contract": "TokensnifferGay",
+  "params": "address a",
+  "rule": "balanceOf[a] <= totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "dd86f275846befa4776365a8c3e7c8fedbc5dd21ba799413ef4e28a1f5ea6197",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 143
  },
  {
   "id": "4da68039fc2512f0635452477f69429f01c1129e7375f76e8f8383fd32447a0a",
@@ -953,5 +1252,18 @@
   "miner": null,
   "certificate": null,
   "lines": 180
+ },
+ {
+  "id": "165f691508bc435fc47f7cffe6d441a6ee59b3bffebf8653e7c899629eb6bc79",
+  "address": "0xE8dBBb7E074213a8adb56E5D653589C7C3167B1C",
+  "contract": "cockballs",
+  "params": "address a",
+  "rule": "_balances[a] <= _totalSupply",
+  "statement": "No account can hold more than the total supply.",
+  "sha256": "b8f44e304ffc8cf60669f0cef1f2b38dabe90fd8ed30a204efe7e6c37df767b1",
+  "free_tool": null,
+  "miner": null,
+  "certificate": null,
+  "lines": 211
  }
 ]

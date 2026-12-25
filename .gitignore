@@ -12,3 +12,6 @@ site/.astro/
 .vercel
 .env*
 devnet/
+
+.vercel
+.env*

@@ -1,0 +1,21 @@
+# Study every candidate rule, then keep only what the free tools cannot settle.
+name: corpus
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: bash scripts/setup.sh
+      - run: .venv/bin/python -m corpus.build corpus/rules.json study.jsonl
+      - run: .venv/bin/python -m corpus.gate study.jsonl gated.jsonl tasks.jsonl
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus
+          path: "*.jsonl"

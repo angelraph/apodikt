@@ -24,7 +24,7 @@ FIELDS = ("id", "address", "contract", "params", "rule", "statement", "sha256")
 
 def needs_sum(row: dict) -> bool:
     """`balance <= supply` needs a fact about a sum, which proofs cannot state yet."""
-    return re.search(r"balance.*<=.*supply", row["rule"], re.IGNORECASE) is not None
+    return re.search(r"(balance|saved|staked).*<=.*supply", row["rule"], re.IGNORECASE) is not None
 
 
 def again(row: dict) -> dict:

@@ -44,4 +44,4 @@ export function ether(wei: number): string {
 }
 
 /** "No balance exceeds the supply" needs a fact about the sum of all balances, which proofs cannot state yet. */
-export const needsSum = (t: Task) => verdict(t) === "OPEN" && /balance.*<=.*supply/i.test(t.rule);
+export const needsSum = (t: Task) => verdict(t) === "OPEN" && /(balance|saved|staked).*<=.*supply/i.test(t.rule);
