@@ -10,7 +10,7 @@ import { REPO } from "../../data/site";
   <ol><li>Reads the round’s starting block and works out which tasks were picked.</li><li>Looks for a proof or a break for each one.</li><li>Seals a fingerprint of each answer on chain before the deadline at block 100.</li><li>Publishes the certificates after the deadline, within 15 blocks.</li></ol>
   <h2 id="need">What you need</h2>
   <ul><li>Linux or WSL with Python 3.12, and at least 4 processor cores</li><li>A public internet address that validators can reach</li><li>A Bittensor wallet used only for mining</li></ul>
-  <p class="note">Sealing an answer is signed by the wallet’s main key, the coldkey. Give the miner its own wallet, and keep only enough in it for fees.</p>
+  <p class="note">The miner only needs its working key, the hotkey, and sealing answers is free. Keep the wallet’s main key, the coldkey, on another machine.</p>
   <h2 id="run">Run the reference miner</h2>
   <p>Install with the chain extras:</p>
   <Code code="scripts/setup.sh --chain" />

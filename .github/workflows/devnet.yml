@@ -16,13 +16,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: bash scripts/setup.sh --chain
-      - run: docker run -d --name chain -p 127.0.0.1:9966:9944 ghcr.io/raofoundation/subtensor-localnet:testnet True
-      - run: sleep 25
+      - run: docker run -d --name chain -p 127.0.0.1:9966:9944 ghcr.io/raofoundation/subtensor-localnet:testnet False
+      - run: sleep 45
       - run: .venv/bin/python scripts/devnet.py --rounds "$ROUNDS"
         env: {ROUNDS: "${{ inputs.rounds }}", PYTHONUNBUFFERED: "1"}
       - name: Recompute every judgement and weight from the public records
         run: .venv/bin/apodikt recompute devnet/records
-        env: {APODIKT_ROUND_BLOCKS: "3600", APODIKT_COMMIT_BLOCKS: "2400", APODIKT_REVEAL_BLOCKS: "120"}
+        env: {APODIKT_ROUND_BLOCKS: "80", APODIKT_COMMIT_BLOCKS: "60", APODIKT_REVEAL_BLOCKS: "10"}
       - if: always()
         run: tail -n 60 devnet/validator.log devnet/honest.log
       - if: always()

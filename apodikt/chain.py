@@ -8,6 +8,8 @@ import bittensor as bt
 from bittensor import storage as st
 
 MAX_NEURONS = 4096  # sanity bound only
+MAX_FIELDS = 3      # the chain's limit for one record
+MAX_UPDATES = 12    # versions of one record we look at; a round needs 7 at most
 
 
 @dataclass(frozen=True)
@@ -45,36 +47,82 @@ async def members(view, netuid: int) -> dict[str, Member]:
     return {hotkey: Member(hotkey, uid, since.get(uid, 0)) for uid, hotkey in found}
 
 
-def _raw32(fields) -> str | None:
-    """The sealed hash, if the commitment is exactly one 32-byte value."""
-    if len(fields) != 1 or not isinstance(fields[0], dict):
-        return None
-    (kind, value), = fields[0].items()
-    if kind != "Raw32":
-        return None
-    if isinstance(value, str) and value.startswith("0x"):
-        raw = bytes.fromhex(value[2:])
-    elif isinstance(value, str):
-        raw = value.encode()
-    else:
-        raw = bytes(value[0] if len(value) == 1 and not isinstance(value, bytes) else value)
-    return raw.hex() if len(raw) == 32 else None
+def pack(seals: dict[int, str]) -> list[dict[str, str]]:
+    """One record for the chain: each seal is a slot number and its 32-byte hash."""
+    raw = b"".join(bytes([slot]) + bytes.fromhex(h) for slot, h in sorted(seals.items()))
+    parts = [raw[i : i + 128] for i in range(0, len(raw), 128)]
+    if len(parts) > MAX_FIELDS:
+        raise ValueError("too many seals for one record")
+    return [{f"Raw{len(p)}": "0x" + p.hex()} for p in parts]
 
 
-async def sealed(view, netuid: int, hotkeys: list[str], slots: list[int]) -> list[Sealed]:
-    """Commitments as they stood at this view's block."""
-    wanted = [(h, s) for h in hotkeys for s in slots]
-    out = []
-    for i in range(0, len(wanted), 400):
-        part = wanted[i : i + 400]
-        rows = await view.query_batch(st.Commitments.ChannelCommitmentOf, [[netuid, h, s] for h, s in part])
-        for (hotkey, slot), row in zip(part, rows):
-            if row is None:
-                continue
-            value = _raw32(list((row.get("info") or {}).get("fields") or []))
-            if value:
-                out.append(Sealed(hotkey, slot, int(row["block"]), value))
+def unpack(fields) -> dict[int, str]:
+    """The seals in a record. Anything that is not exactly that counts as none:
+    a miner can write whatever it likes here."""
+    raw = b""
+    for field in fields:
+        if not isinstance(field, dict) or len(field) != 1:
+            return {}
+        (kind, value), = field.items()
+        if not kind.startswith("Raw") or not kind[3:].isdigit():
+            return {}
+        size = int(kind[3:])
+        if isinstance(value, str):
+            try:
+                part = bytes.fromhex(value[2:]) if value.startswith("0x") and len(value) == 2 + 2 * size else value.encode()
+            except ValueError:
+                return {}
+        else:
+            try:
+                part = bytes(value[0] if len(value) == 1 and not isinstance(value, bytes) and not isinstance(value[0], int) else value)
+            except (TypeError, ValueError):
+                return {}
+        if len(part) != size:
+            return {}
+        raw += part
+    if len(raw) % 33:
+        return {}
+    out: dict[int, str] = {}
+    for i in range(0, len(raw), 33):
+        out.setdefault(raw[i], raw[i + 1 : i + 33].hex())
     return out
+
+
+async def sealed(chain, netuid: int, hotkeys: list[str], slots: list[int], since: int, until: int) -> list[Sealed]:
+    """Seals as they stood at block `until`, each with the block it first appeared in.
+
+    A hotkey has one record, and every update replaces it. So we step back
+    through the earlier versions, to `since` at most. A seal keeps its time only
+    while it stays in the record unchanged.
+    """
+    wanted = set(slots)
+    final: dict[str, dict[int, str]] = {}
+    first: dict[tuple[str, int], int] = {}
+    kept: dict[str, set[int]] = {}
+    steps = dict.fromkeys(hotkeys, 0)
+    ask = dict.fromkeys(hotkeys, until)
+    while ask:
+        block = max(ask.values())
+        group = [h for h, b in ask.items() if b == block]
+        view = await chain.at(block)
+        for i in range(0, len(group), 400):
+            part = group[i : i + 400]
+            rows = await view.query_batch(st.Commitments.CommitmentOf, [[netuid, h] for h in part])
+            for hotkey, row in zip(part, rows):
+                del ask[hotkey]
+                written = int(row["block"]) if row else -1
+                if written < since:
+                    continue
+                found = {s: h for s, h in unpack(list((row.get("info") or {}).get("fields") or [])).items() if s in wanted}
+                if hotkey not in final:
+                    final[hotkey], kept[hotkey] = found, set(found)
+                kept[hotkey] = {s for s in kept[hotkey] if found.get(s) == final[hotkey][s]}
+                for s in kept[hotkey]:
+                    first[hotkey, s] = written
+                steps[hotkey] += 1
+                if kept[hotkey] and written > since and steps[hotkey] < MAX_UPDATES:
+                    ask[hotkey] = written - 1
+    return [Sealed(h, s, first[h, s], final[h][s]) for h in hotkeys if h in final for s in sorted(final[h])]
 
 
 async def endpoints(view, netuid: int, hotkeys: list[str], allow_private: bool = False) -> dict[str, str]:
@@ -93,9 +141,10 @@ async def endpoints(view, netuid: int, hotkeys: list[str], allow_private: bool =
     return out
 
 
-async def seal(chain, wallet, netuid: int, slot: int, commitment: str):
-    intent = bt.SetChannelCommitment(netuid=netuid, channel=slot, data=commitment, encoding="hex")
-    return await chain.execute(intent, wallet)
+async def seal(chain, wallet, netuid: int, seals: dict[int, str]):
+    """Publish every seal of the round so far. Signed by the hotkey, and free."""
+    call = bt.calls.Commitments.set_commitment(netuid=netuid, info={"fields": [pack(seals)]})
+    return await chain.submit_call(call, wallet, signer="hotkey")
 
 
 async def announce(chain, wallet, netuid: int, ip: str, port: int):

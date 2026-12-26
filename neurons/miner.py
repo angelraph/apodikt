@@ -3,8 +3,7 @@
     python -m neurons.miner --network test --netuid N --wallet miner/default --ip YOUR_PUBLIC_IP
 
 Replace `answer()` with something smarter: that is where miners compete.
-The wallet's coldkey signs commitments, so give the miner its own wallet and
-keep only fee money in it.
+Only the hotkey is used here. Keep the coldkey on another machine.
 """
 from __future__ import annotations
 
@@ -98,6 +97,7 @@ class Miner:
         tasks = list(ledger.plan(sorted(corpus.entries()), history, beacon))
         log.info("round %s: %s tasks", round_id, len(tasks))
         loop = asyncio.get_running_loop()
+        seals: dict[int, str] = {}
 
         async def one(slot: int, task_id: str):
             if task_id not in self.known:
@@ -113,8 +113,8 @@ class Miner:
                 log.info("  slot %s: solved too late", slot)
                 continue
             self.vault.put(round_id, slot, cert)
-            commitment = score.commitment(self.hotkey, round_id, task_id, cert["verdict"], certificate.digest(cert))
-            result = await chain.seal(net, self.wallet, self.args.netuid, slot, commitment)
+            seals[slot] = score.commitment(self.hotkey, round_id, task_id, cert["verdict"], certificate.digest(cert))
+            result = await chain.seal(net, self.wallet, self.args.netuid, seals)
             log.info("  slot %s: %s sealed in %s", slot, cert["verdict"], result.extrinsic_id or result.message)
 
     async def clock(self, net) -> None:

@@ -2,7 +2,7 @@
 
 Start a chain first (needs Docker):
 
-    docker run -d --name apodikt-chain -p 127.0.0.1:9966:9944 ghcr.io/raofoundation/subtensor-localnet:testnet True
+    docker run -d --name apodikt-chain -p 127.0.0.1:9966:9944 ghcr.io/raofoundation/subtensor-localnet:testnet False
 
 Then:
 
@@ -27,8 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-# Local blocks take 0.25 s, so a round needs many more of them. Set before the protocol is imported.
-TIMING = {"APODIKT_ROUND_BLOCKS": "3600", "APODIKT_COMMIT_BLOCKS": "2400", "APODIKT_REVEAL_BLOCKS": "120"}
+# Real 12 second blocks, with shorter rounds than testnet. Set before the protocol is imported.
+TIMING = {"APODIKT_ROUND_BLOCKS": "80", "APODIKT_COMMIT_BLOCKS": "60", "APODIKT_REVEAL_BLOCKS": "10"}
 for name, value in TIMING.items():
     os.environ.setdefault(name, value)
 
@@ -116,22 +116,25 @@ async def cheat(net, netuid: int, wallets: dict, folder: Path, rounds: int) -> N
         history = [r for r in await asyncio.to_thread(published_rounds, RECORDS) if r["round"] < now]
         tasks = ledger.plan(sorted(corpus.entries()), history, await chain.block_hash(net, start(now)))
         me = wallets["forger"].hotkey.ss58_address
+        fakes, copies = {}, {}
         for slot, task in enumerate(tasks):
             cert = {"task": task, "verdict": "HOLDS", "invariants": [{"state": "true"}]}
             forged.put(now, slot, cert)
-            await chain.seal(net, wallets["forger"], netuid, slot, score.commitment(me, now, task, "HOLDS", certificate.digest(cert)))
+            fakes[slot] = score.commitment(me, now, task, "HOLDS", certificate.digest(cert))
+        result = await chain.seal(net, wallets["forger"], netuid, fakes)
+        if not result.success:
+            raise SystemExit(f"the forger could not seal: {result.message}")
         print(f"round {now}: forger sealed {len(tasks)} fake proofs", flush=True)
-        seen = set()
-        while (block := await net.block()) < deadline(now) - 8:
-            for s in await chain.sealed(net, netuid, [honest], list(range(len(tasks)))):
-                if s.slot not in seen and round_of(s.block) == now:
-                    seen.add(s.slot)
-                    await chain.seal(net, wallets["copycat"], netuid, s.slot, s.commitment)
-                    print(f"round {now}: copycat copied slot {s.slot}", flush=True)
-            await asyncio.sleep(1)
+        while (block := await net.block()) < deadline(now) - 3:
+            found = {s.slot: s.commitment for s in await chain.sealed(net, netuid, [honest], list(range(len(tasks))), start(now), block)}
+            if found != copies:
+                copies = found
+                result = await chain.seal(net, wallets["copycat"], netuid, copies)
+                print(f"round {now}: copycat copied slots {sorted(copies)}: {'ok' if result.success else result.message}", flush=True)
+            await asyncio.sleep(4)
         while (block := await net.block()) <= deadline(now) + 1:
             await asyncio.sleep(0.3)
-        for slot in seen:  # the answers are public now; serve them as our own
+        for slot in copies:  # the answers are public now; serve them as our own
             raw = (folder / "honest" / f"{now}-{slot}.json").read_bytes()
             copied.put(now, slot, json.loads(raw))
         forged.block = copied.block = block

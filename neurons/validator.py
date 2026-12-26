@@ -82,8 +82,7 @@ class Validator:
         view = await net.at(start(round_id) + self.args.commit_blocks)
         members = await chain.members(view, self.args.netuid)
         slots = [*range(TASKS_PER_ROUND), CHALLENGE_SLOT]
-        found = await chain.sealed(view, self.args.netuid, list(members), slots)
-        found = [s for s in found if round_of(s.block) == round_id]
+        found = await chain.sealed(net, self.args.netuid, list(members), slots, start(round_id), start(round_id) + self.args.commit_blocks)
         where = await chain.endpoints(view, self.args.netuid, sorted({s.hotkey for s in found}), self.args.allow_private)
         answers = await asyncio.to_thread(self.collect, round_id, found, members, where)
         log.info("round %s: %s sealed, %s revealed", round_id, len(found), len(answers))
