@@ -7,7 +7,7 @@ export const faq: { name: string; items: { q: string; a: string[] }[] }[] = [
       { q: "What does Apodikt do?", a: ["You give it a smart contract and one rule the contract must never break. It returns either a proof that the rule always holds, or the exact transactions that break it."] },
       { q: "Do I need to know crypto to follow this site?", a: ["No. Start with <a href='/start'>New here</a>, which explains the idea with an everyday example. The <a href='/glossary'>glossary</a> covers every technical word we use."] },
       { q: "Do I need a wallet or an account?", a: ["No. Everything on this site is open. You can read results, replay a break and download the evidence without signing in to anything."] },
-      { q: "Can I use it now?", a: ["The checker, the command-line tool and the results on this site are real and work today. The Bittensor subnet that would pay miners is not live yet. <a href='/roadmap'>Status and roadmap</a> lists exactly what is and is not running."] },
+      { q: "Can I use it now?", a: ["The checker, the command-line tool and the results on this site are real and work today. The Bittensor subnet is registered on testnet as number 790, but its rounds have not started. <a href='/roadmap'>Status and roadmap</a> lists exactly what is and is not running."] },
       { q: "What does it cost?", a: ["Checking a contract yourself with the open-source tool is free. There is no paid product yet and no token to buy."] },
     ],
   },
@@ -37,7 +37,7 @@ export const faq: { name: string; items: { q: string; a: string[] }[] }[] = [
       { q: "How do miners get paid?", a: ["Each task has one fixed share of the round. It goes to the miner whose valid answer was sealed on chain first. See <a href='/economics'>Rewards</a> for the exact formula."] },
       { q: "Can miners copy each other?", a: ["During the answer window, only a fingerprint of each answer is public. It is tied to the miner’s own key, so copying it is useless. The answers themselves are published after the deadline."] },
       { q: "Do I need a graphics card to mine?", a: ["No. Our reference miner runs on an ordinary processor. Miners who use AI models to suggest ideas may want one."] },
-      { q: "When can I start mining?", a: ["When the testnet subnet is registered. The <a href='/roadmap'>status page</a> will show its number as soon as there is one. Until then you can run the solver on your own machine."] },
+      { q: "When can I start mining?", a: ["When rounds start on testnet. The subnet is registered there as number 790, and the <a href='/roadmap'>status page</a> will say when it is running. Testnet coins have no value. Until then you can run the solver on your own machine."] },
     ],
   },
   {

@@ -6,7 +6,7 @@
 
 A Bittensor subnet for Track 1 of the 2026 Bittensor Global Hackathon.
 
-> **Status:** the checker, solver, scoring and website work today. The miner and validator have completed two rounds on a private Bittensor chain, where [two cheats earned nothing](evidence/devnet-2026-12-25/README.md). **There is no NetUID yet.** This line changes when there is one.
+> **Status:** the checker, solver, scoring and website work today. The miner and validator have completed two rounds on a private Bittensor chain, where [two cheats earned nothing](evidence/devnet-2026-12-25/README.md). **The testnet NetUID is 790**, registered on 26 December 2026 at block 8,743,563. The subnet has not been started yet, so no public rounds have run.
 
 ## Try it
 
