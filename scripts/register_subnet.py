@@ -150,7 +150,7 @@ async def one_slot(net, link: Link, wallet, key, nonce: int, most: float) -> boo
         ready = await signed()  # a refused transaction is remembered, so sign a fresh one
         try:
             head = await link.next_block(2)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             head = link.head
         if await opens_at(net) != opens:
             break
