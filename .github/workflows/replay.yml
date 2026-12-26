@@ -18,3 +18,12 @@ jobs:
       - run: bash scripts/setup.sh
       - run: .venv/bin/apodikt recompute latest/evidence/devnet-2026-12-25
         env: {APODIKT_ROUND_BLOCKS: "3600", APODIKT_COMMIT_BLOCKS: "2400", APODIKT_REVEAL_BLOCKS: "120"}
+  testnet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: bash scripts/setup.sh
+      - run: .venv/bin/apodikt recompute evidence/testnet-790

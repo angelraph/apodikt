@@ -4,7 +4,7 @@ import Code from "../../components/Code.astro";
 ---
 <Doc title="For validators" heading="Check everything, trust nobody" description="How an Apodikt validator judges answers and sets weights." lead="A validator never decides whether an answer looks good. It runs the checker, publishes the result and lets anyone repeat it." toc={[["status", "Before you start"], ["loop", "What a validator does"], ["run", "Run one"], ["records", "Public records"], ["audit", "Check another validator"]]}>
   <h2 id="status">Before you start</h2>
-  <p class="note warn">The subnet is registered on testnet as number 790, but rounds have not started. These steps are for when they do. The <a href="/roadmap">status page</a> will say when that is.</p>
+  <p class="note warn">Testnet rounds have started on subnet 790 with one validator, which is ours. Our miner cannot be reached from outside our own machine yet, so a second validator would see no answers. The <a href="/roadmap">status page</a> will say when that changes.</p>
   <h2 id="loop">What a validator does</h2>
   <ol><li>Picks the round’s tasks from the starting block’s fingerprint.</li><li>Reads the sealed fingerprints from the chain at the deadline.</li><li>Downloads each certificate and checks that it matches its fingerprint.</li><li>Judges certificates in a separate, limited process.</li><li>Writes a public record and sends weights to Bittensor.</li></ol>
   <h2 id="run">Run one</h2>
