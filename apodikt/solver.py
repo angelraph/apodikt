@@ -119,6 +119,8 @@ def candidates(source: str, ints: list[str], bools: list[str], maps: dict[str, s
     facts += [f"(<= {a} {b})" for a, b in itertools.permutations(ints, 2)]
     facts += [f"(= {a} {b})" for a, b in itertools.combinations(ints, 2)]
     facts += [f"(= {a} 0)" for a in ints] + [f"(> {a} 0)" for a in ints]
+    for n in {int(n) for r in facts for n in re.findall(r"\(mod \w+ (\d+)\)", r)}:  # "only every second id is used"
+        facts += [f"(= (mod {a} {n}) {left})" for a in ints for left in range(min(n, 8))]
     for m in re.finditer(r"\brequire\s*\(([^;]*?)(?:,\s*[\"'][^;]*)?\)\s*;", _strip_comments(source), flags=re.S):
         facts += [r for part in m.group(1).split("&&") if (r := to_smt(part))]
     guarded = [f"(or {b} {f})" for b in bools for f in facts[:60]]
@@ -498,6 +500,7 @@ def break_rule(task: Task, tries: int = 400, seed: int = 0, seconds: float = 45)
                 vm.run(bytes.fromhex(baseline.SENDERS[0][2:]), bytes.fromhex(at[2:]), init, 0, True)
                 trace["steps"].append({"from": baseline.SENDERS[0], "deploy": "0x" + init.hex(), "at": at})
         burst = rng.random() < 0.25
+        someone = rng.choice(baseline.SENDERS) if rng.random() < 0.5 else None  # owner-only steps need one person
         entry = rng.choice(actions) if actions else None
         limit = 63 if burst else rng.randint(3, 16)
         misses = 0
@@ -514,7 +517,7 @@ def break_rule(task: Task, tries: int = 400, seed: int = 0, seconds: float = 45)
                     vals.append(v)
                 data = encode_call(e, vals)
                 pay = rng.choice([1, 1000, 10**15, 10**18, 5 * 10**18]) if e["stateMutability"] == "payable" else 0
-                step = {"from": rng.choice(baseline.SENDERS), "data": data, "value": pay, "wait": w}
+                step = {"from": someone or rng.choice(baseline.SENDERS), "data": data, "value": pay, "wait": w}
                 vm.time += w
                 vm.block += 1
                 result = vm.run(bytes.fromhex(step["from"][2:]), TARGET, bytes.fromhex(data[2:]), pay)

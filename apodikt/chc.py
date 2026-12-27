@@ -14,6 +14,10 @@ from dataclasses import dataclass, field
 import z3
 
 MAX_UNFOLD = 20_000
+# True of every Ethereum transaction, yet missing from the compiler's model.
+# Without them a rule such as "a sold item has an owner" can neither be proved
+# (the model imagines a buyer at address zero) nor broken (nobody can be one).
+NEVER_ZERO = ("msg.sender", "tx.origin", "block.number", "block.timestamp")
 
 
 class TooComplex(ValueError):
@@ -82,6 +86,12 @@ def _conjuncts(e: z3.ExprRef) -> list[z3.ExprRef]:
         elif not z3.is_true(x):
             out.append(x)
     return out
+
+
+def _real(tx: z3.ExprRef) -> list[z3.ExprRef]:
+    """What holds for this transaction because it happens on Ethereum."""
+    fields = [tx.sort().accessor(0, i) for i in range(tx.sort().constructor(0).arity())]
+    return [f(tx) > 0 for f in fields if f.name() in NEVER_ZERO]
 
 
 def _is_pred(e: z3.ExprRef, decls: dict) -> bool:
@@ -232,6 +242,8 @@ class Reducer:
             inner = q
         body, head = _split(inner)
         plain, preds = [], []
+        if z3.is_quantifier(q):
+            plain = [fact for c in consts if c.sort().name() == "tx_type" for fact in _real(c)]
         for c in _conjuncts(body) if body is not None else []:
             (preds if _is_pred(c, self.s.decls) else plain).append(c)
         return plain, preds, head
