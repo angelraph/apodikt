@@ -6,7 +6,7 @@
 
 A Bittensor subnet for Track 1 of the 2026 Bittensor Global Hackathon.
 
-> **Status:** the checker, solver, scoring and website work today. The miner and validator have completed two rounds on a private Bittensor chain, where [two cheats earned nothing](evidence/devnet-2026-12-25/README.md). **The testnet NetUID is 790**, registered on 26 December 2026 at block 8,743,563. The subnet was started the same day at block 8,743,662. **Its first public round settled that day**: our miner sealed three proofs, both checkers accepted them and the validator set the weights ([records](evidence/testnet-790/README.md)). So far we run the only miner and the only validator, on one machine.
+> **Status:** the checker, solver, scoring and website work today. The miner and validator have completed two rounds on a private Bittensor chain, where [two cheats earned nothing](evidence/devnet-2026-12-25/README.md). **The testnet NetUID is 790**, registered on 26 December 2026 at block 8,743,563. The subnet was started the same day at block 8,743,662. **Its first public round settled that day**: our miner sealed three proofs, both checkers accepted them and the validator set the weights ([records](evidence/testnet-790/README.md)). Since 27 December both run on [a server that stays on](deploy/README.md), and anyone can redo its rounds with `apodikt recompute http://91.90.80.176:8090`. So far we run the only miner and the only validator.
 
 ## Try it
 
@@ -49,6 +49,7 @@ A round is 150 blocks: 100 to answer, 15 to publish, the rest to check.
 | `apodikt/score.py`, `rounds.py`, `ledger.py` | Integer scoring and replayable public records |
 | `neurons/` | Miner and validator |
 | `corpus/` | Rules about contracts published on Ethereum, pinned by hash |
+| `deploy/` | Running both on a server that stays on |
 | `scripts/devnet.py` | Runs those rounds yourself: a validator, an honest miner and two cheats |
 | `evidence/` | Public records of the rounds, ready to replay |
 | `site/` | The website, including a browser EVM that replays breaks |

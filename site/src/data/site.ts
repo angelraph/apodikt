@@ -1,7 +1,9 @@
 export const REPO = "https://github.com/angelraph/apodikt";
-export const STATUS_DATE = "26 December 2026";
+export const STATUS_DATE = "27 December 2026";
 /** The subnet number on Bittensor testnet, registered at block 8,743,563. */
 export const NETUID = 790;
+/** Our validator's public records. */
+export const VALIDATOR = "http://91.90.80.176:8090";
 
 /** Protocol constants. They mirror apodikt/params.py, score.py and rounds.py. */
 export const ROUND_BLOCKS = 150;
