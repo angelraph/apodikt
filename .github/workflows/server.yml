@@ -65,7 +65,7 @@ jobs:
       - name: Memory over the limit is stopped
         run: |
           if ssh -i key -o BatchMode=yes apodikt@127.0.0.1 \
-            "python3 -c 'x = bytearray(3 * 1024**3); print(len(x))'"; then exit 1; fi
+            "python3 -c 'x = b\"x\" * (3 * 1024**3); print(len(x))'"; then exit 1; fi
 
       - name: Nothing else changed
         run: |

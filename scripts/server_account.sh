@@ -54,6 +54,7 @@ main() {
 CPUQuota=200%
 CPUWeight=50
 MemoryMax=2G
+MemorySwapMax=0
 TasksMax=512
 CONF
   systemctl daemon-reload
