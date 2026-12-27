@@ -1,0 +1,76 @@
+name: server account
+
+# Runs scripts/server_account.sh on a fresh Ubuntu 24.04 machine and checks that
+# the account it makes can log in, is held to its limits and has no admin rights.
+on:
+  push:
+    paths:
+      - scripts/server_account.sh
+      - .github/workflows/server.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  account:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint
+        run: shellcheck scripts/server_account.sh
+
+      - name: Turn the firewall on and start ssh
+        run: |
+          sudo systemctl start ssh
+          sudo ufw allow 22/tcp
+          sudo ufw --force enable
+          ssh-keygen -q -t ed25519 -N "" -C apodikt-server -f key
+          systemctl list-units --type=service --state=running --no-legend --plain \
+            | awk '{print $1}' | grep -v '^user@' | sort > before.txt
+
+      - name: Refuse a bad key
+        run: |
+          if sudo bash -s -- not-a-key < scripts/server_account.sh; then exit 1; fi
+          if id apodikt; then exit 1; fi
+
+      - name: Make the account, twice
+        run: |
+          sudo bash -s -- $(cat key.pub) < scripts/server_account.sh
+          sudo bash -s -- $(cat key.pub) < scripts/server_account.sh
+          test "$(sudo wc -l < <(sudo cat /home/apodikt/.ssh/authorized_keys))" = 1
+
+      - name: Log in and check the limits
+        run: |
+          cat > inside.sh <<'EOF'
+          set -eu
+          id
+          if sudo -n true 2>/dev/null; then echo "has admin rights"; exit 1; fi
+          if ls /root 2>/dev/null; then echo "can read /root"; exit 1; fi
+          export XDG_RUNTIME_DIR=/run/user/$(id -u)
+          systemctl --user is-system-running || true
+          systemd-run --user --unit=stays sleep 300
+          slice=/sys/fs/cgroup/user.slice/user-$(id -u).slice
+          cat $slice/cpu.max $slice/memory.max
+          test "$(cat $slice/cpu.max)" = "200000 100000"
+          test "$(cat $slice/memory.max)" = 2147483648
+          EOF
+          ssh -i key -o BatchMode=yes -o StrictHostKeyChecking=accept-new apodikt@127.0.0.1 bash -s < inside.sh
+          sleep 15
+          ssh -i key -o BatchMode=yes apodikt@127.0.0.1 \
+            'XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user is-active stays'
+
+      - name: Memory over the limit is stopped
+        run: |
+          if ssh -i key -o BatchMode=yes apodikt@127.0.0.1 \
+            "python3 -c 'x = bytearray(3 * 1024**3); print(len(x))'"; then exit 1; fi
+
+      - name: Nothing else changed
+        run: |
+          sudo ufw status | grep 8090/tcp
+          systemctl list-units --type=service --state=running --no-legend --plain \
+            | awk '{print $1}' | grep -v '^user@' | sort > after.txt
+          comm -23 before.txt after.txt | tee stopped.txt
+          test ! -s stopped.txt
