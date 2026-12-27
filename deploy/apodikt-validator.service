@@ -1,0 +1,20 @@
+# User service: ~/.config/systemd/user/apodikt-validator.service
+# See README.md in this folder.
+[Unit]
+Description=Apodikt validator
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/apodikt
+ExecStart=%h/venv/bin/python -u -m neurons.validator --network test --netuid 790 --wallet apodikt/owner --records %h/run/records --checkers 1
+Restart=always
+RestartSec=15
+Nice=10
+OOMScoreAdjust=500
+# One oversized proof is stopped and marked undecided; the validator goes on.
+OOMPolicy=continue
+StandardOutput=append:%h/run/validator.log
+StandardError=inherit
+
+[Install]
+WantedBy=default.target

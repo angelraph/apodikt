@@ -1,0 +1,21 @@
+# User service: ~/.config/systemd/user/apodikt-miner.service
+# ~/miner.env holds one line: IP=the public address of this server
+[Unit]
+Description=Apodikt miner
+After=apodikt-validator.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/apodikt
+EnvironmentFile=%h/miner.env
+ExecStart=%h/venv/bin/python -u -m neurons.miner --network test --netuid 790 --wallet apodikt/miner --validator http://127.0.0.1:8090 --ip ${IP} --answers %h/run/answers
+Restart=always
+RestartSec=15
+Nice=10
+OOMScoreAdjust=500
+OOMPolicy=continue
+StandardOutput=append:%h/run/miner.log
+StandardError=inherit
+
+[Install]
+WantedBy=default.target
