@@ -1,0 +1,35 @@
+{
+ "version": 1,
+ "round": 58339,
+ "start": 8750850,
+ "deadline": 8750950,
+ "beacon": "0x903720a4f11592a037d50e297dae8a4cffd0aedd0ec5b562d74a8e5474ae70ab",
+ "corpus": "8f2c42d1f268dad361f3c990a46b66010106279cee8a2113060b8c6dcdeb5cb0",
+ "tasks": {
+  "8f9cbea41783714d082bd78ade673dc4c09e76ea48df61bb4a12e5cfa8e45fac": 2,
+  "564c3c9141316ee264bbacbbb853ba0d5e3345968b5fe9ce8da84cc60c44c49d": 3,
+  "8e142fee0226958e8419597cebc94884ebc8d75db9b13b9ce9c67ad159d6d7fe": 1,
+  "15c0daf37d7444bfba77c06d2d2a5ab1c3a664262fb4510164caa37a1e8315b4": 1,
+  "0f993b0bbf201d3532d2bd1bda341ccd0fc12f2226b6fea189b4ac973e915822": 3,
+  "e3e19dca04f3b250e1305bb0b7c618db3040c8d5f5371e821a5c031e3f8cbfda": 3
+ },
+ "answers": [],
+ "paid": {},
+ "burned": 9250000,
+ "settled": {},
+ "alarms": [],
+ "members": {
+  "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw": [
+   1,
+   8744276
+  ],
+  "5GW9xPaW6Hs7LXUrxjjp4ehbvruEFdcZzwcjhjW6ZamYdn7L": [
+   0,
+   8743563
+  ]
+ },
+ "weights": {
+  "0": 53898,
+  "1": 11637
+ }
+}

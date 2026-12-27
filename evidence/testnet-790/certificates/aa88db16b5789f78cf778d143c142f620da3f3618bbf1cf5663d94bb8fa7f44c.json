@@ -1,0 +1,1 @@
+{"invariants":[{"reentry":"(=> (forall a (or (< a itemCounter) (= (._nftContract (at idToItem a)) 0))) (and (= error 0) (forall a (or (< a itemCounter') (= (._nftContract (at idToItem' a)) 0)))))","state":"(forall a (or (< a itemCounter) (= (._nftContract (at idToItem a)) 0)))"}],"task":"c6ef4f4f446b7525146538ee6b773eff0e7095d5bd4b5b651a11b3db8b07693f","verdict":"HOLDS"}

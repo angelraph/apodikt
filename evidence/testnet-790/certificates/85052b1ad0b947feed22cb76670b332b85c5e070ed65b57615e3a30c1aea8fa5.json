@@ -1,0 +1,1 @@
+{"invariants":[{"reentry":"(=> (forall a (= (._offer (at idToItem a)) 0)) (and (= error 0) (forall a (= (._offer (at idToItem' a)) 0))))","state":"(forall a (= (._offer (at idToItem a)) 0))"}],"task":"4fac541d11bab349713429f4d960e7091ea6f7e7cde4d67aad97607b628db5f7","verdict":"HOLDS"}

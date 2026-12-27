@@ -1,0 +1,75 @@
+{
+ "version": 1,
+ "round": 58316,
+ "start": 8747400,
+ "deadline": 8747500,
+ "beacon": "0xabceb4e4bcc4b9c4266df2628942e6bdc59e48e7d99f0df4148cbe8d610c755d",
+ "corpus": "8f2c42d1f268dad361f3c990a46b66010106279cee8a2113060b8c6dcdeb5cb0",
+ "tasks": {
+  "8e142fee0226958e8419597cebc94884ebc8d75db9b13b9ce9c67ad159d6d7fe": 0,
+  "5d442bd9fb077b8ee7180c1891497882dc0aacd3a34180584d2194c898ad4bab": 0,
+  "cb596d91b8a945e05c558aef741ed3cbd65dcf648fb9e6295da79aab373e9df1": 0,
+  "7766d7ea80d03de52c20bda8c8de1a6995bb5040e2d6faf56a7c7e2db6e5f23e": 1,
+  "94643bd814219e5606e0d224452d2c1774b2595d99e762e700ae16dbb7750bc6": 0,
+  "564c3c9141316ee264bbacbbb853ba0d5e3345968b5fe9ce8da84cc60c44c49d": 1
+ },
+ "answers": [
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 1,
+   "block": 8747402,
+   "commitment": "709dc24f6dbf57923c51a3fe1e0b5d206d647c657053e890d7500e1c233cf781",
+   "task": "5d442bd9fb077b8ee7180c1891497882dc0aacd3a34180584d2194c898ad4bab",
+   "verdict": "HOLDS",
+   "digest": "0f1000e624ee1d8e9ac29727016b5227840f0f7fe441a0a2cfaa84c38683e2d9",
+   "size": 309,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 12,
+    "failed_at": null
+   }
+  },
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 4,
+   "block": 8747405,
+   "commitment": "d2b80138f278a82ceef942187dbedbf70967c9730d230990e6591984b76c441d",
+   "task": "94643bd814219e5606e0d224452d2c1774b2595d99e762e700ae16dbb7750bc6",
+   "verdict": "HOLDS",
+   "digest": "bb50710e4eb983ac54065c08529906e48b4a8cde1f265d0d2b542bb901774511",
+   "size": 137,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 12,
+    "failed_at": null
+   }
+  }
+ ],
+ "paid": {
+  "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw": 2000000
+ },
+ "burned": 4500000,
+ "settled": {
+  "5d442bd9fb077b8ee7180c1891497882dc0aacd3a34180584d2194c898ad4bab": "HOLDS",
+  "94643bd814219e5606e0d224452d2c1774b2595d99e762e700ae16dbb7750bc6": "HOLDS"
+ },
+ "alarms": [],
+ "members": {
+  "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw": [
+   1,
+   8744276
+  ],
+  "5GW9xPaW6Hs7LXUrxjjp4ehbvruEFdcZzwcjhjW6ZamYdn7L": [
+   0,
+   8743563
+  ]
+ },
+ "weights": {
+  "0": 42467,
+  "1": 23068
+ }
+}
