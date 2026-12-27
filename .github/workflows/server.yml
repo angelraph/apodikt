@@ -28,8 +28,15 @@ jobs:
           sudo ufw allow 22/tcp
           sudo ufw --force enable
           ssh-keygen -q -t ed25519 -N "" -C apodikt-server -f key
+          cat > services.sh <<'EOF'
+          # Name and process id, so a restart shows up too. The two helpers left
+          # out start on demand and switch themselves off when idle.
           systemctl list-units --type=service --state=running --no-legend --plain \
-            | awk '{print $1}' | grep -v '^user@' | sort > before.txt
+            | awk '{print $1}' | grep -vE '^(user@.*|systemd-(hostnamed|timedated))\.service$' \
+            | while read -r unit; do echo "$unit $(systemctl show -P MainPID "$unit")"; done | sort
+          EOF
+          bash services.sh > before.txt
+          cat before.txt
 
       - name: Refuse a bad key
         run: |
@@ -70,7 +77,6 @@ jobs:
       - name: Nothing else changed
         run: |
           sudo ufw status | grep 8090/tcp
-          systemctl list-units --type=service --state=running --no-legend --plain \
-            | awk '{print $1}' | grep -v '^user@' | sort > after.txt
+          bash services.sh > after.txt
           comm -23 before.txt after.txt | tee stopped.txt
           test ! -s stopped.txt
