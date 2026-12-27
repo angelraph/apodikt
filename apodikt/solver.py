@@ -20,6 +20,7 @@ from .check_broken import DEPLOYER, TARGET, Machine, _assert_failed, encode_call
 from .check_broken import check as check_trace
 from .encode import Task, _strip_comments
 
+UNITS = {"wei": 1, "gwei": 10**9, "ether": 10**18, "seconds": 1, "minutes": 60, "hours": 3600, "days": 86_400, "weeks": 604_800}
 _TOK = re.compile(r"\s*(\d[\d_]*(?:e\d+)?|[A-Za-z_]\w*|<=|>=|==|!=|&&|\|\||[-+*/%()<>!\[\].])")
 
 
@@ -65,7 +66,9 @@ class _Expr:
             return f"(not {self.atom()})"
         if t and t[0].isdigit():
             n, _, e = t.replace("_", "").partition("e")
-            return str(int(n) * 10 ** int(e or 0))
+            unit = UNITS.get(self.peek(), 0)
+            self.i += bool(unit)
+            return str(int(n) * 10 ** int(e or 0) * (unit or 1))
         if t is None or not re.match(r"[A-Za-z_]", t):
             raise ValueError("unsupported expression")
         out = t
@@ -425,13 +428,50 @@ class _Houdini:
         return self._certificate()
 
 
+HELPER = "0x" + "c0" * 20
+
+
+def helper(number: int, calls: list[bytes], owner: bool) -> bytes:
+    """Deployable code for a stand-in for the tokens and pools a contract calls.
+
+    It says yes to everything (returns 1), answers questions without arguments
+    with `number`, and questions with one argument with the person who started
+    the transaction (`owner`, right for "who owns this?" and a large balance)
+    or `number`. Before answering it makes `calls` to the target, which is how
+    a rule that is false only halfway through a transaction gets noticed.
+    """
+    answer = "5f5260205ff3"
+    after = 39 * len(calls)
+    one, none = after + 24, after + 32  # where the other two answers start
+    data = none + 40
+    code = ""
+    for c in calls:
+        code += f"61{len(c):04x}61{data:04x}5f39" + f"5f5f61{len(c):04x}5f5f73{TARGET.hex()}5af150"
+        data += len(c)
+    code += f"3660241461{one:04x}57" + f"3660041461{none:04x}57" + "6001" + answer
+    code += "5b" + (f"32{answer}" if owner else f"61{none:04x}56").ljust(14, "0")
+    code += "5b" + f"7f{number:064x}" + answer + b"".join(calls).hex()
+    size = len(code) // 2
+    return bytes.fromhex(f"61{size:04x}80600a5f395ff3" + code)
+
+
 def break_rule(task: Task, tries: int = 400, seed: int = 0, seconds: float = 45) -> dict | None:
-    """Longer search: bursts of repeated calls, long waits, boundary values."""
+    """Longer search: bursts of repeated calls, long waits, boundary values,
+    and helper contracts where the target expects a token or a pool."""
     rng = random.Random(f"{task.task_id}:{seed}")
     pool = baseline.constants(task.source)
     actions, probes = baseline.calls(task)
     ctor = next((e for e in task.abi if e["type"] == "constructor"), None)
     waits = [0, 1, 3600, 86_400, 30 * 86_400, 400 * 86_400]
+    code = _strip_comments(task.source)
+    fixed = [a for a in dict.fromkeys(a.lower() for a in re.findall(r"\b0x[0-9a-fA-F]{40}\b", code)) if int(a, 16) >= 2**16]
+    talks = bool(fixed) or bool(re.search(r"\binterface\b|\.(delegate|static)?call\b", code))
+
+    def value(kind, values, helped):
+        if kind == "address" and helped and rng.random() < 0.5:
+            return rng.choice([HELPER, *fixed])
+        return baseline.random_value(kind, rng, values)
+
     seen: list[int] = []
     deadline = time.monotonic() + seconds
     for _ in range(tries):
@@ -440,7 +480,8 @@ def break_rule(task: Task, tries: int = 400, seed: int = 0, seconds: float = 45)
         small = rng.random() < 0.5
         values = [rng.randint(1, 300) for _ in range(6)] if small else pool + seen[-20:]
         kinds = [i["type"] for i in ctor["inputs"]] if ctor else []
-        args = abi_encode(kinds, [baseline.random_value(k, rng, values) for k in kinds])
+        helped = talks and rng.random() < 0.7
+        args = abi_encode(kinds, [value(k, values, helped) for k in kinds])
         vm = Machine()
         made = vm.run(DEPLOYER, TARGET, bytes.fromhex(task.bytecode) + args, 0, True)
         trace = {"constructor_args": "0x" + args.hex(), "steps": []}
@@ -448,6 +489,14 @@ def break_rule(task: Task, tries: int = 400, seed: int = 0, seconds: float = 45)
             return trace
         if made.is_error:
             continue
+        if helped:
+            inner = [bytes.fromhex(encode_call(p, [value(i["type"], [0, 1, 2, 3], True) for i in p["inputs"]])[2:])
+                     for p in probes[:3] for _ in range(4 if p["inputs"] else 1)] if rng.random() < 0.6 else []
+            init = helper(rng.choice([1, 1000, 10**18, 2 * 10**18]), inner, rng.random() < 0.7)
+            for at in [HELPER, *fixed[:4]]:
+                vm.block += 1
+                vm.run(bytes.fromhex(baseline.SENDERS[0][2:]), bytes.fromhex(at[2:]), init, 0, True)
+                trace["steps"].append({"from": baseline.SENDERS[0], "deploy": "0x" + init.hex(), "at": at})
         burst = rng.random() < 0.25
         entry = rng.choice(actions) if actions else None
         limit = 63 if burst else rng.randint(3, 16)
@@ -459,7 +508,7 @@ def break_rule(task: Task, tries: int = 400, seed: int = 0, seconds: float = 45)
             for e, w in [(entry, wait)] + [(p, 0) for p in probes]:
                 vals = []
                 for i in e["inputs"]:
-                    v = baseline.random_value(i["type"], rng, values)
+                    v = value(i["type"], values, helped)
                     if isinstance(v, int) and not isinstance(v, bool) and rng.random() < 0.4 and i["type"].startswith("uint"):
                         v = rng.choice(values) * rng.choice([1, 1, 2, 3, 100]) // rng.choice([1, 1, 2, 3]) % 2 ** int(i["type"][4:])
                     vals.append(v)
@@ -498,11 +547,12 @@ def _trim(task: Task, trace: dict) -> dict | None:
     return trace
 
 
-def solve(task: Task, extra: list[str] = (), tries: int = 400, seconds: float = 60) -> dict | None:
-    trace = break_rule(task, tries=min(15, tries))
+def solve(task: Task, extra: list[str] = (), tries: int = 400, seconds: float = 60, seed: int = 0) -> dict | None:
+    """A quick look for a break, then a proof, then a longer look."""
+    trace = break_rule(task, tries=min(15, tries), seed=2 * seed)
     if trace is None:
         proof = prove(task, extra, seconds)
         if proof is not None:
             return {"task": task.task_id, "verdict": "HOLDS", "invariants": proof}
-        trace = break_rule(task, tries=tries, seed=1)
+        trace = break_rule(task, tries=tries, seed=2 * seed + 1, seconds=max(45, seconds / 3))
     return {"task": task.task_id, "verdict": "BROKEN", "trace": trace} if trace else None

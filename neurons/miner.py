@@ -27,10 +27,14 @@ from apodikt.params import deadline, round_of, start
 log = logging.getLogger("miner")
 
 
-def answer(task_id: str) -> dict | None:
-    """Return a certificate that the real judge accepts, or None."""
+def answer(task_id: str, attempt: int = 0, seconds: float = 200) -> dict | None:
+    """Return a certificate that the real judge accepts, or None.
+
+    A task that beat us comes back in later rounds, so each attempt searches
+    somewhere new.
+    """
     task = corpus.load(task_id)
-    cert = solver.solve(task, tries=300, seconds=90)
+    cert = solver.solve(task, tries=5000, seconds=seconds, seed=attempt)
     return cert if cert and certificate.judge(task, cert)["ok"] else None
 
 
@@ -88,7 +92,8 @@ class Miner:
         self.wallet = bt.Wallet(args.wallet, **({"path": args.wallet_path} if args.wallet_path else {}))
         self.hotkey = self.wallet.hotkey.ss58_address
         self.vault = Vault(args.answers)
-        self.known: dict[str, dict | None] = {}
+        self.known: dict[str, dict] = {}
+        self.tried: dict[str, int] = {}
 
     async def play(self, net, round_id: int, pool) -> None:
         history = await asyncio.to_thread(published_rounds, self.args.validator)
@@ -101,7 +106,12 @@ class Miner:
 
         async def one(slot: int, task_id: str):
             if task_id not in self.known:
-                self.known[task_id] = await loop.run_in_executor(pool, answer, task_id)
+                attempt = self.tried.get(task_id, 0)
+                self.tried[task_id] = attempt + 1
+                cert = await loop.run_in_executor(pool, answer, task_id, attempt)
+                if cert is None:
+                    return slot, task_id, None
+                self.known[task_id] = cert
             return slot, task_id, self.known[task_id]
 
         for next_done in asyncio.as_completed([one(s, t) for s, t in enumerate(tasks)]):

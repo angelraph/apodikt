@@ -1,0 +1,27 @@
+# Let the reference miner try every task on the list, on machines like the server.
+name: attempt
+on:
+  workflow_dispatch:
+    inputs:
+      seconds: {default: "200"}
+      attempt: {default: "0"}
+  push:
+    branches: [miner-*]
+permissions:
+  contents: read
+jobs:
+  attempt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: bash scripts/setup.sh --chain
+      - run: .venv/bin/python -u -m corpus.attempt --shard ${{ matrix.shard }}/12 --seconds ${{ inputs.seconds || 200 }} --attempt ${{ inputs.attempt || 0 }} --out found-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        with: {name: "found-${{ matrix.shard }}", path: found-*.jsonl, if-no-files-found: ignore}
