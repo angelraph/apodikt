@@ -149,10 +149,9 @@ def prove(task: Task, extra: list[str] = (), seconds: float = 60) -> list[dict[s
     answer, deadline = [], time.monotonic() + seconds
     for query in task.queries:
         first = min(deadline, time.monotonic() + seconds / 3)
-        for attempt in (lambda q: _simple(task, q, extra, first), lambda q: _split(task, q, extra),
-                        lambda q: _simple(task, q, extra, deadline)):
+        for attempt, *limit in ((_simple, first), (_split,), (_simple, deadline)):
             try:
-                found = attempt(query)
+                found = attempt(task, query, extra, *limit)
             except (chc.TooComplex, formula.BadFormula, z3.Z3Exception, RecursionError):
                 found = None
             if found is not None:
@@ -182,7 +181,7 @@ def _split(task, query, extra):
     guess = _Houdini(task, query, list(extra), float("inf"))
     guess._start()
     wrong = guess._observe()
-    known = {_text(tree): id(f) not in wrong for f in guess.facts.get("state", []) for tree in (f[1],)}
+    known = {_text(f[1]): id(f) not in wrong for f in guess.facts.get("state", [])}
     main = [r for r in rules(task.source) if r in known]
     if not main or not all(known[r] for r in main):
         return None
