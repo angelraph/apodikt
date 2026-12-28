@@ -134,12 +134,16 @@ def close(round_id: int, beacon: str, tasks: dict[str, int], answers: list[dict]
     }
 
 
-def replay(ledger: Ledger, corpus: list[str], corpus_root: str, judge, say=lambda text: None) -> list[str]:
-    """Redo a published history from its certificates. Returns every mismatch."""
+def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda text: None) -> list[str]:
+    """Redo a published history from its certificates. Returns every mismatch.
+
+    `task_list` gives the tasks open in a round and the hash of that list.
+    """
     problems: list[str] = []
     history: list[dict] = []
     for r in ledger.rounds():
         rid = r["round"]
+        corpus, corpus_root = task_list(rid)
         if r["corpus"] != corpus_root:
             return [*problems, f"round {rid} used a different task list"]
         if list(plan(corpus, history, r["beacon"]).items()) != list(r["tasks"].items()):

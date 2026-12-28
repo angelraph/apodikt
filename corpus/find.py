@@ -1,6 +1,6 @@
 """Find new tasks: read published contracts, propose rules, keep the hard ones.
 
-Goes through the index of verified mainnet contracts, keeps those the compiler
+Goes through a public mirror of verified mainnet contracts, keeps those the compiler
 can model, and proposes rules from the names and types of their own variables
 ("minted never exceeds maxSupply"). A rule survives only if neither free tool
 can settle it with its full budget. Nothing here says a surviving rule is true.
@@ -12,9 +12,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
 
 from apodikt import baseline, chc
@@ -22,8 +24,9 @@ from apodikt.encode import Unsupported, _strip_comments, compile_task, with_rule
 
 from .source import COMMIT, REPO, fetch
 
-INDEX = f"https://raw.githubusercontent.com/{REPO}/{COMMIT}/contracts/mainnet/contracts.json"
+FOLDER = f"https://api.github.com/repos/{REPO}/git/trees/{COMMIT}:contracts/mainnet/"
 PER_CONTRACT = 8  # rules tried for one contract
+SIZE = (900, 24_000)  # bytes of source
 
 DONE = {"minted", "sold", "claimed", "raised", "withdrawn", "paid", "released", "burned", "used", "spent",
         "distributed", "counter", "count", "current", "reserved", "redeemed", "issued", "filled"}
@@ -115,9 +118,6 @@ def screen(entry: tuple[str, str]) -> list[dict]:
     info = {"address": address, "contract": contract}
     try:
         source = fetch(address, contract)
-        pragma = re.search(r"pragma solidity\s*([^;]+);", _strip_comments(source))
-        if not 900 < len(source) < 24_000 or not pragma or not re.match(r"\s*(\^|>)", pragma[1]):
-            return [{**info, "skipped": "size or version"}]
         storage = compile_task(with_rule(source, contract, "block.number >= 0"), contract).storage
         ideas = propose(source, storage)
     except (Unsupported, ValueError, OSError) as err:
@@ -150,31 +150,47 @@ def screen(entry: tuple[str, str]) -> list[dict]:
 
 
 def published(part: int, of: int) -> list[tuple[str, str]]:
-    """This shard's contracts, busiest first. Same names stay together, so copies are seen once."""
-    with urllib.request.urlopen(INDEX, timeout=120) as r:
-        rows = [json.loads(line) for line in r.read().decode("utf-8", "replace").splitlines() if line.strip()]
-    best: dict[str, tuple[int, str]] = {}
-    for e in rows:
-        name = str(e["name"])
-        if not str(e["compiler"]).startswith("v0.8") or not re.fullmatch(r"\w+", name):
-            continue
-        if int(hashlib.sha256(name.encode()).hexdigest(), 16) % of == part:
-            best[name] = max(best.get(name, (-1, "")), (int(e.get("txcount") or 0), e["address"]))
-    return [(address, name) for name, (_, address) in sorted(best.items(), key=lambda x: (-x[1][0], x[0]))]
+    """This shard's contracts of a workable size, in a fixed order that favours nobody."""
+    out = []
+    for n in range(part, 256, of):
+        ask = urllib.request.Request(f"{FOLDER}{n:02x}", headers={"User-Agent": "corpus"})
+        if os.environ.get("GITHUB_TOKEN"):
+            ask.add_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
+        with urllib.request.urlopen(ask, timeout=60) as r:
+            files = json.load(r)["tree"]
+        for f in files:
+            m = re.fullmatch(r"([0-9a-fA-F]{40})_(\w+)\.sol", f["path"])
+            if m and SIZE[0] < f.get("size", 0) < SIZE[1]:
+                out.append(("0x" + m[1], m[2]))
+    return sorted(out, key=lambda e: hashlib.sha256(e[0].encode()).hexdigest())
+
+
+def readable(entry: tuple[str, str]) -> bool:
+    """Download one source and see whether our compiler version may read it."""
+    try:
+        code = _strip_comments(fetch(*entry))
+    except (ValueError, OSError):
+        return False
+    pragma = re.search(r"pragma solidity\s*([^;]+);", code)
+    return bool(pragma and re.match(r"\s*(\^\s*0\.8|>)", pragma[1]) and "<0.8" not in pragma[1].replace(" ", "")
+                and not re.search(r"\b(assembly|import)\b", code))
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--shard", default="0/1", help="which part of how many")
-    p.add_argument("--minutes", type=float, default=40)
+    p.add_argument("--read", type=int, default=6000, help="how many sources to download")
+    p.add_argument("--minutes", type=float, default=40, help="then stop")
     p.add_argument("--out", required=True)
     args = p.parse_args()
     part, of = map(int, args.shard.split("/"))
     todo = published(part, of)
     end, seen, count, hard = time.monotonic() + 60 * args.minutes, set(), 0, 0
     print(len(todo), "contracts in this shard", flush=True)
-    with Pool(4, maxtasksperchild=20) as pool, open(args.out, "w") as f:
-        for rows in pool.imap_unordered(screen, todo):
+    with Pool(4, maxtasksperchild=20) as pool, ThreadPoolExecutor(12) as net, open(args.out, "w") as f:
+        fits = [e for e, ok in zip(todo, net.map(readable, todo[:args.read]), strict=False) if ok]
+        print(len(fits), "of", min(len(todo), args.read), "can be read", flush=True)
+        for rows in pool.imap_unordered(screen, fits):
             count += 1
             if rows[0].get("shape") not in seen or rows[0].get("shape") is None:
                 seen.add(rows[0].get("shape"))

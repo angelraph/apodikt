@@ -90,7 +90,7 @@ def test_replay_accepts_honest_records_and_finds_every_edit(tmp_path):
     good, _ = play(book, 6, lambda t: [answer(book, 6, "b", 0, cert(t[0]))])
 
     def replay():
-        return ledger.replay(book, CORPUS, "root", lambda batch: [{"ok": c["good"], "reason": "-"} for _, c in batch])
+        return ledger.replay(book, lambda rid: (CORPUS, "root"), lambda batch: [{"ok": c["good"], "reason": "-"} for _, c in batch])
 
     assert replay() == []
     edits = [
@@ -106,6 +106,21 @@ def test_replay_accepts_honest_records_and_finds_every_edit(tmp_path):
         assert replay(), "an edited record went unnoticed"
     book.save(good)
     assert replay() == []
+
+
+def test_a_longer_list_leaves_earlier_rounds_alone(tmp_path):
+    book = ledger.Ledger(tmp_path)
+    late = "f" * 64
+
+    def task_list(rid):
+        return (CORPUS, "root") if rid < 6 else ([*CORPUS, late], "longer")
+
+    for rid in (5, 6):
+        history = book.rounds()
+        tasks = ledger.plan(task_list(rid)[0], history, BEACON)
+        book.save(ledger.close(rid, BEACON, tasks, [], {"a": [1, 0]}, history, task_list(rid)[1]))
+    assert ledger.replay(book, task_list, lambda batch: []) == []
+    assert "different task list" in ledger.replay(book, lambda rid: (CORPUS, "root"), lambda batch: [])[0]
 
 
 def test_weights_use_every_unit(tmp_path):

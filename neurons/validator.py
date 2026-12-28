@@ -48,7 +48,6 @@ class Validator:
         self.args = args
         self.wallet = bt.Wallet(args.wallet, **({"path": args.wallet_path} if args.wallet_path else {}))
         self.ledger = ledger.Ledger(args.records)
-        self.tasks = sorted(corpus.entries())
 
     def judge(self, batch: list[dict]) -> list[dict]:
         def one(a):
@@ -78,7 +77,8 @@ class Validator:
     async def run_round(self, net, round_id: int) -> dict:
         history = self.ledger.rounds()
         beacon = await chain.block_hash(net, start(round_id))
-        tasks = ledger.plan(self.tasks, history, beacon)
+        task_list, root = corpus.at(round_id)
+        tasks = ledger.plan(task_list, history, beacon)
         view = await net.at(start(round_id) + self.args.commit_blocks)
         members = await chain.members(view, self.args.netuid)
         slots = [*range(TASKS_PER_ROUND), CHALLENGE_SLOT]
@@ -90,7 +90,7 @@ class Validator:
             ledger.judge_round, tasks, answers, ledger.standing_proofs(history),
             ledger.strikes(history, round_id), beacon, self.judge)
         record = ledger.close(round_id, beacon, tasks, judged,
-                              {h: [m.uid, m.registered] for h, m in members.items()}, history, corpus.root())
+                              {h: [m.uid, m.registered] for h, m in members.items()}, history, root)
         self.ledger.save(record)
         for a in judged:
             log.info("  %s slot %s %s: %s", a["hotkey"][:8], a["slot"], a["verdict"], a["result"]["reason"])

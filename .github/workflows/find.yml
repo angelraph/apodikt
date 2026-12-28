@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       minutes: {default: "40"}
+      read: {default: "6000"}
   push:
     branches: [find-*]
 permissions:
@@ -21,7 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: bash scripts/setup.sh
-      - run: .venv/bin/python -u -m corpus.find --shard ${{ matrix.shard }}/12 --minutes ${{ inputs.minutes || 8 }} --out rules-${{ matrix.shard }}.jsonl
+      - run: .venv/bin/python -u -m corpus.find --shard ${{ matrix.shard }}/12 --read ${{ inputs.read || 1200 }} --minutes ${{ inputs.minutes || 8 }} --out rules-${{ matrix.shard }}.jsonl
+        env: {GITHUB_TOKEN: "${{ github.token }}"}
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: "rules-${{ matrix.shard }}", path: rules-*.jsonl, if-no-files-found: ignore}

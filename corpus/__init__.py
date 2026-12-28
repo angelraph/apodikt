@@ -20,10 +20,17 @@ def entries() -> dict[str, dict]:
     return {r["id"]: r for r in rows}
 
 
-def root() -> str:
-    """One hash that fixes the whole task list."""
-    text = json.dumps([entries()[k] for k in sorted(entries())], sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(text.encode()).hexdigest()
+@lru_cache(maxsize=4096)
+def at(round_id: int) -> tuple[tuple[str, ...], str]:
+    """The task list of one round, and one hash that fixes it.
+
+    A task may name the round it opens in (`from`). Everybody switches in that
+    round, and earlier rounds keep the list they were played with. So tasks
+    are only ever added for rounds still to come, and never edited.
+    """
+    ids = tuple(sorted(k for k, e in entries().items() if e.get("from", 0) <= round_id))
+    text = json.dumps([entries()[k] for k in ids], sort_keys=True, separators=(",", ":"))
+    return ids, hashlib.sha256(text.encode()).hexdigest()
 
 
 def download() -> None:

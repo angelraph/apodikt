@@ -99,7 +99,7 @@ class Miner:
         history = await asyncio.to_thread(published_rounds, self.args.validator)
         history = [r for r in history if r["round"] < round_id]
         beacon = await chain.block_hash(net, start(round_id))
-        tasks = list(ledger.plan(sorted(corpus.entries()), history, beacon))
+        tasks = list(ledger.plan(corpus.at(round_id)[0], history, beacon))
         log.info("round %s: %s tasks", round_id, len(tasks))
         loop = asyncio.get_running_loop()
         seals: dict[int, str] = {}

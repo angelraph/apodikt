@@ -114,7 +114,7 @@ async def cheat(net, netuid: int, wallets: dict, folder: Path, rounds: int) -> N
             continue
         last, played = now, played + 1
         history = [r for r in await asyncio.to_thread(published_rounds, RECORDS) if r["round"] < now]
-        tasks = ledger.plan(sorted(corpus.entries()), history, await chain.block_hash(net, start(now)))
+        tasks = ledger.plan(corpus.at(now)[0], history, await chain.block_hash(net, start(now)))
         me = wallets["forger"].hotkey.ss58_address
         fakes, copies = {}, {}
         for slot, task in enumerate(tasks):
