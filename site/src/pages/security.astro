@@ -22,7 +22,7 @@ const rows = [
     </table></div>
     <div class="two" style="margin:clamp(48px,7vw,88px) 0 112px">
       <section class="panel"><h2>What a proof covers</h2><p>One rule, for one exact version of one contract, in the Solidity compiler’s model. It does not cover:</p>
-        <ul><li>problems the rule does not mention</li><li>other contracts it calls, beyond assuming they may do anything</li><li>running out of gas</li><li>mistakes shared by the compiler’s model and both solvers</li></ul></section>
+        <ul><li>problems the rule does not mention</li><li>other contracts it calls, beyond assuming they may do anything</li><li>running out of gas</li><li>mistakes shared by the compiler’s model and both solvers</li></ul><p>We add four facts the model leaves out, because they hold for every Ethereum transaction: the sender and the original sender are never address zero, and the block number and time are never zero.</p></section>
       <section class="panel"><h2>A mistake we found in testing</h2><p>Our tests turned up a case where the compiler’s way of describing division let a false proof through. Two solvers agreed with it, because they were both given the same wrong description.</p><p>We changed the compiler setting and added the comparison with a real Ethereum machine. That is why we call a proof strong evidence about a model, and a break a fact.</p></section>
     </div>
     <p class="note" style="margin:-88px 0 112px">To report a problem, <a href={`${REPO}/issues`}>open an issue</a>. If publishing the details could put anyone’s money at risk, leave them out and ask for a private channel first.</p>

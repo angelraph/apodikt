@@ -177,6 +177,15 @@ def _simple(task, query, extra, deadline):
     return found if found is not None and _accepted(query, found) else None
 
 
+def _own_keys(tree, names=()):
+    """Rename `forall` keys, which may otherwise clash with a function's own arguments."""
+    if isinstance(tree, str):
+        return "key_" + tree if tree in names else tree
+    if tree[0] == "forall":
+        return ["forall", "key_" + tree[1], _own_keys(tree[2], (*names, tree[1]))]
+    return [tree[0], *(_own_keys(x, names) for x in tree[1:])]
+
+
 def _split(task, query, extra, deadline):
     """The rule, alone or with a pattern such as "always even", at every place."""
     needed = check_holds.needed(query)
@@ -192,7 +201,7 @@ def _split(task, query, extra, deadline):
     numbers = {v["label"] for v in task.storage.get("storage", []) if v["type"].startswith("t_uint")}
     patterns = [f for f, alive in known.items() if alive and (f in extra or (m := re.match(r"\(= \(mod (\w+) ", f)) and m[1] in numbers)]
     for facts in ([*main, *patterns], *([*main, f] for f in patterns[:4] if len(patterns) > 1), main) if patterns else (main,):
-        tree = _all([formula.read(f) for f in facts])
+        tree = _own_keys(_all([formula.read(f) for f in facts]))
         used = set(re.findall(r"[A-Za-z_]\w*", _text(tree))) & set(needed["state"])
         later = ["=>", tree, _all([["=", "error", "0"], _prime(tree, needed["state"])])]
         found = {place: _text(tree if place == "state" else later) for place, names in needed.items()
@@ -608,7 +617,7 @@ def _trim(task: Task, trace: dict) -> dict | None:
 
 def solve(task: Task, extra: list[str] = (), tries: int = 400, seconds: float = 60, seed: int = 0) -> dict | None:
     """A quick look for a break, then a proof, then a longer look."""
-    trace = break_rule(task, tries=min(15, tries), seed=2 * seed)
+    trace = break_rule(task, tries=min(400, tries), seed=2 * seed, seconds=min(20, seconds / 4))
     if trace is None:
         proof = prove(task, extra, seconds)
         if proof is not None:
