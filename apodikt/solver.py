@@ -149,7 +149,7 @@ def prove(task: Task, extra: list[str] = (), seconds: float = 60) -> list[dict[s
     answer, deadline = [], time.monotonic() + seconds
     for query in task.queries:
         first = min(deadline, time.monotonic() + seconds / 3)
-        for attempt, *limit in ((_simple, first), (_split,), (_simple, deadline)):
+        for attempt, *limit in ((_simple, first), (_split, deadline), (_simple, deadline)):
             try:
                 found = attempt(task, query, extra, *limit)
             except (chc.TooComplex, formula.BadFormula, z3.Z3Exception, RecursionError):
@@ -163,7 +163,11 @@ def prove(task: Task, extra: list[str] = (), seconds: float = 60) -> list[dict[s
 
 
 def _accepted(query: str, facts: dict[str, str]) -> bool:
-    return check_holds.check(SimpleNamespace(queries=[query]), [facts]).ok
+    return _judged(query, facts).ok
+
+
+def _judged(query, facts):
+    return check_holds.check(SimpleNamespace(queries=[query]), [facts])
 
 
 def _simple(task, query, extra, deadline):
@@ -173,7 +177,7 @@ def _simple(task, query, extra, deadline):
     return found if found is not None and _accepted(query, found) else None
 
 
-def _split(task, query, extra):
+def _split(task, query, extra, deadline):
     """The rule, alone or with a pattern such as "always even", at every place."""
     needed = check_holds.needed(query)
     if "state" not in needed:
@@ -185,15 +189,21 @@ def _split(task, query, extra):
     main = [r for r in rules(task.source) if r in known]
     if not main or not all(known[r] for r in main):
         return None
-    patterns = [f for f, alive in known.items() if alive and (f in extra or "(mod " in f and "forall" not in f)]
-    for facts in ([*main, *patterns], main) if patterns else (main,):
+    numbers = {v["label"] for v in task.storage.get("storage", []) if v["type"].startswith("t_uint")}
+    patterns = [f for f, alive in known.items() if alive and (f in extra or (m := re.match(r"\(= \(mod (\w+) ", f)) and m[1] in numbers)]
+    for facts in ([*main, *patterns], *([*main, f] for f in patterns[:4] if len(patterns) > 1), main) if patterns else (main,):
         tree = _all([formula.read(f) for f in facts])
         used = set(re.findall(r"[A-Za-z_]\w*", _text(tree))) & set(needed["state"])
         later = ["=>", tree, _all([["=", "error", "0"], _prime(tree, needed["state"])])]
         found = {place: _text(tree if place == "state" else later) for place, names in needed.items()
                  if place == "state" or all(n + "'" in names for n in used)}
-        if _accepted(query, found):
-            return found
+        while time.monotonic() < deadline:
+            verdict = _judged(query, found)
+            if verdict.ok:
+                return found
+            if verdict.failed_at in (None, "state", "reentry") or verdict.failed_at not in found:
+                break
+            del found[verdict.failed_at]  # say nothing here (a library function, say) and let the steps around it carry on
     return None
 
 

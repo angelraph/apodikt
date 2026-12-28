@@ -76,6 +76,6 @@ def test_split_proof_across_untrusted_calls():
         function add(address a) external { require(token.balanceOf(a) > 0); owner[next] = a; next += 2; }
         function rule(uint256 a) external view { assert(a % 2 == 0 || owner[a] == address(0)); }
     }""", "Slots")
-    found = [solver._split(task, q, []) for q in task.queries]
+    found = [solver._split(task, q, [], float("inf")) for q in task.queries]
     assert all(found) and len(found[0]) > 3
     assert certificate.judge(task, {"verdict": "HOLDS", "invariants": found})["ok"]
