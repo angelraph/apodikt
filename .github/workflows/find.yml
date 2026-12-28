@@ -1,0 +1,27 @@
+# Look through published contracts for rules the free tools cannot settle.
+name: find
+on:
+  workflow_dispatch:
+    inputs:
+      minutes: {default: "40"}
+  push:
+    branches: [find-*]
+permissions:
+  contents: read
+jobs:
+  find:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: bash scripts/setup.sh
+      - run: .venv/bin/python -u -m corpus.find --shard ${{ matrix.shard }}/12 --minutes ${{ inputs.minutes || 8 }} --out rules-${{ matrix.shard }}.jsonl
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "rules-${{ matrix.shard }}", path: rules-*.jsonl, if-no-files-found: ignore}
