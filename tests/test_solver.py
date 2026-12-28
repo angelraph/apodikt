@@ -78,4 +78,4 @@ def test_split_proof_across_untrusted_calls():
     }""", "Slots")
     found = [solver._split(task, q, [], float("inf")) for q in task.queries]
     assert all(found) and len(found[0]) > 3
-    assert certificate.judge(task, {"verdict": "HOLDS", "invariants": found})["ok"]
+    assert certificate.judge(task, {"task": task.task_id, "verdict": "HOLDS", "invariants": found})["ok"]
