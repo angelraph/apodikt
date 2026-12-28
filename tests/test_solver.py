@@ -66,3 +66,16 @@ def test_every_second_slot():
         function rule(uint256 a) external view { assert(a % 2 == 0 || owner[a] == address(0)); }
     }""", "Slots")
     assert cert["verdict"] == "HOLDS"
+
+
+def test_split_proof_across_untrusted_calls():
+    """Every step carries the rule, so the second checker can follow it."""
+    task = compile_task(TOKEN + """contract Slots {
+        IERC20 token; uint256 next; mapping(uint256 => address) owner;
+        constructor(address t) { token = IERC20(t); }
+        function add(address a) external { require(token.balanceOf(a) > 0); owner[next] = a; next += 2; }
+        function rule(uint256 a) external view { assert(a % 2 == 0 || owner[a] == address(0)); }
+    }""", "Slots")
+    found = [solver._split(task, q, []) for q in task.queries]
+    assert all(found) and len(found[0]) > 3
+    assert certificate.judge(task, {"verdict": "HOLDS", "invariants": found})["ok"]

@@ -11,6 +11,7 @@ import itertools
 import random
 import re
 import time
+from types import SimpleNamespace
 
 import z3
 from eth_abi import encode as abi_encode
@@ -138,17 +139,63 @@ def candidates(source: str, ints: list[str], bools: list[str], maps: dict[str, s
 
 
 def prove(task: Task, extra: list[str] = (), seconds: float = 60) -> list[dict[str, str]] | None:
-    """Houdini over simple facts. `extra` lets an LLM or a human add guesses."""
+    """One set of facts per compiler query, or None.
+
+    First Houdini over simple facts, which gives short proofs. If that takes
+    long or the judge cannot follow it, state the rule at every step of the
+    program instead: more places, but each step is far easier to check.
+    `extra` lets an LLM or a human add guesses.
+    """
     answer, deadline = [], time.monotonic() + seconds
     for query in task.queries:
-        try:
-            found = _Houdini(task, query, list(extra), deadline).run()
-        except (chc.TooComplex, z3.Z3Exception, RecursionError):
-            found = None
-        if found is None:
+        first = min(deadline, time.monotonic() + seconds / 3)
+        for attempt in (lambda q: _simple(task, q, extra, first), lambda q: _split(task, q, extra),
+                        lambda q: _simple(task, q, extra, deadline)):
+            try:
+                found = attempt(query)
+            except (chc.TooComplex, formula.BadFormula, z3.Z3Exception, RecursionError):
+                found = None
+            if found is not None:
+                break
+        else:
             return None
         answer.append(found)
-    return answer if check_holds.check(task, answer).ok else None
+    return answer
+
+
+def _accepted(query: str, facts: dict[str, str]) -> bool:
+    return check_holds.check(SimpleNamespace(queries=[query]), [facts]).ok
+
+
+def _simple(task, query, extra, deadline):
+    if time.monotonic() > deadline:
+        return None
+    found = _Houdini(task, query, list(extra), deadline).run()
+    return found if found is not None and _accepted(query, found) else None
+
+
+def _split(task, query, extra):
+    """The rule, alone or with a pattern such as "always even", at every place."""
+    needed = check_holds.needed(query)
+    if "state" not in needed:
+        return None
+    guess = _Houdini(task, query, list(extra), float("inf"))
+    guess._start()
+    wrong = guess._observe()
+    known = {_text(tree): id(f) not in wrong for f in guess.facts.get("state", []) for tree in (f[1],)}
+    main = [r for r in rules(task.source) if r in known]
+    if not main or not all(known[r] for r in main):
+        return None
+    patterns = [f for f, alive in known.items() if alive and (f in extra or "(mod " in f and "forall" not in f)]
+    for facts in ([*main, *patterns], main) if patterns else (main,):
+        tree = _all([formula.read(f) for f in facts])
+        used = set(re.findall(r"[A-Za-z_]\w*", _text(tree))) & set(needed["state"])
+        later = ["=>", tree, _all([["=", "error", "0"], _prime(tree, needed["state"])])]
+        found = {place: _text(tree if place == "state" else later) for place, names in needed.items()
+                 if place == "state" or all(n + "'" in names for n in used)}
+        if _accepted(query, found):
+            return found
+    return None
 
 
 def _prime(tree, names, bound=()):
