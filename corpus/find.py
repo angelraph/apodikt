@@ -13,14 +13,18 @@ import argparse
 import hashlib
 import json
 import os
+import random
 import re
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
 
+from eth_abi import encode as abi_encode
+
 from apodikt import baseline, chc
-from apodikt.encode import Unsupported, _strip_comments, compile_task, with_rule
+from apodikt.check_broken import DEPLOYER, TARGET, Machine, encode_call
+from apodikt.encode import Task, Unsupported, _strip_comments, compile_task, with_rule
 
 from .source import COMMIT, REPO, fetch
 
@@ -111,6 +115,36 @@ def propose(source: str, storage: dict) -> list[tuple[str, str, str]]:
     return list(dict.fromkeys(out))[:PER_CONTRACT]
 
 
+def runs(task: Task, tries: int = 40) -> bool:
+    """Can it be deployed on an empty chain, and does something in it work there?
+
+    A token that needs an exchange in its constructor cannot, so no break of it
+    could ever be shown. Its rules look hard only because nothing can run.
+    """
+    rng = random.Random(task.task_id)
+    pool = baseline.constants(task.source)
+    actions, _ = baseline.calls(task)
+    ctor = next((e for e in task.abi if e["type"] == "constructor"), None)
+    kinds = [i["type"] for i in ctor["inputs"]] if ctor else []
+    worked = set()
+    for _ in range(tries):
+        vm = Machine()
+        args = abi_encode(kinds, [baseline.random_value(k, rng, pool) for k in kinds])
+        if vm.run(DEPLOYER, TARGET, bytes.fromhex(task.bytecode) + args, 0, True).is_error:
+            continue
+        for _ in range(10):
+            if not actions:
+                return False
+            e = rng.choice(actions)
+            data = encode_call(e, [baseline.random_value(i["type"], rng, pool) for i in e["inputs"]])
+            value = 10**17 if e["stateMutability"] == "payable" else 0
+            if not vm.run(rng.choice([DEPLOYER, b"\xb0" * 20]), TARGET, bytes.fromhex(data[2:]), value).is_error:
+                worked.add(e["name"])
+        if len(worked) > 1:
+            return True
+    return False
+
+
 def screen(entry: tuple[str, str]) -> list[dict]:
     """Every rule about one contract that the free tools cannot settle."""
     address, contract = entry
@@ -118,8 +152,10 @@ def screen(entry: tuple[str, str]) -> list[dict]:
     info = {"address": address, "contract": contract}
     try:
         source = fetch(address, contract)
-        storage = compile_task(with_rule(source, contract, "block.number >= 0"), contract).storage
-        ideas = propose(source, storage)
+        plain = compile_task(with_rule(source, contract, "block.number >= 0"), contract)
+        ideas = propose(source, plain.storage)
+        if ideas and not runs(plain):
+            return [{**info, "skipped": "does not run on its own"}]
     except (Unsupported, ValueError, OSError) as err:
         return [{**info, "skipped": str(err)[:120]}]
     except Exception as err:  # noqa: BLE001 - one odd contract must not stop the search
@@ -173,7 +209,7 @@ def readable(entry: tuple[str, str]) -> bool:
         return False
     pragma = re.search(r"pragma solidity\s*([^;]+);", code)
     return bool(pragma and re.match(r"\s*(\^\s*0\.8|>)", pragma[1]) and "<0.8" not in pragma[1].replace(" ", "")
-                and not re.search(r"\b(assembly|import)\b", code))
+                and not re.search(r"\b(assembly|import)\b|uniswap|router", code, re.I))
 
 
 def main() -> None:
