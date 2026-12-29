@@ -1,4 +1,9 @@
 """The search must only offer rules that somebody could settle."""
+import io
+import json
+
+import pytest
+
 from apodikt.encode import compile_task, with_rule
 from corpus import find, pick
 
@@ -39,4 +44,25 @@ def test_near_copies_are_dropped():
 
     assert len(pick.choose([row(1), row(2), row(3, free_tool="spacer"), row(4, skipped="no")], {})) == 2
     assert len(pick.choose([row(n, rule="sold <= cap") for n in range(30)], {})) == pick.SAME_RULE
-    assert len(pick.choose([row(1), row(2)], {"k": {"address": f"0x{1:040x}"}})) == 1
+    listed = {"address": f"0x{1:040x}", "contract": "Other", "rule": "a <= b"}
+    assert len(pick.choose([row(1), row(2)], {"k": listed})) == 1
+    copied = {"address": "0x9", "contract": "c1", "rule": "x_1 <= cap"}  # the same rule from another address
+    assert [r["contract"] for r in pick.choose([row(1), row(2)], {"k": copied})] == ["C2"]
+
+
+def test_a_dropped_connection_is_tried_again(monkeypatch):
+    calls = []
+
+    def answer(ask, timeout):
+        calls.append(1)
+        if len(calls) < 3:
+            raise ConnectionResetError
+        return io.BytesIO(json.dumps([{"id": i, "result": "0x1" if i == 0 else "0x0"} for i in range(6)]).encode())
+
+    monkeypatch.setattr(pick.urllib.request, "urlopen", answer)
+    monkeypatch.setattr(pick.time, "sleep", lambda s: None)
+    assert pick.holding(["0x" + "1" * 40]) == {"0x" + "1" * 40: ["ETH"]}
+
+    monkeypatch.setattr(pick.urllib.request, "urlopen", lambda ask, timeout: (_ for _ in ()).throw(ConnectionResetError()))
+    with pytest.raises(OSError):
+        pick.holding(["0x" + "1" * 40])

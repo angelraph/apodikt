@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 import re
+import time
 import urllib.request
 from collections import Counter
 
@@ -34,6 +35,19 @@ TOKENS = {
 }
 
 
+def _answers(ask: urllib.request.Request, tries: int = 6) -> dict[int, str]:
+    """A dropped connection is tried again. An answer that never comes stops the run."""
+    for left in reversed(range(tries)):
+        try:
+            with urllib.request.urlopen(ask, timeout=30) as r:
+                return {x["id"]: x["result"] for x in json.load(r)}
+        except (OSError, KeyError, ValueError):
+            if not left:
+                raise
+            time.sleep(tries - left)
+    raise AssertionError("unreachable")
+
+
 def holding(addresses: list[str]) -> dict[str, list[str]]:
     """Which of these contracts hold ether or a main token on mainnet now."""
     asks = [(a, "ETH", "eth_getBalance", [a, "latest"]) for a in addresses]
@@ -44,8 +58,7 @@ def holding(addresses: list[str]) -> dict[str, list[str]]:
         part = asks[i : i + 20]
         body = json.dumps([{"jsonrpc": "2.0", "id": n, "method": m, "params": ps} for n, (_, _, m, ps) in enumerate(part)])
         ask = urllib.request.Request(RPC, body.encode(), {"Content-Type": "application/json", "User-Agent": "corpus"})
-        with urllib.request.urlopen(ask, timeout=30) as r:
-            answers = {x["id"]: x["result"] for x in json.load(r)}  # a missing answer stops the run
+        answers = _answers(ask)
         for n, (address, name, _, _) in enumerate(part):
             if int(answers[n], 16):
                 out.setdefault(address, []).append(name)
@@ -56,15 +69,19 @@ def hard(row: dict) -> bool:
     return bool(row.get("id")) and not row.get("skipped") and "free_tool" in row and row["free_tool"] is None
 
 
+def _copy(row: dict) -> tuple[str, str, str]:
+    return "copy", row["contract"].lower(), re.sub(r"\W|_", "", row["rule"]).lower()
+
+
 def choose(rows: list[dict], known: dict[str, dict]) -> list[dict]:
     rows = sorted((r for r in rows if hard(r)), key=lambda r: hashlib.sha256(r["id"].encode()).hexdigest())
     used = {e["address"].lower() for e in known.values()}
-    count, out, ids = Counter(), [], set(known)
+    count, out, ids = Counter({_copy(e) for e in known.values()}), [], set(known)
     for r in rows:
         question = re.sub(r"\W|_", "", r["rule"]).lower()
         limits = {("contract", r["shape"]): SAME_CONTRACT, ("name", r["contract"].lower()): SAME_NAME, ("rule", question): SAME_RULE,
                   ("fee", "fee" in question or "tax" in question): SAME_RULE * 3 if "fee" in question or "tax" in question else len(rows),
-                  ("copy", r["contract"].lower(), question): 1}
+                  _copy(r): 1}
         if r["id"] in ids or r["address"].lower() in used or any(count[k] >= n for k, n in limits.items()):
             continue
         count.update(limits.keys())
