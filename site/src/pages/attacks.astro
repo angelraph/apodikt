@@ -30,6 +30,8 @@ import Base from "../layouts/Base.astro";
   const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
   const cheats = ["copycat", "forger"] as const;
   const big = (t: string) => t[0].toUpperCase() + t.slice(1);
+  /** Some reasons list every place a proof left open. Name the first and count the rest. */
+  const short = (t: string) => { const [head, list] = t.split(/: (?=block_|summary_|nondet_)/); if (!list) return t; const n = list.split(", ").length; return `${head.replace(/ for$/, "")} for ${n} place${n === 1 ? "" : "s"} in the program`; };
   const put = (s: string, v: string) => { const e = $(s); if (e.textContent !== v) e.textContent = v; };
   const share = (n: number) => num.format(n / 1e6);
 
@@ -46,7 +48,7 @@ import Base from "../layouts/Base.astro";
       put(`[data-tries="${who}"]`, num.format(n));
     }
     $("[data-tricks]").replaceChildren(...[...tricks].map(([name, t]) => el("tr", {}, el("th", { scope: "row" }, big(name)), el("td", { "data-label": "Who" }, big(t.who)), el("td", { "data-label": "Tried" }, num.format(t.tried)),
-      el("td", { "data-label": "Accepted", class: t.ok ? "text-break" : "text-proof" }, num.format(t.ok)), el("td", { "data-label": "What the validator said last" }, big(t.said)))));
+      el("td", { "data-label": "Accepted", class: t.ok ? "text-break" : "text-proof" }, num.format(t.ok)), el("td", { "data-label": "What the validator said last" }, t.said ? big(short(t.said)) : "Not judged"))));
     $("[data-log]").replaceChildren(...rounds.slice(-12).reverse().map((r) => {
       const tries = cheats.map((w) => Object.keys(r[w]).length);
       const cheated = r.paid ? r.paid.copycat + r.paid.forger : 0;

@@ -15,3 +15,6 @@ devnet/
 
 .vercel
 .env*
+
+film/
+voice/

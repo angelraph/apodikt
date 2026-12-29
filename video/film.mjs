@@ -171,7 +171,9 @@ async function scroll(sel, at = 120, seconds = 1.1) {
 async function look(sel, z = 1.35, seconds = 1.1) {
   if (!sel) return tween(cam, { x: 960, y: 540, z: 1 }, seconds);
   const b = await box(sel);
-  tween(cam, { x: 192 + (b.x + b.w / 2) * 1.2, y: 76 + (b.y + b.h / 2) * 1.2 + 40 / z, z }, seconds);
+  // Stay on the window: never show more empty space beside it than the wide shot does.
+  const hold = (v, low, high) => (low > high ? (low + high) / 2 : Math.max(low, Math.min(high, v)));
+  tween(cam, { x: hold(192 + (b.x + b.w / 2) * 1.2, 172 + 960 / z, 1748 - 960 / z), y: hold(76 + (b.y + b.h / 2) * 1.2 + 40 / z, 12 + 540 / z, 940 + 130 / z - 540 / z), z }, seconds);
 }
 async function point(sel, seconds = 0.75) {
   const b = await box(sel);
@@ -205,12 +207,13 @@ async function settle(word) {
   await page.evaluate((u) => { document.querySelector(".url").textContent = u; }, SITE.replace("https://", "") + path);
 }
 async function answer(word) {
-  await until(-0.2); await tag(true); await roll(0.9);
+  await until(0.9); await look(null, 1, 0.9); await until(-0.2); await tag(true); await roll(0.9);
   const said = await live(() => wait((w, d) => { const t = d.querySelector("[data-title]").textContent; return t !== "Miners are on it" && t; }, null, 660));
   if (said !== word) throw new Error(`expected "${word}", the subnet said "${said}"`);
   await roll(0.5); await tag(false);
 }
 
+const logo = `<div class="logo">${[...readFileSync("site/src/components/Logo.astro", "utf8").matchAll(/<svg[\s\S]*?<\/svg>/g)].map((m) => m[0]).join("")}</div>`;
 const scenes = {
   async intro() {
     await card("<h1>September 2020</h1>"); open(); await roll(0.5);
@@ -219,14 +222,13 @@ const scenes = {
     const up = (from, to) => page.evaluate(([a, b]) => { let t = 0; const e = document.querySelector(".card:last-of-type [data-n]"); const go = setInterval(() => { t += 1 / 18; e.textContent = Math.round(a + (b - a) * Math.min(1, t)); e.style.color = "#ff7a5e"; if (t >= 1) clearInterval(go); }, 33); }, [from, to]);
     await roll(0.5); await up(100, 200); await say(0.4); await up(200, 400); await roll(0.9); await up(400, 800); await until(0);
     await card("<h1>About <b>$8 million</b></h1><p>Two audits had missed it</p><p class='small'>bZx, as reported by CryptoSlate and crypto.news</p>"); await say(0.2);
-    await until(0); await card("<h1>One question.<br><em>One answer anyone can check.</em></h1>"); await say(0.3);
-    await until(0); await card("<img src='/logo.svg' data-logo><p>Prove it, or break it.</p>");
-    await page.evaluate(() => { const i = document.querySelector("[data-logo]"); i.style.filter = "brightness(0) invert(1)"; i.style.height = "120px"; });
+    await until(0); await card("<h1 style='font-size:112px'>One question.<br><em>One answer anyone can check.</em></h1>"); await say(0.3);
+    await until(0); await card(`${logo}<p>Prove it, or break it.</p>`);
     await say(0.4); await shut(0.6);
   },
   async home() {
     await go("/", { first: true, ready: 4000 }); hand.o = 0; open(); await roll(0.7);
-    await say(); await until(0.6); await look(".story", 1.45); await say(); await until(0.7);
+    await say(); await until(1.6); await press('[data-show="broken"]', 0.6); await look(".story", 1.45); await say(); await until(0.7);
     await press('[data-show="holds"]'); await say(0.1); await until(-0.3);
     await look(); await scroll(".live", 90, 1.4); await say(0.1); await shut();
   },
@@ -245,7 +247,7 @@ const scenes = {
     await live(() => wait((w, d) => !d.querySelector("[data-rules]").hidden)); await scroll(".bench", 90, 1);
     await until(0); await look("[data-rules]", 1.3); await say(); await until(0);
     await press("[data-send]", 0.8); await look(null, 1, 0.9); await say(0.1); await roll(0.4); await settle(); await roll(0.3); await look("[data-aside]", 1.25, 1.4);
-    await answer("This rule breaks"); await look(null, 1, 0.9); await say(0.1); await roll(1.2);
+    await answer("This rule breaks"); await say(0.1); await roll(1.2);
     await scroll("[data-main] .panel", 100, 1.2); await until(0);
     await say(); await until(length[4] * 0.62); await press(["button", "Run the transactions"], 0.7);
     await live(() => wait((w, d) => d.querySelectorAll(".tag").length > 0 || d.querySelector('.out[data-kind="broken"]')));
@@ -257,7 +259,7 @@ const scenes = {
     await press(["[data-sample]", "The same token"], 0.7);
     await live(() => wait((w, d) => !d.querySelector("[data-rules]").hidden)); await scroll(".bench", 90, 0.9);
     await press("[data-send]", 0.7); await roll(0.3); await settle(); await roll(0.5); await look("[data-aside]", 1.25, 1.2);
-    await answer("Proven"); await look(null, 1, 0.9); await say(0.1); await until(2.5); await scroll("[data-main] .panel", 100, 1.2); await until(0);
+    await answer("Proven"); await say(0.1); await until(2.5); await scroll("[data-main] .panel", 100, 1.2); await until(0);
     await look(".ticks", 1.3); await say(); await shut(0.8);
   },
   async rounds() {
@@ -284,7 +286,7 @@ const scenes = {
   async end() {
     await card("<h1>Live on testnet.<br><em>Subnet 790.</em></h1><p>Every round is public, and replayed daily on a separate machine</p>"); open(); await roll(0.3); await say(); await until(0);
     await card("<h1>Bring a contract.<br>Bring a rule.<br><em>Or beat our miner.</em></h1>"); await say(0.2); await until(0);
-    await card("<img src='/logo.svg' style='height:120px;filter:brightness(0) invert(1)'><p>Prove it, or break it.</p><div class='links'><div><span>Website</span>apodikt.vercel.app</div><div><span>Code</span>github.com/angelraph/apodikt</div><div><span>Testnet NetUID</span>790</div></div><p class='small'>Voice: Kokoro, an open AI voice</p>");
+    await card(logo + "<p>Prove it, or break it.</p><div class='links'><div><span>Website</span>apodikt.vercel.app</div><div><span>Code</span>github.com/angelraph/apodikt</div><div><span>Testnet NetUID</span>790</div></div><p class='small'>Voice: Kokoro, an open AI voice</p>");
     await say(0.3); await until(-2.4); tween(veil, { o: 1 }, 0.9); await roll(1);
   },
 };
