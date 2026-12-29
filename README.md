@@ -8,6 +8,7 @@ Track 1 entry for the 2026 Bittensor Global Hackathon. **Testnet NetUID: 790.**
 
 | See it | |
 |---|---|
+| [Watch the demo](https://youtu.be/Rp_kqeqGemo) | Three minutes: a famous bug broken, fixed and proven on the live subnet |
 | [Check your own contract](https://apodikt.vercel.app/check) | Paste code, pick a rule, and the subnet answers |
 | [Three famous bugs](https://apodikt.vercel.app/hacks) | bZx, BeautyChain and SmartMesh: broken, fixed, then proven |
 | [Live attacks](https://apodikt.vercel.app/attacks) | Our own copycat and forger attack every round, and their earnings are public |

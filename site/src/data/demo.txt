@@ -1,0 +1,19 @@
+[0:00] In September 2020, someone sent crypto tokens to themself. Their balance went up. They did it again, and made money out of nothing. Reports put the loss at about eight million dollars. Two audit firms had already looked at the code. So what if you could ask one question about a contract, and get an answer that anyone can check? This is Apodikt. Prove it, or break it.
+
+[0:23] You give Apodikt a smart contract, and one rule it must never break. Miners on Bittensor look for the exact transactions that break it. Or for a proof that nothing ever can. The rounds you see here are live, straight from the network.
+
+[0:40] If this is new to you, start with a drinks machine. It has one rule. Nobody gets a free drink. Insert a coin. Get a drink. Then ask for your money back. You just broke the rule, and those three buttons are the evidence. Fix the machine, and the page checks every situation it can ever be in. Smart contracts work the same way. They just have far more buttons.
+
+[1:05] Now a real check. This is a short copy of that token from 2020. Apodikt reads the code and suggests the rule that matters. All balances together must equal the supply. We send it to the subnet, and a miner goes to work. It seals its answer on the chain, so nobody can copy it, or change it later. Broken. Buy some tokens, send one tiny part to yourself, and a new part appears from nowhere. You do not have to believe us. Your own browser can run those steps on an Ethereum machine.
+
+[1:40] Here is the mistake, and here is the fix. It is one small change. We send in the fixed code, with the same rule. And this time, the answer is a proof. No list of transactions, from anyone, in any order, can break this rule. Two separate solvers agreed on every step.
+
+[2:01] The subnet works in rounds of about thirty minutes. Miners seal their answers first, and show them later. Then validators check them. Nobody gives marks. An answer passes, or it does not. The first correct answer is paid. If nobody finds one, that share is burned.
+
+[2:19] We also attack our own subnet, all day. One miner copies answers. Another one sends fakes. This page shows what each trick earned them. So far, nothing.
+
+[2:30] Developers write the rule once, next to the code. After that, every change can be checked on GitHub.
+
+[2:38] Small teams would pay by the month, or put a price on one hard rule. If nobody settles it, they pay nothing. These prices are a plan. We have no paying customers yet.
+
+[2:50] Today, Apodikt runs on Bittensor testnet, as subnet seven ninety. We run every miner and validator ourselves, and a separate machine replays the whole history every day. What it needs now is you. Bring a contract. Bring a rule. Or come and beat our miner. Apodikt. Prove it, or break it.

@@ -21,7 +21,7 @@ export const groups: { name: string; pages: Page[] }[] = [
     name: "Learn",
     pages: [
       { href: "/start", title: "New here", blurb: "The whole idea in plain words. No crypto knowledge needed." },
-      { href: "/demo", title: "Watch the demo", blurb: "The whole product in under two minutes." },
+      { href: "/demo", title: "Watch the demo", blurb: "The whole product in about three minutes, with voice." },
       { href: "/how-it-works", title: "How it works", blurb: "One round, from question to payment." },
       { href: "/faq", title: "FAQ", blurb: "Short answers to common questions." },
       { href: "/glossary", title: "Glossary", blurb: "Every technical word, explained simply." },
