@@ -22,6 +22,22 @@ def unlocked(key, wallet: bt.Wallet) -> SimpleNamespace:
     return SimpleNamespace(coldkey=key, coldkeypub=key, hotkey=wallet.hotkey, hotkeypub=wallet.hotkey)
 
 
+async def spend(args, ready: dict, todo: list[str], backed: str, amount: float) -> None:
+    """Uses a new connection: the first one can go dead while it waits for a person to type."""
+    print("Password accepted. Connecting.", flush=True)
+    async with asyncio.timeout(300), bt.Subtensor(args.network) as net:
+        for name in todo:
+            price = int(await net.query(S.Burn, [args.netuid])) / 1e9
+            if price > args.most:
+                raise SystemExit(f"The price is now {price} test TAO, so {name} was left out.")
+            result = await net.execute(bt.BurnedRegister(netuid=args.netuid), ready[name])
+            print(f"{name}: {'has a place, ' + ready[name].hotkey.ss58_address if result.success else result.message}", flush=True)
+        if backed:
+            address = ready[backed].hotkey.ss58_address
+            result = await net.execute(bt.AddStake(hotkey_ss58=address, netuid=args.netuid, amount_tao=amount, slippage_protection=False), ready[backed])
+            print(f"stake on {backed}: {'ok' if result.success else result.message}", flush=True)
+
+
 async def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("names", nargs="+", help="names for the new hotkeys")
@@ -58,23 +74,14 @@ async def main() -> None:
         print(f"This buys {len(todo)}: {', '.join(todo) or 'none'}. It stops if one costs more than {args.most} test TAO.")
         if backed:
             print(f"It also stakes {amount} test TAO on {backed}. Stake stays yours and can be taken back.")
-        print()
-        if input("Type yes to go on: ").strip().lower() != "yes":
-            print("Nothing was spent.")
-            return
-        key = owner.unlock_coldkey()
-        # Bittensor opens the key file again for every transaction, unless it gets the open key itself.
-        ready = {n: unlocked(key, w) for n, w in wallets.items()}
-        for name in todo:
-            price = int(await net.query(S.Burn, [args.netuid])) / 1e9
-            if price > args.most:
-                raise SystemExit(f"The price is now {price} test TAO, so {name} was left out.")
-            result = await net.execute(bt.BurnedRegister(netuid=args.netuid), ready[name])
-            print(f"{name}: {'has a place, ' + wallets[name].hotkey.ss58_address if result.success else result.message}", flush=True)
-        if backed:
-            address = wallets[backed].hotkey.ss58_address
-            result = await net.execute(bt.AddStake(hotkey_ss58=address, netuid=args.netuid, amount_tao=float(amount), slippage_protection=False), ready[backed])
-            print(f"stake on {backed}: {'ok' if result.success else result.message}")
+    print()
+    if input("Type yes to go on: ").strip().lower() != "yes":
+        print("Nothing was spent.")
+        return
+    key = owner.unlock_coldkey()
+    # Bittensor opens the key file again for every transaction, unless it gets the open key itself.
+    ready = {n: unlocked(key, w) for n, w in wallets.items()}
+    await spend(args, ready, todo, backed, float(amount or 0))
     print("Done.")
 
 
