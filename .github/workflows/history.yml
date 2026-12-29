@@ -1,0 +1,19 @@
+# Every day, a fresh machine downloads all testnet rounds from the running validator,
+# judges every answer again and works out every weight again. Any difference fails the run.
+name: history
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "37 5 * * *"
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: bash scripts/setup.sh
+      - run: .venv/bin/apodikt recompute http://91.90.80.176:8090

@@ -1,0 +1,143 @@
+---
+import Base from "../layouts/Base.astro";
+import { NETUID, REPO } from "../data/site";
+import { contracts, solvedHard, tasks } from "../data/tasks";
+const block = "https://www.theblock.co/news/ecosystems/2026-07-09-crypto-hack-losses-fall-below-1-billion-in-h1-2026-even-as-attack-volume-hits-record-immunefi-407707";
+const sherlock = "https://sherlock.xyz/post/smart-contract-audit-pricing-a-market-reference-for-2026";
+const certora = "https://certora.com/pricing";
+const plans = [
+  ["Open", "$0", "Public checks with a shared queue. This is what runs today, on testnet.", ["The website and the GitHub check", "Answers and evidence are public"]],
+  ["Team", "$99 a month", "For a small team that ships contracts every week.", ["60 settled rules a month", "Your checks go first in the queue", "An undecided rule costs nothing"]],
+  ["Bounty", "from $50 a rule", "For one hard rule that nothing else could settle.", ["You name the reward", "The first miner with a valid answer gets most of it", "No answer, no charge"]],
+];
+const customers = [
+  ["Small DeFi teams, before an audit", "They fix the obvious breaks first, so the auditor’s paid days go to the hard questions.", "We run their public code, send the breaks and proofs we find, and offer the GitHub check."],
+  ["Audit firms", "They already write rules like these. A certificate their client can check makes a stronger report.", "We offer to settle the rules from one finished, public report, for free."],
+  ["Teams on Bittensor’s own EVM", "New contracts, small teams and the same network. They already hold TAO.", "We meet them in the Bittensor developer channels."],
+];
+const gates = [
+  ["Strangers can play", "One outside miner and one outside validator complete 100 rounds."],
+  ["The history never disagrees", "A separate machine replays every round for 30 days without a difference."],
+  ["Teams come back", "Five outside teams use the check on more than one change to their code."],
+  ["Then we register", "We pay for a mainnet place only when all three are true."],
+];
+---
+<Base title="The pitch" description="Who needs Apodikt, what they would pay, how it reaches them and what must be true before mainnet.">
+  <div class="deck" data-deck>
+    <section class="slide first"><div class="wrap">
+      <h1>Stop hoping the rule holds. Know it.</h1>
+      <p class="lead">Write one rule your contract must never break. Miners on Bittensor return a proof that it always holds, or the exact transactions that break it. Anyone can check either one.</p>
+      <div class="row"><a class="btn" href="/check">Try it with your code</a><a class="btn quiet" href="/hacks">See three famous bugs</a></div>
+      <p class="fine keys">Arrow keys move through the pitch. It also prints as a short deck.</p>
+    </div></section>
+
+    <section class="slide"><div class="wrap">
+      <h2>Attacks are at a record, and a full audit is out of reach for many small teams</h2>
+      <div class="facts">
+        <div><b>207</b><p>crypto hacks in the first half of 2026, the most Immunefi has ever counted. About $972 million was lost.</p><a class="fine" href={block} rel="noopener">The Block, July 2026</a></div>
+        <div><b>$40k to $100k</b><p>is a typical audit price for a mid-size DeFi protocol. Checking again after fixes adds $5,000 to $20,000 each time.</p><a class="fine" href={sherlock} rel="noopener">Sherlock, 2026</a></div>
+        <div><b>$120 a month</b><p>is what Certora charges for its automatic prover, plus usage. So teams already pay for this kind of answer.</p><a class="fine" href={certora} rel="noopener">Certora’s price page</a></div>
+      </div>
+      <p class="note">Most of the money lost in 2026 went through stolen keys and weak operations, which no code checker can stop. We work on the other part: mistakes in the contract itself.</p>
+    </div></section>
+
+    <section class="slide"><div class="wrap">
+      <h2>What we do that others do not</h2>
+      <div class="two">
+        <div class="panel"><h3>Many solvers, one judge</h3><p>A company sells you its own prover. We let anyone compete with any method, and pay whoever settles the rule first. When a better solver appears, customers get it the same day.</p></div>
+        <div class="panel"><h3>Evidence that outlives us</h3><p>Two open-source solvers check every proof. A break runs on any Ethereum virtual machine. If Apodikt closed tomorrow, your certificate would still be valid.</p></div>
+        <div class="panel"><h3>You pay for answers only</h3><p>A rule that nobody settles costs nothing. We never sell “probably fine”.</p></div>
+        <div class="panel"><h3>Broken, fixed, proven</h3><p>A test can show a bug. After the fix, a proof shows that no list of transactions can bring it back for that rule.</p></div>
+      </div>
+    </div></section>
+
+    <section class="slide deep"><div class="wrap">
+      <h2>It is already running</h2>
+      <div class="facts">
+        <div><b>{solvedHard.length}</b><p>rules on real Ethereum contracts that two free tools could not settle and our miner did, from {tasks.length} rules on {contracts} contracts.</p><a class="fine" href="/explore">Browse the results</a></div>
+        <div><b data-count="jobs">…</b><p>checks sent to the subnet through this site and GitHub so far. Most of them are ours.</p><a class="fine" href="/check">Send one</a></div>
+        <div><b><span data-count="accepted">…</span> of <span data-count="tries">…</span></b><p>fake or copied answers from our own two cheats were accepted.</p><a class="fine" href="/attacks">Watch them try</a></div>
+      </div>
+      <p class="quiet-note">Subnet {NETUID} on Bittensor testnet. We run every miner and validator on it today. No outside miner has joined yet and nobody has paid us.</p>
+    </div></section>
+
+    <section class="slide"><div class="wrap">
+      <h2>How it would earn money</h2>
+      <p class="fine">These prices are proposals. Nothing is for sale yet.</p>
+      <div class="plans">{plans.map(([n, p, d, list]) => <div class="panel"><h3>{n}</h3><p class="price">{p}</p><p>{d}</p><ul>{(list as string[]).map((l) => <li>{l}</li>)}</ul></div>)}</div>
+      <p>Subnet rewards pay for the public list of rules, which makes miners better at their work. Customer money pays for customer work. The two never mix, so nobody can earn rewards by sending in a question they already know the answer to.</p>
+      <p class="fine">Miners see the code they work on, so today’s product suits code that is or will be public. Private checks are not solved yet.</p>
+    </div></section>
+
+    <section class="slide"><div class="wrap">
+      <h2>The first ten customers</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th scope="col">Who</th><th scope="col">Why they would care</th><th scope="col">How we reach them</th></tr></thead>
+        <tbody>{customers.map(([w, y, h]) => <tr><th scope="row">{w}</th><td data-label="Why they would care">{y}</td><td data-label="How we reach them">{h}</td></tr>)}</tbody></table></div>
+      <p>The GitHub check brings them back. A developer writes the rule once, next to the code, and every change is tested against it.</p>
+      <pre tabindex="0"><code>{`/// @custom:apodikt total(deposits) == totalDeposits
+mapping(address => uint256) public deposits;`}</code></pre>
+      <a class="more" href="/docs/github">Add it to a repository</a>
+    </div></section>
+
+    <section class="slide"><div class="wrap">
+      <h2>What must be true before mainnet</h2>
+      <ol class="gates">{gates.map(([t, d]) => <li><h3>{t}</h3><p>{d}</p></li>)}</ol>
+    </div></section>
+
+    <section class="slide last"><div class="wrap">
+      <h2>Bring one rule you care about</h2>
+      <p class="lead">Paste a contract and see what comes back. It is free, and it takes no account.</p>
+      <div class="row"><a class="btn" href="/check">Check a contract</a><a class="btn quiet" href="/docs/miners">Compete as a miner</a><a class="more" href={REPO}>Read the code</a></div>
+    </div></section>
+  </div>
+</Base>
+<script>
+  const slides = [...document.querySelectorAll<HTMLElement>(".slide")];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || document.querySelector("dialog[open]")) return;
+    if ((e.target as HTMLElement).closest("input,textarea,pre,.scroll,button")) return;
+    const way = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+    if (!way) return;
+    const head = 68, tops = slides.map((s) => s.getBoundingClientRect().top - head);
+    // Slides taller than the screen scroll normally until their end is in view.
+    const now = tops.findLastIndex((t) => t <= 4), box = slides[Math.max(0, now)].getBoundingClientRect();
+    if (way > 0 && box.bottom > innerHeight + 40 && e.key !== "ArrowRight") return;
+    if (way < 0 && tops[Math.max(0, now)] < -40 && e.key !== "ArrowLeft") return;
+    const to = slides[now + way];
+    if (!to) return;
+    e.preventDefault();
+    scrollTo({ top: scrollY + to.getBoundingClientRect().top - head, behavior: calm.matches ? "auto" : "smooth" });
+  });
+</script>
+<script src="../scripts/counts.ts"></script>
+<style>
+  .slide { min-height: calc(100svh - 68px); display: grid; align-items: center; padding-block: clamp(56px, 8vw, 96px); border-bottom: 1px solid var(--line); }
+  .slide > .wrap { width: 100%; display: grid; gap: 28px; justify-items: start; }
+  .slide h1 { font-size: clamp(42px, 6.6vw, 88px); max-width: 14ch; } .slide h2 { font-size: clamp(32px, 4.4vw, 58px); max-width: 20ch; }
+  .slide .wrap > p { max-width: 720px; }
+  .keys { margin-top: 12px; }
+  .facts { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(28px, 4vw, 64px); margin-block: 12px; }
+  .facts > div { border-top: 1px solid var(--ink); padding-top: 20px; } .deep .facts > div { border-color: var(--deep-line); }
+  .facts b { display: block; font-size: clamp(34px, 3.6vw, 52px); font-weight: 540; letter-spacing: -.045em; line-height: 1.1; margin-bottom: 12px; }
+  .facts p { margin-bottom: 10px; } .quiet-note { color: var(--deep-soft); } .deep a.fine { color: var(--deep-soft); }
+  .two { width: 100%; } .panel h3 { font-size: 24px; margin-bottom: 10px; }
+  .plans { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .price { font-size: clamp(26px, 2.6vw, 36px); font-weight: 540; letter-spacing: -.035em; color: var(--ink); margin-bottom: 12px; }
+  .plans ul { padding-left: 20px; margin-top: 14px; color: var(--soft); } .plans li + li { margin-top: 6px; }
+  .scroll, pre { width: 100%; }
+  .gates { width: 100%; list-style: none; counter-reset: g; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+  .gates li { counter-increment: g; border-top: 3px solid var(--proof); padding-top: 18px; } .gates li::before { content: counter(g); color: var(--proof); font-weight: 600; }
+  .gates h3 { font-size: 23px; margin: 8px 0 10px; } .gates p { color: var(--soft); }
+  .last { border: 0; }
+  @media (max-width: 760px) { .facts { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1040px) { .plans { grid-template-columns: minmax(0, 1fr); } .gates { grid-template-columns: 1fr 1fr; } .slide { min-height: 0; } }
+  @media (max-width: 560px) { .gates { grid-template-columns: minmax(0, 1fr); } }
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    :global(.site-head), :global(footer.foot), .keys, .skip { display: none !important; }
+    .slide { min-height: 0; height: 720px; padding-block: 36px; break-after: page; border: 0; overflow: hidden; print-color-adjust: exact; } .last { break-after: auto; }
+    .slide > .wrap { gap: 20px; } .slide h2 { font-size: 44px; }
+    .plans, .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gates { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+</style>

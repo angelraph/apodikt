@@ -11,15 +11,19 @@ const done = [
   ["Miner and validator on a private chain", "Two full rounds with one honest miner and two cheats, all run by us. The cheats earned nothing.", "/test-rounds"],
   ["A place on testnet", `Registered on Bittensor testnet as subnet ${NETUID} on 26 December 2026, at block 8,743,563, and started the same day.`],
   ["First public round", "Round 58,295 settled on testnet on 26 December 2026. Our miner proved three rules, both checkers agreed and the validator set the weights.", "https://github.com/angelraph/apodikt/tree/main/evidence/testnet-790"],
+  ["Rules about totals", "A proof can now say that all balances together match the supply, which is the rule behind several famous token bugs.", "/hacks"],
+  ["A front desk", "Anyone can paste a contract and get an answer from the subnet.", "/check"],
+  ["Cheats in every public round", "Our own copycat and forger attack the subnet on testnet, and their earnings are public.", "/attacks"],
+  ["A check for pull requests", "Settles the rules written next to your code each time it changes.", "/docs/github"],
   ["A validator anyone can reach", "It moved to a server that stays on. Every round file is public as soon as the round settles.", `${VALIDATOR}/rounds/`],
 ];
 const now = [
   ["A larger task list", "A program now reads thousands of published contracts and proposes rules. New ones open round by round, and earlier rounds keep the list they were played with."],
 ];
 const next = [
-  ["Proofs about sums", "Let a proof talk about the total of all balances. Many useful token rules need it."],
-  ["Outside miners and a second validator", "Rounds that do not depend on us."],
-  ["A check for pull requests", "Settle your rules each time your code changes."],
+  ["Outside miners and validators", "Rounds that do not depend on us."],
+  ["Private checks", "Today miners must see the code they work on, so everything sent in is public."],
+  ["Mainnet", "Only when outsiders take part, the history replays cleanly for 30 days and outside teams come back.", "/pitch"],
 ];
 const parts = [["Works today", done, "done"], ["In progress", now, "now"], ["Planned", next, "next"]] as const;
 ---
@@ -27,7 +31,7 @@ const parts = [["Works today", done, "done"], ["In progress", now, "now"], ["Pla
   <div class="wrap">
     <header class="page-head"><h1>What works, and what does not yet</h1><p class="lead">Last updated {STATUS_DATE}.</p></header>
     <p class="note warn" style="margin-bottom:48px"><strong>Apodikt runs on testnet as subnet {NETUID}.</strong> We operate its only miner and its only validator, both on one server that stays on. Testnet coins have no value, and there is no Apodikt token to buy. Anyone offering you an Apodikt token is not us.</p>
-    {parts.map(([name, items, k]) => <section class="stage"><h2><i class={k}></i>{name}</h2><dl>{items.map(([t, d, link]) => <div><dt>{t}</dt><dd>{d}{link && <> <a href={link}>See the rounds</a></>}</dd></div>)}</dl></section>)}
+    {parts.map(([name, items, k]) => <section class="stage"><h2><i class={k}></i>{name}</h2><dl>{items.map(([t, d, link]) => <div><dt>{t}</dt><dd>{d}{link && <> <a href={link}>See it</a></>}</dd></div>)}</dl></section>)}
   </div>
 </Base>
 <style>

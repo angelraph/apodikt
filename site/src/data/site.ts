@@ -43,6 +43,7 @@ export const groups: { name: string; pages: Page[] }[] = [
     name: "Build",
     pages: [
       { href: "/docs", title: "Get started", blurb: "Install Apodikt and check your first contract." },
+      { href: "/docs/github", title: "GitHub check", blurb: "Settle your rules every time your code changes." },
       { href: "/docs/miners", title: "For miners", blurb: "Find proofs and breaks, and get paid." },
       { href: "/docs/validators", title: "For validators", blurb: "Judge answers and set weights." },
       { href: "/docs/certificates", title: "Certificates", blurb: "The format of a proof and of a break." },
@@ -53,6 +54,7 @@ export const groups: { name: string; pages: Page[] }[] = [
 ];
 
 export const more: Page[] = [
+  { href: "/pitch", title: "The pitch", blurb: "Who needs this, what it could cost and the road to mainnet." },
   { href: "/compare", title: "Compare", blurb: "How this differs from tests, audits and AI reviews." },
   { href: "/roadmap", title: "Status and roadmap", blurb: "What works today and what does not yet." },
   { href: "/about", title: "About", blurb: "Why Apodikt exists and what the name means." },

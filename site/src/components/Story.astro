@@ -1,0 +1,65 @@
+---
+// Break it, fix it, prove it: one real check from the subnet, in three steps.
+import { bugs } from "../data/bugs";
+import { big, ether, person, show } from "../data/show";
+const b = bugs[0];
+const calls = b.broken.trace.steps.map((s: any, i: number) => ({ ...b.broken.calls[i], ...s })).filter((c: any) => c.name !== "apodiktRule");
+const num = new Intl.NumberFormat("en-US");
+const plain: Record<string, string> = { mint: "buys tokens", transfer: "sends one tiny part to themself" };
+const stages = [["broken", "Break it"], ["fix", "Fix it"], ["holds", "Prove it"]];
+const lines = b.change.filter((l) => l.kind !== "same" && l.text.trim());
+---
+<figure class="story">
+  <div class="pick" role="group" aria-label="One real check, in three steps">
+    {stages.map(([k, t], i) => <button type="button" data-show={k} aria-pressed={i ? "false" : "true"}>{t}</button>)}
+    <button type="button" class="pause" data-pause aria-label="Pause animation"><i></i></button>
+  </div>
+  <div class="acts">
+    <div data-if="broken">
+      <p class="top"><span class="verdict broken">Broken</span><span class="fine">bZx token bug, 2020</span></p>
+      <h2>All balances together must equal the supply.</h2>
+      <ol class="steps">{calls.map((c: any) => <li><span class="node" aria-hidden="true"></span><div><p><strong>{person(c.from)}</strong> {plain[c.name]}</p><p class="fine"><code>{c.name}({c.args.map((a: any) => show(a.value)).join(", ")})</code>{c.value > 0 && ` with ${ether(c.value)}`}</p></div></li>)}</ol>
+      <dl class="after">{b.broken.after.map((a: any) => <div><dt>{a.total ? "All balances" : "Supply"}</dt><dd>{big(a.value)}</dd></div>)}</dl>
+    </div>
+    <div data-if="fix">
+      <p class="top"><span class="verdict open">The fix</span><span class="fine">{b.fixed.contract}.sol</span></p>
+      <h2>{b.fix}</h2>
+      <pre class="mini"><code>{lines.map((l) => <span class={l.kind}>{l.kind === "gone" ? "− " : "+ "}{l.text.trim()}</span>)}</code></pre>
+    </div>
+    <div data-if="holds">
+      <p class="top"><span class="verdict holds">Proven</span><span class="fine">Check {b.fixed.id} on subnet 790</span></p>
+      <h2>Now no list of transactions can break the rule.</h2>
+      <ul class="ticks">
+        <li>It holds when the token starts</li>
+        <li>It still holds after any call, by anyone</li>
+        <li>Two separate solvers confirmed all {b.fixed.result.obligations} steps</li>
+      </ul>
+      <p class="fine">Sealed on Bittensor testnet at block {num.format(b.fixed.sealed)}.</p>
+    </div>
+  </div>
+  <figcaption class="fine">A rebuilt copy, settled on testnet. <a href="/hacks">Run it yourself</a></figcaption>
+</figure>
+<style>
+  .story { background: rgb(255 255 255 / .94); border-radius: 24px; padding: 12px; box-shadow: 0 0 0 1px rgb(13 27 34 / .08), 0 30px 70px -28px rgb(13 27 34 / .35); }
+  .pick { display: grid; grid-template-columns: repeat(3, 1fr) 44px; gap: 4px; background: #e6eded; border-radius: 14px; padding: 4px; }
+  .pick button { border: 0; background: none; border-radius: 11px; min-height: 44px; padding: 0 4px; font-weight: 550; font-size: 15.5px; transition: background-color .25s, color .25s; }
+  .pick [aria-pressed="true"][data-show="holds"] { background: var(--proof); color: #fff; }
+  .pick [aria-pressed="true"][data-show="fix"] { background: var(--ink); color: #fff; }
+  .pick [aria-pressed="true"][data-show="broken"] { background: var(--break-text); color: #fff; }
+  .pause i { display: inline-block; width: 11px; height: 13px; border-inline: 3.5px solid var(--ink); vertical-align: middle; }
+  .pause[data-paused] i { border: 0; width: 12px; height: 14px; background: var(--ink); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .acts { display: grid; }
+  .acts > div { grid-area: 1 / 1; min-width: 0; padding: 20px 14px 14px; visibility: hidden; opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .45s var(--ease), visibility .2s; }
+  :global([data-kind="broken"]) .acts > div[data-if="broken"], :global([data-kind="fix"]) .acts > div[data-if="fix"], :global([data-kind="holds"]) .acts > div[data-if="holds"] { visibility: visible; opacity: 1; transform: none; transition-delay: .12s; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  h2 { font-size: 24px; line-height: 1.18; margin: 14px 0 18px; }
+  .steps li { padding-bottom: 14px; } .steps li p { line-height: 1.45; }
+  .steps li:last-child .node { border-color: var(--break); background: var(--break); }
+  .after { margin-top: 18px; } .after dd { font-size: 14px; }
+  .mini { padding: 14px 0; font-size: 13px; } .mini code { display: block; min-width: max-content; } .mini span { display: block; padding: 1px 16px; }
+  .mini .gone { background: #57251d; color: #ffd9d0; } .mini .new { background: #12493b; color: #c9f7e6; }
+  .ticks { list-style: none; padding: 0; display: grid; gap: 12px; margin-bottom: 18px; }
+  .ticks li { position: relative; padding-left: 30px; }
+  .ticks li::before { content: ""; position: absolute; left: 6px; top: 5px; width: 7px; height: 13px; border: solid var(--proof); border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }
+  figcaption { border-top: 1px solid var(--line); margin: 0 14px; padding: 12px 0 6px; font-size: 14px; }
+</style>

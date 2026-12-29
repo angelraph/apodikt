@@ -51,9 +51,15 @@ async function hero(root: HTMLElement) {
     send({ broken: kind === "broken" });
   };
   choices.forEach((b) => b.addEventListener("click", () => { touched = true; choose(b.dataset.show!); }));
-  pause.addEventListener("click", () => { paused = !paused; touched = true; label(); send({ paused }); });
+  pause.addEventListener("click", () => { paused = !paused; touched = paused; label(); send({ paused }); });
   label();
-  if (!calm) setTimeout(() => { if (!touched) choose("broken"); }, 5200);
+  setTimeout(() => choose(root.dataset.kind!), calm ? 0 : 900); // let the strands grow in, then break the rule
+  // The story plays on by itself until someone takes over, reads with the keyboard or rests the pointer on it.
+  const card = root.querySelector<HTMLElement>(".story")!;
+  if (!calm) setInterval(() => {
+    if (touched || paused || !near || document.hidden || card.matches(":hover, :focus-within")) return;
+    choose(choices[(choices.findIndex((b) => b.dataset.show === root.dataset.kind) + 1) % choices.length].dataset.show!);
+  }, 6500);
 }
 
 const el = document.querySelector<HTMLElement>("[data-hero]");

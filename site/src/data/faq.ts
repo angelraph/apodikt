@@ -8,7 +8,7 @@ export const faq: { name: string; items: { q: string; a: string[] }[] }[] = [
       { q: "Do I need to know crypto to follow this site?", a: ["No. Start with <a href='/start'>New here</a>, which explains the idea with an everyday example. The <a href='/glossary'>glossary</a> covers every technical word we use."] },
       { q: "Do I need a wallet or an account?", a: ["No. Everything on this site is open. You can read results, replay a break and download the evidence without signing in to anything."] },
       { q: "Can I use it now?", a: ["The checker, the command-line tool and the results on this site are real and work today. The Bittensor subnet runs on testnet as number 790. For now we operate its only miner and its only validator, on a server that stays on. <a href='/roadmap'>Status and roadmap</a> lists exactly what is and is not running."] },
-      { q: "What does it cost?", a: ["Checking a contract yourself with the open-source tool is free. There is no paid product yet and no token to buy."] },
+      { q: "What does it cost?", a: ["Checking a contract yourself with the open-source tool is free. Sending a contract to the subnet is free too. There is no paid product yet and no token to buy. <a href='/pitch'>The pitch</a> shows the prices we have in mind."] },
     ],
   },
   {

@@ -1,0 +1,45 @@
+---
+import Doc from "../../layouts/Doc.astro";
+import Code from "../../components/Code.astro";
+import { REPO } from "../../data/site";
+const flow = `name: rules
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: angelraph/apodikt@main
+        with: {files: "contracts/*.sol"}`;
+const rule = `contract Savings {
+    /// @custom:apodikt total(deposits) == totalDeposits
+    mapping(address => uint256) public deposits;
+
+    /// @custom:apodikt totalDeposits <= LIMIT
+    uint256 public totalDeposits;`;
+---
+<Doc title="GitHub check" heading="Check your rules on every change" description="Write a rule next to your Solidity code and let the Apodikt subnet settle it on every pull request." lead="Write a rule as a comment next to your code. Each time the code changes, the subnet tries to prove it or break it." toc={[["rule", "Write a rule"], ["add", "Add the check"], ["answers", "What the answers mean"], ["limits", "Before you use it"]]}>
+  <h2 id="rule">Write a rule</h2>
+  <p>Put it inside the contract it is about. The tag starts with <code>@custom:</code>, so the Solidity compiler accepts it as a normal comment.</p>
+  <pre tabindex="0"><code>{rule}</code></pre>
+  <p><code>total(deposits)</code> means every entry of the mapping added up. For a rule about any address, name it first: <code>(address a) balances[a] &lt;= supply</code>.</p>
+  <h2 id="add">Add the check</h2>
+  <p>Save this as <code>.github/workflows/rules.yml</code> in your repository. It needs no account and no key.</p>
+  <Code code={flow} />
+  <h2 id="answers">What the answers mean</h2>
+  <ul>
+    <li><b>Proven:</b> no list of transactions can break the rule. The check passes.</li>
+    <li><b>Broken:</b> the check fails and marks the line of your rule, with a link to the exact transactions.</li>
+    <li><b>Not settled:</b> nobody found an answer in time. You get a warning, because this says nothing about safety.</li>
+  </ul>
+  <p>We use it ourselves. <a href={`${REPO}/actions/workflows/rules.yml`}>See our own runs</a> on <a href={`${REPO}/blob/main/examples/checked/Savings.sol`}>a small savings contract</a>.</p>
+  <h2 id="limits">Before you use it</h2>
+  <ul>
+    <li><b>Your code becomes public.</b> Miners have to read it to work on it, and every answer gets a public page. Do not send code you want to keep private.</li>
+    <li>Each file must stand on its own, without imports or inline assembly, and stay under 64 KB.</li>
+    <li>One visitor can send 15 rules an hour. Each check waits up to 11 minutes in total.</li>
+    <li>This runs on testnet and our own miner answers most checks, so treat it as an early version.</li>
+  </ul>
+</Doc>

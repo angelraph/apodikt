@@ -2,42 +2,44 @@
 import Base from "../layouts/Base.astro";
 import Verdict from "../components/Verdict.astro";
 import Steps from "../components/Steps.astro";
+import Story from "../components/Story.astro";
+import RoundBar from "../components/RoundBar.astro";
 import { breakExample as brk, contracts, hard, proofExample as prf, slug, solvedHard, tasks } from "../data/tasks";
+import { REPO } from "../data/site";
 const easy = tasks.length - hard.length;
 const open = hard.length - solvedHard.length;
 const doors = [
   ["/start", "I am new to this", "The whole idea in three minutes, with no crypto words you have to look up."],
-  ["/docs", "I write contracts", "Install the tool and check a rule about your own code."],
+  ["/check", "I write contracts", "Paste your code, pick a rule and see what comes back."],
   ["/docs/miners", "I want to mine", "What a miner does, what it needs and how it gets paid."],
-  ["/security", "I am judging this", "Known attacks, how each one is stopped and what is still open."],
+  ["/pitch", "I am judging this", "Who needs it, what it could earn, and what is not solved yet."],
 ];
 ---
 <Base title="Apodikt: prove it, or break it" description="Give Apodikt a smart contract and one rule it must never break. Get back a proof that the rule always holds, or the exact transactions that break it.">
-  <section class="hero" data-hero data-kind="holds">
+  <section class="hero" data-hero data-kind="broken">
     <canvas aria-hidden="true"></canvas>
     <div class="wrap inner">
       <div class="say">
         <p class="now" data-net="test" data-live="wait"><span class="dot"></span><span>Bittensor testnet block <b class="mono" data-test="block">connecting</b></span></p>
         <h1>Prove it, or&nbsp;break&nbsp;it.</h1>
-        <p class="lead">Pick a smart contract and one rule it must never break. Apodikt returns a proof that the rule always holds, or the exact transactions that break it. You can check either one yourself.</p>
+        <p class="lead">Give Apodikt a smart contract and one rule it must never break. Miners on Bittensor return a proof that it always holds, or the exact transactions that break it.</p>
         <div class="row">
-          <a class="btn" href="/verify">Replay a real break</a>
+          <a class="btn" href="/check">Check a contract</a>
           <a class="btn quiet" href="/start">New here? Start here</a>
         </div>
       </div>
-      <figure class="key">
-        <div class="pick" role="group" aria-label="Choose an example">
-          <button type="button" data-show="holds" aria-pressed="true">Rule holds</button>
-          <button type="button" data-show="broken" aria-pressed="false">Rule breaks</button>
-          <button type="button" class="pause" data-pause aria-label="Pause animation"><i></i></button>
-        </div>
-        <figcaption>
-          <p data-if="holds"><b>{prf.contract}</b>{prf.statement} No strand can cross the lines.</p>
-          <p data-if="broken"><b>{brk.contract}</b>{brk.statement} One sequence of transactions crosses the line.</p>
-          <p class="fine">Each strand stands for one way to use the contract. The dark lines are the rule. This is an illustration of two <a href="/explore">real results</a>.</p>
-        </figcaption>
-      </figure>
+      <Story />
     </div>
+  </section>
+
+  <section class="wrap live" data-net="test" data-live="wait" aria-label="The round being played now">
+    <div class="line"><p><span class="dot"></span>Round <b class="mono" data-test="round">…</b></p><p class="fine" data-test="left">Connecting to Bittensor</p></div>
+    <RoundBar />
+    <dl class="totals">
+      <div><dt>Hard rules our miner settled after two free tools gave up</dt><dd>{solvedHard.length}</dd><a class="fine" href="/explore">See them</a></div>
+      <div><dt>Checks sent in through this site and GitHub</dt><dd data-count="jobs">…</dd><a class="fine" href="/check">Send one</a></div>
+      <div><dt>Answers from our own cheats, and how many were accepted</dt><dd><span data-count="tries">…</span> <i>/</i> <span data-count="accepted">…</span></dd><a class="fine" href="/attacks">Watch them try</a></div>
+    </dl>
   </section>
 
   <section class="section">
@@ -73,15 +75,16 @@ const doors = [
   <section class="deep section">
     <div class="wrap net">
       <div>
-        <h2>Bittensor keeps the time</h2>
-        <p class="lead" style="margin-top:18px">Every round starts and ends on a Bittensor block, so nobody can claim they were earlier than they were. These numbers come straight from the network to your browser.</p>
-        <a class="more" href="/network" style="margin-top:14px">Watch the live network</a>
+        <h2>Write the rule once. Check it on every change.</h2>
+        <p class="lead" style="margin-top:18px">Put a rule in a comment next to your code. On every pull request, the subnet tries to prove it or break it, and a broken rule stops the merge.</p>
+        <a class="more" href="/docs/github" style="margin-top:14px">Add it to a repository</a>
       </div>
-      <div class="gauges">
-        <div data-net="test" data-live="wait"><p><span class="dot"></span>Testnet block</p><b class="mono" data-test="block">…</b><small data-test="age">waiting for a block</small></div>
-        <div data-net="main" data-live="wait"><p><span class="dot"></span>Main network block</p><b class="mono" data-main="block">…</b><small data-main="age">waiting for a block</small></div>
-        <div><p>Networks registered on testnet</p><b class="mono" data-test="subnets">…</b><small>Apodikt is number 790</small></div>
-        <div><p>Price of a new testnet subnet</p><b class="mono" data-test="cost">…</b><small>in test TAO, which has no value</small></div>
+      <div class="pull" aria-label="A rule in the code, and its answer on GitHub">
+        <pre tabindex="0"><code>{`contract Savings {
+    /// @custom:apodikt total(deposits) == totalDeposits
+    mapping(address => uint256) public deposits;`}</code></pre>
+        <p><span class="verdict holds">Proven</span><code>total(deposits) == totalDeposits</code></p>
+        <p class="fine">This is our own example. <a href={`${REPO}/actions/workflows/rules.yml`}>See its runs on GitHub</a></p>
       </div>
     </div>
   </section>
@@ -111,28 +114,24 @@ const doors = [
 </Base>
 <script src="../scripts/hero.ts"></script>
 <script src="../scripts/live.ts"></script>
+<script src="../scripts/counts.ts"></script>
 <style>
   .hero { position: relative; margin-top: -68px; min-height: min(860px, 100svh); display: grid; overflow: clip; }
   .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .hero.still canvas { display: none; }
-  .inner { position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 40px; padding-top: 132px; padding-bottom: 44px; }
+  .inner { position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: clamp(40px, 7vw, 110px); align-items: center; padding-top: 116px; padding-bottom: 56px; }
   .say { align-self: center; max-width: 520px; }
   .say h1 { font-size: clamp(46px, 7vw, 92px); margin: 18px 0 22px; }
   .say .lead { color: #35464f; }
   .say .row { margin-top: 32px; }
   .now { display: inline-flex; align-items: center; gap: 12px; font-size: 15.5px; color: var(--soft); }
   .now b { color: var(--ink); font-weight: 550; }
-  .key { align-self: end; background: rgb(255 255 255 / .9); border-radius: 20px; padding: 12px; box-shadow: 0 0 0 1px rgb(13 27 34 / .08), 0 20px 50px -20px rgb(13 27 34 / .25); }
-  .pick { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 4px; background: #e6eded; border-radius: 12px; padding: 4px; }
-  .pick button { border: 0; background: none; border-radius: 9px; min-height: 40px; font-weight: 550; font-size: 15px; transition: background-color .2s, color .2s; }
-  .pick [aria-pressed="true"][data-show="holds"] { background: var(--proof); color: #fff; }
-  .pick [aria-pressed="true"][data-show="broken"] { background: var(--break-text); color: #fff; }
-  .pause i { display: inline-block; width: 11px; height: 13px; border-inline: 3.5px solid var(--ink); vertical-align: middle; }
-  .pause[data-paused] i { border: 0; width: 12px; height: 14px; background: var(--ink); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-  .key figcaption { padding: 14px 10px 8px; font-size: 16px; line-height: 1.5; }
-  .key b { display: block; font-weight: 580; }
-  .key .fine { margin-top: 10px; font-size: 14px; }
-  [data-kind="holds"] [data-if="broken"], [data-kind="broken"] [data-if="holds"] { display: none; }
+  .live { padding-block: clamp(48px, 6vw, 80px) 0; }
+  .line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; margin-bottom: 20px; }
+  .line p:first-child { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 550; letter-spacing: -.015em; } .line b { font-weight: 550; }
+  .totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(28px, 4vw, 64px); margin-top: clamp(36px, 4vw, 56px); }
+  .totals > div { display: flex; flex-direction: column; align-items: flex-start; border-top: 1px solid var(--ink); padding-top: 16px; }
+  .totals dt { color: var(--soft); order: 1; margin-bottom: 8px; } .totals a { order: 2; margin-top: auto; } .totals dd { font-size: clamp(40px, 4.4vw, 60px); font-weight: 540; letter-spacing: -.045em; line-height: 1.2; font-variant-numeric: tabular-nums; } .totals i { font-style: normal; color: #9fb1b6; }
 
   .answers .panel { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
   .answers h3 { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; }
@@ -146,13 +145,8 @@ const doors = [
   .answers .more { margin-top: auto; }
 
   .net { display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(36px, 6vw, 96px); align-items: center; }
-  .gauges { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--deep-line); border-radius: 22px; overflow: hidden; }
-  .gauges > div { padding: 26px; min-width: 0; }
-  .gauges > div:nth-child(odd) { border-right: 1px solid var(--deep-line); }
-  .gauges > div:nth-child(-n+2) { border-bottom: 1px solid var(--deep-line); }
-  .gauges p { display: flex; align-items: center; gap: 10px; color: var(--deep-soft); font-size: 15px; }
-  .gauges b { display: block; font-size: clamp(22px, 2.5vw, 32px); font-weight: 500; letter-spacing: -.03em; margin: 8px 0 4px; }
-  .gauges small { font-size: 14px; color: var(--deep-soft); }
+  .pull { background: var(--deep-2); border: 1px solid var(--deep-line); border-radius: 22px; padding: clamp(18px, 2.4vw, 28px); min-width: 0; }
+  .pull p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; } .pull p.fine { display: block; margin-top: 12px; }
 
   .split { display: flex; gap: 4px; height: 56px; margin-bottom: 26px; }
   .split span { border-radius: 8px; }
@@ -170,23 +164,21 @@ const doors = [
   .doors p { color: var(--soft); }
   @media (max-width: 1040px) {
     .hero { min-height: 0; }
-    .hero canvas { inset: auto 0 auto 0; top: 540px; height: 330px; }
-    .inner { grid-template-columns: minmax(0, 1fr); padding-top: 104px; gap: 340px; }
-    .say { min-height: 430px; max-width: 600px; align-self: start; }
-    .key { width: 100%; }
+    .hero canvas { inset: auto 0 auto 0; top: 470px; height: 260px; }
+    .inner { grid-template-columns: minmax(0, 1fr); padding-top: 104px; gap: 250px; }
+    .say { min-height: 390px; max-width: 620px; align-self: start; }
     .net { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 760px) {
-    .hero canvas { position: relative; inset: auto; top: auto; height: 280px; order: 2; }
+    .hero canvas { position: relative; inset: auto; top: auto; height: 220px; order: 2; }
     .inner { display: contents; }
     .hero { display: flex; flex-direction: column; padding: 100px 0 0; }
     .say { order: 1; padding-inline: var(--gutter); min-height: 0; }
-    .key { order: 3; width: auto; margin: 0 var(--gutter); }
+    .hero :global(.story) { order: 3; margin: 0 var(--gutter); }
+    .totals { grid-template-columns: minmax(0, 1fr); }
     .counts { grid-template-columns: 1fr; gap: 10px; }
     .counts div { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
     .counts dd { font-size: 30px; }
-    .gauges > div { padding: 18px 16px; }
-    .gauges p { font-size: 14px; }
     .doors a { grid-template-columns: 1fr 24px; gap: 4px 16px; }
     .doors p { grid-row: 2; }
   }
