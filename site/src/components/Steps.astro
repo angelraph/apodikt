@@ -3,7 +3,7 @@ import { type Task, ether, person, show } from "../data/tasks";
 interface Props { task: Task; toggles?: boolean }
 const { task, toggles = false } = Astro.props;
 const steps = task.certificate!.trace!.steps;
-const wait = (s: number) => (s >= 86400 ? `${Math.round(s / 86400)} days` : s >= 3600 ? `${Math.round(s / 3600)} h` : `${s} s`);
+const wait = (s: number) => (s >= 86400 ? Math.round(s / 86400) === 1 ? "1 day" : `${Math.round(s / 86400)} days` : s >= 3600 ? `${Math.round(s / 3600)} h` : `${s} s`);
 ---
 <ol class="steps">
   {steps.map((s, i) => {
