@@ -15,10 +15,11 @@ import json
 import os
 import random
 import re
+import signal
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from multiprocessing import Pool
+from multiprocessing import Pool, TimeoutError
 
 from eth_abi import encode as abi_encode
 
@@ -29,12 +30,14 @@ from apodikt.encode import Task, Unsupported, _strip_comments, compile_task, wit
 from .source import COMMIT, REPO, fetch
 
 FOLDER = f"https://api.github.com/repos/{REPO}/git/trees/{COMMIT}:contracts/mainnet/"
-PER_CONTRACT = 8  # rules tried for one contract
+PER_CONTRACT = 5  # rules tried for one contract
+STUCK = 1500  # seconds after which a contract is given up
 SIZE = (900, 24_000)  # bytes of source
 
 DONE = {"minted", "sold", "claimed", "raised", "withdrawn", "paid", "released", "burned", "used", "spent",
         "distributed", "counter", "count", "current", "reserved", "redeemed", "issued", "filled"}
 CAP = {"max", "cap", "limit", "supply", "total", "goal", "maximum", "hardcap", "allocation"}
+PEOPLE = {"users", "stakers", "holders", "investors", "players", "members", "price", "cost", "fee", "rate", "time", "day", "days"}
 NARROW = {"per", "tx", "wallet", "address", "user", "account", "transaction", "holder"}
 OPEN, SHUT = {"start", "begin", "opening", "starts", "started"}, {"end", "finish", "closing", "ends", "deadline", "expiry"}
 FEE = {"fee", "fees", "tax", "percent", "percentage", "royalty", "commission", "bps"}
@@ -53,7 +56,10 @@ def at_most(low: str, high: str) -> bool:
         return True
     if a & {"min", "minimum"} and b & {"max", "maximum"}:
         return a - {"min", "minimum"} == b - {"max", "maximum"}
-    return bool(a & DONE and b & CAP and not a & CAP - {"total", "supply"} and not (a | b) & {"price", "fee", "cost"})
+    if not a & DONE or a & CAP - {"total", "supply"} or (a | b) & PEOPLE:
+        return False
+    # "total" alone is no limit: total claimed and total staked may count different things.
+    return bool(b & CAP - {"total"} or "total" in b and (a & b) - {"total"} - DONE)
 
 
 def pairs(names: list[str], fixed: set[str]) -> list[tuple[str, str]]:
@@ -97,7 +103,7 @@ def propose(source: str, storage: dict) -> list[tuple[str, str, str]]:
                     out.append((params, f"{spot} <= {cap}", f"No single entry of {name} is larger than {cap}."))
         elif value["label"] == "address" and key.startswith("uint"):
             for n in numbers:
-                if words(n) & {"id", "count", "counter", "next", "index", "current", "supply", "minted", "total"}:
+                if words(n) & {"id", "count", "counter", "next", "index", "current", "supply", "minted", "total"} and not words(n) & PEOPLE:
                     out.append((params, f"a <= {n} || {name}[a] == address(0)", f"{name} has no entry past {n}."))
     for n in numbers:
         if words(n) & FEE and not words(n) & {"total", "collected", "max", "address"}:
@@ -146,7 +152,8 @@ def runs(task: Task, tries: int = 40) -> bool:
 
 
 def screen(entry: tuple[str, str]) -> list[dict]:
-    """Every rule about one contract that the free tools cannot settle."""
+    """Every proposed rule about one contract, with what the free tools said."""
+    signal.alarm(STUCK)  # ends this worker, and the pool starts another
     address, contract = entry
     out: list[dict] = []
     info = {"address": address, "contract": contract}
@@ -226,9 +233,14 @@ def main() -> None:
     with Pool(4, maxtasksperchild=20) as pool, ThreadPoolExecutor(12) as net, open(args.out, "w") as f:
         fits = [e for e, ok in zip(todo, net.map(readable, todo[:args.read]), strict=False) if ok]
         print(len(fits), "of", min(len(todo), args.read), "can be read", flush=True)
-        for rows in pool.imap_unordered(screen, fits):
+        results = pool.imap_unordered(screen, fits)
+        while count < len(fits):
+            try:
+                rows = results.next(timeout=max(0.1, end - time.monotonic()))
+            except TimeoutError:
+                break
             count += 1
-            if rows[0].get("shape") not in seen or rows[0].get("shape") is None:
+            if rows[0].get("shape") is None or rows[0]["shape"] not in seen:
                 seen.add(rows[0].get("shape"))
                 for row in rows:
                     f.write(json.dumps(row) + "\n")
@@ -236,10 +248,8 @@ def main() -> None:
                         hard += 1
                         print("HARD", row["contract"], "|", row["params"], "|", row["rule"], flush=True)
                 f.flush()
-            if time.monotonic() > end:
-                pool.terminate()
-                break
-    print("RESULT", count, "contracts read,", hard, "hard rules", flush=True)
+        print("RESULT", count, "of", len(fits), "contracts tried,", hard, "hard rules", flush=True)
+        pool.terminate()
 
 
 if __name__ == "__main__":

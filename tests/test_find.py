@@ -19,6 +19,12 @@ def test_rules_come_from_the_names():
     assert "maxSupply <= sold" not in rules
 
 
+def test_only_like_is_compared_with_like():
+    assert find.at_most("tokensSold", "maxTokens") and find.at_most("startDate", "endDate")
+    assert find.at_most("rewardClaimed", "totalReward")
+    assert not find.at_most("totalWithdrawn", "totalUsers") and not find.at_most("totalClaimed", "totalStaked")
+
+
 def test_contracts_that_cannot_run_alone_are_skipped():
     alone = SALE % ("", "")
     needs = SALE % ("uint256 y;", "y = I(x).f();")
