@@ -1,0 +1,32 @@
+---
+import Base from "../layouts/Base.astro";
+import { REPO } from "../data/site";
+const days = [
+  ["29 December 2026", [
+    ["Rules about totals", "A rule can now say that all balances together equal the supply. We used it on three famous token bugs, broke each one and proved each fix.", "/hacks"],
+    ["Check your own contract", "Paste code on the website and the subnet answers, usually within a few minutes.", "/check"],
+    ["Cheats on testnet", "Our own copycat and forger started attacking every public round.", "/attacks"],
+    ["A check for GitHub", "Write the rule next to your code and have it settled on every change.", "/docs/github"],
+    ["A daily replay", "A separate machine judges the whole public history again every day.", `${REPO}/actions/workflows/history.yml`],
+    ["Named constants", "The miner used to give up on rules such as “deposits stay below LIMIT”. It now reads the value behind the name."],
+  ]],
+  ["28 December 2026", [
+    ["A stronger miner", "It settled 33 of the 37 rules then on the list. The day before it settled 19.", "/explore"],
+    ["A longer list", "A program now reads published contracts and proposes rules. New ones open round by round."],
+  ]],
+  ["27 December 2026", [["A server that stays on", "Our miner and validator moved from a laptop to a server, so the rounds no longer stop at night.", "/network"]]],
+  ["26 December 2026", [["First public round", "Apodikt joined Bittensor testnet as subnet 790. Our miner proved three rules in the first round that settled.", `${REPO}/tree/main/evidence/testnet-790`]]],
+  ["25 December 2026", [["Two test rounds with cheats", "On a private chain, an honest miner earned every share. A copycat and a forger earned none.", "/test-rounds"], ["This website", "It opened the same day, with breaks you can run in your own browser.", "/verify"]]],
+] as [string, [string, string, string?][]][];
+---
+<Base title="Changelog" description="What changed on Apodikt, day by day.">
+  <div class="wrap">
+    <header class="page-head"><h1>What changed, day by day</h1><p class="lead">Only things that already work are listed here. Plans are on the <a href="/roadmap">status page</a>.</p></header>
+    {days.map(([day, items]) => <section class="day"><h2>{day}</h2><dl>{items.map(([t, d, l]) => <div><dt>{l ? <a href={l}>{t}</a> : t}</dt><dd>{d}</dd></div>)}</dl></section>)}
+  </div>
+</Base>
+<style>
+  .day { display: grid; grid-template-columns: 1fr 2.4fr; gap: 32px; padding: 40px 0; border-top: 1px solid var(--ink); } .day:last-child { padding-bottom: 112px; }
+  h2 { font-size: 23px; align-self: start; } dl > div + div { margin-top: 24px; } dt { font-weight: 580; font-size: 19px; } dd { color: var(--soft); max-width: 62ch; }
+  @media (max-width: 760px) { .day { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+</style>

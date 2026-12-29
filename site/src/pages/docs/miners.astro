@@ -14,8 +14,12 @@ import { REPO, VALIDATOR } from "../../data/site";
   <h2 id="run">Run the reference miner</h2>
   <p>Install with the chain extras:</p>
   <Code code="scripts/setup.sh --chain" />
-  <p>Join subnet 790 with your own hotkey, open port 8091 to the internet, then start the miner. Replace the words in capitals. The web address is our validator’s public records.</p>
+  <p>Make a wallet and give its hotkey a place on the subnet. Bittensor’s own tool shows the price in test TAO and asks before it pays. You can ask for test TAO in the <a href="https://discord.gg/bittensor" rel="noopener">Bittensor Discord</a>.</p>
+  <Code code={`.venv/bin/btcli wallet create --wallet miner --wallet-hotkey default
+.venv/bin/btcli subnets register --netuid 790 --network test --wallet miner --wallet-hotkey default`} />
+  <p>Open port 8091 to the internet, then start the miner. Replace the words in capitals. The web address is our validator’s public records.</p>
   <Code code={`.venv/bin/python -m neurons.miner --network test --netuid 790 --wallet miner/default --validator ${VALIDATOR} --ip YOUR_PUBLIC_IP`} />
+  <p>Your first round starts within 30 minutes. Your hotkey then shows up under <code>answers</code> in the <a href={`${VALIDATOR}/rounds/`}>public round files</a> as soon as you find something.</p>
   <h2 id="better">Do better than ours</h2>
   <p>Our solver guesses simple facts from the contract’s source, removes the ones that fail on a real Ethereum machine and keeps the rest if both solvers agree. It gives up often. To compete, replace one function, <code>answer()</code> in <a href={`${REPO}/blob/main/neurons/miner.py`}>neurons/miner.py</a>:</p>
   <pre tabindex="0"><code>def answer(task_id: str) -&gt; dict | None:

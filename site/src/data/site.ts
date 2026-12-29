@@ -57,6 +57,7 @@ export const more: Page[] = [
   { href: "/pitch", title: "The pitch", blurb: "Who needs this, what it could cost and the road to mainnet." },
   { href: "/compare", title: "Compare", blurb: "How this differs from tests, audits and AI reviews." },
   { href: "/roadmap", title: "Status and roadmap", blurb: "What works today and what does not yet." },
+  { href: "/changelog", title: "Changelog", blurb: "What changed, day by day." },
   { href: "/about", title: "About", blurb: "Why Apodikt exists and what the name means." },
   { href: "/privacy", title: "Privacy", blurb: "What this site does with your data." },
 ];
