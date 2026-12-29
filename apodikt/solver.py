@@ -170,7 +170,7 @@ def _by_total(task: Task) -> list[dict[str, str]] | None:
         places = check_holds.needed(query)
         if set(places) != {"state"}:
             return None
-        known = [f for f in facts if re.split(r"[ ()]+", f)[2] in places["state"]]
+        known = [f for f in facts if f.count("(") == 1 and f.split()[1] in places["state"]]
         answer.append({"state": f"(and {' '.join([*rules(task.source), *known])})"})
     return answer if answer and check_holds.check(task, answer).ok else None
 
@@ -293,7 +293,8 @@ class _Houdini:
             arr = s.accessor(0, 0).range()
             if arr.kind() == z3.Z3_ARRAY_SORT and arr.domain().kind() == z3.Z3_INT_SORT and arr.range().kind() == z3.Z3_INT_SORT:
                 maps[a] = "{}"
-        guesses = [formula.read(t) for t in [*self.extra, *candidates(self.task.source, ints, bools, maps)]]
+        hints = [formula.read(t) for t in self.extra]
+        guesses = [*hints, *(formula.read(t) for t in candidates(self.task.source, ints, bools, maps))]
         self.facts = {n: [] for n in self.places}
         if "state" in self.places:
             self.facts["state"] = [(False, t) for t in guesses if ok("state", t)]
@@ -305,6 +306,7 @@ class _Houdini:
             facts += [(False, ["=", "error", "0"]), (True, ["=", "error", "0"])]
             facts += [(False, ["<=", a, a + "'"]) for a in names if sorts[place][a].kind() == z3.Z3_INT_SORT]
             facts += [(g, _prime(t, names)) for g in (True, False) for _, t in self.facts.get("state", [])]
+            facts += [(g, _prime(t, names)) for g in (True, False) for t in hints if not ok("state", t)]  # about a loop's own variables
             for lock in [a for a in names if re.search(r"status|lock|enter|mutex", a, re.I)]:
                 held = lock if sorts[place][lock].kind() == z3.Z3_BOOL_SORT else ["=", lock, next((a for a in names if a == "_ENTERED"), "2")]
                 facts += [(False, ["=>", held, ["=", a + "'", a]]) for a in names if a != "state"]

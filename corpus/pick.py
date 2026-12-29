@@ -80,7 +80,8 @@ def choose(rows: list[dict], known: dict[str, dict]) -> list[dict]:
     count, out, ids = Counter({_copy(e) for e in known.values()}), [], set(known)
     for r in rows:
         question = re.sub(r"\W|_", "", r["rule"]).lower()
-        limits = {("contract", r["shape"]): SAME_CONTRACT, ("name", r["contract"].lower()): SAME_NAME, ("rule", question): SAME_MONEY if "worth" in r else SAME_RULE,
+        alike = SAME_MONEY if "worth" in r else SAME_RULE
+        limits = {("contract", r["shape"]): SAME_CONTRACT, ("name", r["contract"].lower()): SAME_NAME, ("rule", question): alike,
                   ("fee", "fee" in question or "tax" in question): SAME_RULE * 3 if "fee" in question or "tax" in question else len(rows),
                   _copy(r): 1}
         if r["id"] in ids or r["address"].lower() in used or any(count[k] >= n for k, n in limits.items()):

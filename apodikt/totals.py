@@ -4,7 +4,7 @@ Solidity has no way to say "the total of every entry", and the compiler's model
 has none either. So we keep a running total beside the contract. Every write to
 the mapping, `m[k] = v;`, becomes
 
-    { address key = k;  total -= m[key];  m[key] = v;  total += m[key]; }
+    { address key = k;  uint256 was = m[key];  m[key] = v;  total += m[key] - was; }
 
 and `total(m)` can then be used in a rule. The total is exact. It is kept as
 `apodiktHigh * 2**256 + apodiktSum`, so tokens that appear from nowhere are seen
@@ -29,6 +29,20 @@ _TOTAL = re.compile(r"\btotal\(\s*(\w+)\s*\)")
 _WHOLE = re.compile(r"\s*total\(\s*(\w+)\s*\)\s*(==|<=)\s*([^=<>&|!]+?)\s*")
 # A key is copied into a local variable, so it must be a simple value.
 _KEY = re.compile(r"address|bytes32|bool|u?int\d*")
+
+
+# Add the change to the total. No step here can overflow, so none can revert and
+# hide a transaction. One expression instead of branches keeps proofs about
+# loops short, because every branch inside a loop needs a fact of its own.
+_MAX = "type(uint256).max"
+_CHANGE = f""" uint256 apodiktNow = ENTRY;
+    uint256 apodiktStep = apodiktNow >= apodiktWas ? apodiktNow - apodiktWas : apodiktWas - apodiktNow;
+    bool apodiktUp = apodiktNow >= apodiktWas;
+    bool apodiktFits = apodiktUp ? {SUM} <= {_MAX} - apodiktStep : {SUM} >= apodiktStep;
+    {HIGH} += apodiktFits ? int256(0) : apodiktUp ? int256(1) : int256(-1);
+    {SUM} = apodiktUp
+        ? (apodiktFits ? {SUM} + apodiktStep : {SUM} - ({_MAX} - apodiktStep) - 1)
+        : (apodiktFits ? {SUM} - apodiktStep : {SUM} + ({_MAX} - apodiktStep) + 1); }}"""
 
 
 def _unsupported(message: str):
@@ -73,7 +87,23 @@ def facts(source: str) -> list[str]:
     if not m:
         return []
     names = [SUM, *(w for w in re.findall(r"[A-Za-z_]\w*", m[1]))]
-    return [f"(= {HIGH} 0)", *(f for n in dict.fromkeys(names) for f in (f"(>= {n} 0)", f"(<= {n} {2**256 - 1})"))]
+    return [f"(= {HIGH} 0)", *(f for n in dict.fromkeys(names) for f in (f"(>= {n} 0)", f"(<= {n} {2**256 - 1})")),
+            *_payouts(source, m[1].strip())]
+
+
+def _payouts(source: str, whole: str) -> list[str]:
+    """Paying a list of people: the sender paid for all of them before the loop,
+    so halfway through, the total is short by what is still to be paid."""
+    from .solver import to_smt
+
+    out = []
+    for m in re.finditer(r"\bfor\s*\(\s*uint\d*\s+(\w+)[^;]*;\s*\1\s*<\s*([\w.]+)\s*;[^)]*\)", source):
+        for paid in re.finditer(r"\[apodiktKey\]\s*(?:\+=\s*|=[^;]*?(?:\+|\.add\()\s*)([\w.\[\]]+)\)?\s*;", source[m.end() : m.end() + 1500]):
+            left, each, total = to_smt(m[2]), to_smt(paid[1]), to_smt(whole)
+            if left and each and total:
+                out += [f"(= (+ (+ (* {HIGH} {2**256}) {SUM}) (* (- {left} {m[1]}) {each})) {total})", f"(<= {m[1]} {left})", f"(>= {each} 0)"]
+            break
+    return list(dict.fromkeys(out))
 
 
 def _walk(node, above=()):
@@ -164,19 +194,13 @@ def track(source: str, contract: str, name: str) -> str:
         _calm(parent, parent)
         a, b = _span(entry["indexExpression"])
         key = raw[a:b].decode()
-        plain = any(n["nodeType"] == "UncheckedBlock" for n, _ in above)
         start, stop = _span(statement)
         stop = raw.index(b";", stop) + 1 if raw[stop - 1 : stop] != b";" else stop
         if raw[_span(statement)[1] : stop].strip() not in (b"", b";"):
             raise _unsupported(f"cannot read a write to {name}")
-        spot = f"{name}[apodiktKey]"
-        before = f"if ({SUM} < {spot}) {HIGH}--; {SUM} -= {spot};"
-        after = f"{SUM} += {spot}; if ({SUM} < {spot}) {HIGH}++;"
-        if not plain:
-            before, after = f"unchecked {{ {before} }}", f"unchecked {{ {after} }}"
-        edits.append((start, start, f"{{ {kind[1]} apodiktKey = {key}; {before} "))
+        edits.append((start, start, f"{{ {kind[1]} apodiktKey = {key}; uint256 apodiktWas = {name}[apodiktKey]; "))
         edits.append((a, b, "apodiktKey"))
-        edits.append((stop, stop, f" {after} }}"))
+        edits.append((stop, stop, _CHANGE.replace("ENTRY", f"{name}[apodiktKey]")))
 
     for at, to, text in sorted(edits, key=lambda e: e[0], reverse=True):
         raw = raw[:at] + text.encode() + raw[to:]
