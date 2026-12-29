@@ -1,0 +1,21 @@
+# User service: ~/.config/systemd/user/apodikt-second.service
+# See README.md in this folder.
+[Unit]
+Description=Apodikt second validator
+After=apodikt-validator.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/apodikt
+ExecStart=%h/venv/bin/python -u -m neurons.validator --network test --netuid 790 --wallet apodikt/second --records %h/run/records2 --checkers 1 --port 8095 --history http://127.0.0.1:8090
+Restart=always
+RestartSec=15
+Nice=10
+OOMScoreAdjust=500
+# One oversized proof is stopped and marked undecided; the validator goes on.
+OOMPolicy=continue
+StandardOutput=append:%h/run/second.log
+StandardError=inherit
+
+[Install]
+WantedBy=default.target

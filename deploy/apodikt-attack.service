@@ -1,0 +1,21 @@
+# User service: ~/.config/systemd/user/apodikt-attack.service
+# ~/miner.env holds one line: IP=the public address of this server
+[Unit]
+Description=Apodikt copycat and forger
+After=apodikt-validator.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/apodikt
+EnvironmentFile=%h/miner.env
+ExecStart=%h/venv/bin/python -u -m neurons.attack --network test --netuid 790 --copycat apodikt/copycat --forger apodikt/forger --victim 5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw --validator http://127.0.0.1:8090 --ip ${IP} --folder %h/run/attack --log %h/run/records/attacks.json
+Restart=always
+RestartSec=15
+Nice=10
+OOMScoreAdjust=500
+OOMPolicy=continue
+StandardOutput=append:%h/run/attack.log
+StandardError=inherit
+
+[Install]
+WantedBy=default.target

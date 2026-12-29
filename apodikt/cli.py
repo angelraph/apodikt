@@ -66,18 +66,24 @@ def verify(args) -> int:
     return 0 if result["ok"] else 1
 
 
-def _download(url: str, folder: Path) -> None:
+def fetch_records(url: str, folder: Path, skip=()) -> None:
+    """Copy a validator's round files and certificates, except rounds we already have."""
     def get(path: str, limit: int = 8_000_000) -> bytes:
         with urllib.request.urlopen(f"{url.rstrip('/')}/{path}", timeout=30) as r:
             return r.read(limit)
 
     target = ledger.Ledger(folder)
     for n in re.findall(r'href="(\d+)\.json"', get("rounds/").decode()):
+        if int(n) in skip:
+            continue
         raw = get(f"rounds/{n}.json")
-        (target.folder / "rounds" / f"{n}.json").write_bytes(raw)
         for a in json.loads(raw)["answers"]:
             if re.fullmatch(r"[0-9a-f]{64}", str(a.get("digest"))):
-                (target.folder / "certificates" / f"{a['digest']}.json").write_bytes(get(f"certificates/{a['digest']}.json"))
+                cert = json.loads(get(f"certificates/{a['digest']}.json"))
+                if certificate.digest(cert) != a["digest"]:
+                    raise ValueError(f"certificate {a['digest']} is not the one that was sealed")
+                target.keep(cert)
+        (target.folder / "rounds" / f"{n}.json").write_bytes(raw)
 
 
 def recompute(args) -> int:
@@ -88,7 +94,7 @@ def recompute(args) -> int:
         folder = Path(args.records)
         if re.match(r"https?://", args.records):
             folder = Path(tmp)
-            _download(args.records, folder)
+            fetch_records(args.records, folder)
         if not (folder / "rounds").is_dir():
             print(f"no round files in {args.records}")
             return 2

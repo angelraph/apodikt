@@ -43,6 +43,27 @@ def download(url: str, limit: int = certificate.MAX_BYTES) -> dict | None:
     return value if isinstance(value, dict) else None
 
 
+def catch_up(url: str, book: ledger.Ledger) -> None:
+    """Take over the rounds we missed from another validator, but only if they check out.
+
+    Which tasks open next follows from the history, so validators need the same one.
+    Every certificate is judged again here and every weight worked out again.
+    """
+    from apodikt.cli import fetch_records, main as cli
+
+    while True:
+        known = {r["round"] for r in book.rounds()}
+        fetch_records(url, book.folder, skip=known)
+        fresh = sorted({r["round"] for r in book.rounds()} - known)
+        if not fresh:
+            return
+        log.info("checking the history of %s, %s new rounds", url, len(fresh))
+        if cli(["recompute", str(book.folder)]):
+            for n in fresh:
+                (book.folder / "rounds" / f"{n}.json").unlink()
+            raise SystemExit(f"the history published at {url} does not check out")
+
+
 class Validator:
     def __init__(self, args):
         self.args = args
@@ -139,6 +160,7 @@ def main() -> None:
     p.add_argument("--wallet", default="validator/default", help="WALLET/HOTKEY")
     p.add_argument("--wallet-path", help="wallet folder (default: ~/.bittensor/wallets)")
     p.add_argument("--records", default="records", help="folder for public round files")
+    p.add_argument("--history", help="web address of another validator; rounds we missed are taken from there and checked")
     p.add_argument("--port", type=int, default=8090, help="serves the records; 0 turns it off")
     p.add_argument("--checkers", type=int, default=2, help="certificates checked at once")
     p.add_argument("--rounds", type=int, default=0, help="stop after this many (0 = keep going)")
@@ -148,6 +170,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     corpus.download()
     validator = Validator(args)
+    if args.history:
+        catch_up(args.history, validator.ledger)
     if args.port:
         server = ThreadingHTTPServer(("", args.port), partial(_Files, directory=args.records))
         threading.Thread(target=server.serve_forever, daemon=True).start()
