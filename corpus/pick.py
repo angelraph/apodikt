@@ -4,6 +4,9 @@ Takes what `corpus.find` found, drops near copies and too many versions of the
 same rule, and opens the rest at a steady pace. The order comes from a hash,
 not from what our own miner can solve.
 
+Answers are public, and a break is a recipe. So a contract that holds ether or
+one of the main tokens on mainnet today is left out.
+
     python -m corpus.pick --first ROUND --every 2 found/*.jsonl
 """
 from __future__ import annotations
@@ -12,6 +15,7 @@ import argparse
 import hashlib
 import json
 import re
+import urllib.request
 from collections import Counter
 
 from . import FILE, entries
@@ -20,6 +24,32 @@ FIELDS = ("id", "address", "contract", "params", "rule", "statement", "sha256")
 SAME_CONTRACT = 3  # rules about one contract
 SAME_NAME = 3      # rules about contracts that share a name
 SAME_RULE = 8      # contracts asked the same question
+
+
+RPC = "https://ethereum-rpc.publicnode.com"
+TOKENS = {
+    "USDT": "0xdAC17F958D2ee523a2206206994597C13D831ec7", "USDC": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "DAI": "0x6B175474E89094C44Da98b954EedeAC495271d0F", "WETH": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+    "WBTC": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+}
+
+
+def holding(addresses: list[str]) -> dict[str, list[str]]:
+    """Which of these contracts hold ether or a main token on mainnet now."""
+    asks = [(a, "ETH", "eth_getBalance", [a, "latest"]) for a in addresses]
+    asks += [(a, name, "eth_call", [{"to": token, "data": "0x70a08231" + a[2:].lower().rjust(64, "0")}, "latest"])
+             for a in addresses for name, token in TOKENS.items()]
+    out: dict[str, list[str]] = {}
+    for i in range(0, len(asks), 20):
+        part = asks[i : i + 20]
+        body = json.dumps([{"jsonrpc": "2.0", "id": n, "method": m, "params": ps} for n, (_, _, m, ps) in enumerate(part)])
+        ask = urllib.request.Request(RPC, body.encode(), {"Content-Type": "application/json", "User-Agent": "corpus"})
+        with urllib.request.urlopen(ask, timeout=30) as r:
+            answers = {x["id"]: x["result"] for x in json.load(r)}  # a missing answer stops the run
+        for n, (address, name, _, _) in enumerate(part):
+            if int(answers[n], 16):
+                out.setdefault(address, []).append(name)
+    return out
 
 
 def hard(row: dict) -> bool:
@@ -55,6 +85,11 @@ def main() -> None:
         with open(name) as f:
             rows += [json.loads(line) for line in f]
     new = choose(rows, entries())
+    rich = holding(sorted({r["address"] for r in new}))
+    for address, what in rich.items():
+        print("left out, holds", ", ".join(what), address)
+    rows = [r for r in rows if r["address"] not in rich]
+    new = [r for r in new if r["address"] not in rich]
     with open(FILE, "a", newline="\n") as f:
         for i, r in enumerate(new):
             opens = args.first + args.every * max(0, i + 1 - args.at_once)
