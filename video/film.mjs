@@ -77,7 +77,7 @@ const cam = { x: 960, y: 540, z: 1 }, hand = { x: 900, y: 640, o: 0 }, veil = { 
 const time = () => count / FPS;
 
 /** Move numbers from where they are to somewhere else, over some seconds. */
-function tween(on, to, seconds, delay = 0) { tweens.push({ on, to, from: null, t: -delay, seconds }); }
+function tween(on, to, seconds, delay = 0) { tweens = tweens.filter((w) => w.on !== on || on === hand); tweens.push({ on, to, from: null, t: -delay, seconds }); }
 async function frame() {
   for (const w of tweens) {
     w.t += 1 / FPS;
@@ -203,11 +203,11 @@ async function settle(word) {
     await wait((w, d) => d.querySelector("[data-title]")?.textContent === "Miners are on it", null, 60);
   });
   const path = await inside((w) => w.location.pathname);
-  console.log("job", path);
+  console.log("job", path); await tag(true);
   await page.evaluate((u) => { document.querySelector(".url").textContent = u; }, SITE.replace("https://", "") + path);
 }
 async function answer(word) {
-  await until(0.9); await look(null, 1, 0.9); await until(-0.2); await tag(true); await roll(0.9);
+  await until(0.9); await look(null, 1, 0.9); await until(-0.2); await roll(0.9);
   const said = await live(() => wait((w, d) => { const t = d.querySelector("[data-title]").textContent; return t !== "Miners are on it" && t; }, null, 660));
   if (said !== word) throw new Error(`expected "${word}", the subnet said "${said}"`);
   await roll(0.5); await tag(false);
@@ -218,7 +218,7 @@ const scenes = {
   async intro() {
     await card("<h1>September 2020</h1>"); open(); await roll(0.5);
     await say(); await until(1.2);
-    await card('<div class="bal"><small>Balance</small><span data-n>100</span></div><p>Send 100 to yourself</p>'); await say(0.3);
+    await card('<div class="bal"><small>Balance</small><span data-n>100</span></div><p>Send everything to yourself</p>'); await say(0.3);
     const up = (from, to) => page.evaluate(([a, b]) => { let t = 0; const e = document.querySelector(".card:last-of-type [data-n]"); const go = setInterval(() => { t += 1 / 18; e.textContent = Math.round(a + (b - a) * Math.min(1, t)); e.style.color = "#ff7a5e"; if (t >= 1) clearInterval(go); }, 33); }, [from, to]);
     await roll(0.5); await up(100, 200); await say(0.4); await up(200, 400); await roll(0.9); await up(400, 800); await until(0);
     await card("<h1>About <b>$8 million</b></h1><p>Two audits had missed it</p><p class='small'>bZx, as reported by CryptoSlate and crypto.news</p>"); await say(0.2);
@@ -255,10 +255,10 @@ const scenes = {
   },
   async fix() {
     await go("/hacks", { first: true }); await scrollNow(".diff", 230); hand.o = 0; open(); await roll(0.3); await look(".diff", 1.4, 1.4); await say(); await until(0);
-    await look(null, 1, 0.9); await go("/check"); await say(0.3); await roll(0.8);
+    await look(null, 1, 0.8); await roll(0.6); await go("/check"); await say(0.3); await roll(0.8);
     await press(["[data-sample]", "The same token"], 0.7);
     await live(() => wait((w, d) => !d.querySelector("[data-rules]").hidden)); await scroll(".bench", 90, 0.9);
-    await press("[data-send]", 0.7); await roll(0.3); await settle(); await roll(0.5); await look("[data-aside]", 1.25, 1.2);
+    await press("[data-send]", 0.7); await roll(0.3); await settle(); await roll(0.4);
     await answer("Proven"); await say(0.1); await until(2.5); await scroll("[data-main] .panel", 100, 1.2); await until(0);
     await look(".ticks", 1.3); await say(); await shut(0.8);
   },

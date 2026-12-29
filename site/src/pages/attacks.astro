@@ -13,7 +13,7 @@ import Base from "../layouts/Base.astro";
       <section class="panel"><h2>Copycat</h2><p class="n"><span data-paid="copycat">0</span><small>shares paid</small></p><p><b data-tries="copycat">0</b> attempts. It copies the honest miner’s seals while the round is open, and sends in old answers again.</p></section>
       <section class="panel"><h2>Forger</h2><p class="n"><span data-paid="forger">0</span><small>shares paid</small></p><p><b data-tries="forger">0</b> attempts. It seals made-up proofs and breaks before anyone else can answer.</p></section>
     </div>
-    <p class="fine foot" data-since></p>
+    <p class="fine since" data-since></p>
 
     <section class="part"><h2>What they tried</h2><div class="scroll"><table class="stack"><thead><tr><th scope="col">Trick</th><th scope="col">Who</th><th scope="col">Tried</th><th scope="col">Accepted</th><th scope="col">What the validator said last</th></tr></thead><tbody data-tricks></tbody></table></div></section>
     <section class="part"><h2>Round by round</h2><ul class="log" data-log></ul></section>
@@ -57,7 +57,7 @@ import Base from "../layouts/Base.astro";
         el("span", {}, r.paid ? `${honest} The cheats earned ${cheated ? share(cheated) : "nothing"}.` : "Not settled yet"));
     }));
     $("[data-who]").hidden = !settled.length;
-    $("[data-since]").textContent = settled.length ? `Counted over ${num.format(settled.length)} settled rounds, since round ${num.format(settled[0].round)}. A fresh rule is worth one share.` : "";
+    $("[data-since]").textContent = settled.length ? `Counted over ${num.format(settled.length)} settled round${settled.length === 1 ? "" : "s"}, since round ${num.format(settled[0].round)}. A fresh rule is worth one share.` : "";
     put("[data-state]", settled.length ? "" : "The first round with cheats is running. Results appear here when it settles, within half an hour.");
   }
   async function load() {
@@ -77,7 +77,7 @@ import Base from "../layouts/Base.astro";
   .hits .who h2 { font-size: 21px; } .hits .who p { color: var(--soft); } .hits .who b { color: var(--ink); font-weight: 580; }
   .hits .who .n { display: flex; align-items: baseline; gap: 10px; font-size: clamp(56px, 7vw, 92px); font-weight: 540; letter-spacing: -.05em; line-height: 1.1; color: var(--ink); margin: 12px 0 14px; font-variant-numeric: tabular-nums; }
   .hits .n small { font-size: 16px; letter-spacing: 0; font-weight: 450; } .hits .win .n { color: var(--proof); }
-  .hits .foot { margin-top: 18px; }
+  .hits .since { margin-top: 18px; }
   .hits .part { margin-top: clamp(56px, 7vw, 92px); } .hits .part h2 { margin-bottom: 18px; }
   .hits tbody th { font-weight: 550; width: 30%; }
   .hits .log { list-style: none; padding: 0; border-top: 1px solid var(--ink); min-height: 120px; }
