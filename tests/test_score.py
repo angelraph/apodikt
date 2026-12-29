@@ -59,3 +59,10 @@ def test_extra_hotkeys_do_not_help_in_an_exact_tie():
     crowd = [Answer(f"s{i}", "t", "HOLDS", 5, 10, "d", True, registered=200 + i) for i in range(20)]
     older = Answer("older", "t", "HOLDS", 5, 10, "d", True, registered=100)
     assert all(settle({"t": 0}, [older, *crowd], f"b{n}").paid == {"older": UNIT} for n in range(50))
+
+
+def test_a_rule_about_money_pays_more():
+    tasks = {"t": 0, "u": 1}
+    plain, rich = settle(tasks, [a("x")], "b"), settle(tasks, [a("x")], "b", {"t": 3, "u": 2})
+    assert plain.paid == {"x": UNIT} and rich.paid == {"x": 3 * UNIT}
+    assert rich.burned == 2 * plain.burned and price(99, 4) == 4 * PRICE_CAP

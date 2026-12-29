@@ -11,6 +11,7 @@ U16 = 65_535
 UNIT = 1_000_000      # price of a fresh task
 RISE = 250_000        # added for each round a task stays unsolved
 PRICE_CAP = 3 * UNIT  # limits the reward for sitting on an answer
+MAX_WORTH = 4         # a rule that guards money can pay up to this many times more
 WINDOW = 14           # rounds that count toward current weights
 
 
@@ -40,8 +41,8 @@ def commitment(hotkey: str, round_id: int, task: str, verdict: str, digest: str)
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def price(rounds_unsolved: int) -> int:
-    return min(PRICE_CAP, UNIT + RISE * max(0, rounds_unsolved))
+def price(rounds_unsolved: int, worth: int = 1) -> int:
+    return worth * min(PRICE_CAP, UNIT + RISE * max(0, rounds_unsolved))
 
 
 def _order(a: Answer, beacon: str):
@@ -51,8 +52,10 @@ def _order(a: Answer, beacon: str):
     return a.block, a.size, a.registered, tie
 
 
-def settle(tasks: dict[str, int], answers: list[Answer], beacon: str) -> RoundResult:
-    """`tasks` maps each task to the number of rounds it has gone unsolved."""
+def settle(tasks: dict[str, int], answers: list[Answer], beacon: str, worth: dict[str, int] | None = None) -> RoundResult:
+    """`tasks` maps each task to the number of rounds it has gone unsolved.
+    `worth` multiplies the price of tasks the public list marks as more valuable."""
+    worth = worth or {}
     paid: dict[str, int] = {}
     settled, alarms, burned = {}, [], 0
     for task in sorted(tasks):
@@ -63,10 +66,10 @@ def settle(tasks: dict[str, int], answers: list[Answer], beacon: str) -> RoundRe
         # An executed break is a fact; a proof is about a model. Facts win.
         pool = broken or good
         if not pool:
-            burned += price(tasks[task])
+            burned += price(tasks[task], worth.get(task, 1))
             continue
         winner = min(pool, key=lambda a: _order(a, beacon))
-        paid[winner.hotkey] = paid.get(winner.hotkey, 0) + price(tasks[task])
+        paid[winner.hotkey] = paid.get(winner.hotkey, 0) + price(tasks[task], worth.get(task, 1))
         settled[task] = winner.verdict
     return RoundResult(dict(sorted(paid.items())), burned, settled, tuple(alarms))
 

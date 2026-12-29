@@ -90,7 +90,7 @@ class Validator:
             ledger.judge_round, tasks, answers, ledger.standing_proofs(history),
             ledger.strikes(history, round_id), beacon, self.judge)
         record = ledger.close(round_id, beacon, tasks, judged,
-                              {h: [m.uid, m.registered] for h, m in members.items()}, history, root)
+                              {h: [m.uid, m.registered] for h, m in members.items()}, history, root, corpus.worth)
         self.ledger.save(record)
         for a in judged:
             log.info("  %s slot %s %s: %s", a["hotkey"][:8], a["slot"], a["verdict"], a["result"]["reason"])

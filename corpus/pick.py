@@ -25,6 +25,7 @@ FIELDS = ("id", "address", "contract", "params", "rule", "statement", "sha256")
 SAME_CONTRACT = 3  # rules about one contract
 SAME_NAME = 3      # rules about contracts that share a name
 SAME_RULE = 8      # contracts asked the same question
+SAME_MONEY = 40    # the same, for rules about a sum: one question, but it matters for every token
 
 
 RPC = "https://ethereum-rpc.publicnode.com"
@@ -79,7 +80,7 @@ def choose(rows: list[dict], known: dict[str, dict]) -> list[dict]:
     count, out, ids = Counter({_copy(e) for e in known.values()}), [], set(known)
     for r in rows:
         question = re.sub(r"\W|_", "", r["rule"]).lower()
-        limits = {("contract", r["shape"]): SAME_CONTRACT, ("name", r["contract"].lower()): SAME_NAME, ("rule", question): SAME_RULE,
+        limits = {("contract", r["shape"]): SAME_CONTRACT, ("name", r["contract"].lower()): SAME_NAME, ("rule", question): SAME_MONEY if "worth" in r else SAME_RULE,
                   ("fee", "fee" in question or "tax" in question): SAME_RULE * 3 if "fee" in question or "tax" in question else len(rows),
                   _copy(r): 1}
         if r["id"] in ids or r["address"].lower() in used or any(count[k] >= n for k, n in limits.items()):
@@ -110,7 +111,7 @@ def main() -> None:
     with open(FILE, "a", newline="\n") as f:
         for i, r in enumerate(new):
             opens = args.first + args.every * max(0, i + 1 - args.at_once)
-            f.write(json.dumps({**{k: r[k] for k in FIELDS}, "from": opens}) + "\n")
+            f.write(json.dumps({**{k: r[k] for k in (*FIELDS, "worth") if k in r}, "from": opens}) + "\n")
     print(sum(map(hard, rows)), "hard rules found,", len(new), "added")
     if new:
         print("last one opens in round", opens)

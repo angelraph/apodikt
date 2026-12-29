@@ -104,7 +104,7 @@ def recompute(args) -> int:
             return out
 
         records = ledger.Ledger(folder)
-        problems = ledger.replay(records, corpus.at, judge, say=print)
+        problems = ledger.replay(records, corpus.at, judge, say=print, worth=corpus.worth)
         count = len(records.rounds())
     for p in problems:
         print("MISMATCH", p)

@@ -15,6 +15,8 @@ import subprocess
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+from . import totals
+
 SOLC_VERSION = "0.8.39+commit.ce47f2c8"
 EVM_VERSION = "cancun"
 MAX_SOURCE_BYTES = 64_000
@@ -85,11 +87,14 @@ def with_rule(source: str, contract: str, rule: str, params: str = "") -> str:
     """Append a rule to a published contract without changing any of its code.
 
     `params`, such as "address a, address b", makes the rule hold for all values.
+    A rule may use `total(balances)`; then a running total is kept beside the code.
     """
     if not re.fullmatch(r"(\w+ \w+(, \w+ \w+)*)?", params):
         raise Unsupported("parameters look like: address a, uint256 b")
     if not re.fullmatch(r"[\w\s.()\[\]+\-*/%<>=!&|,]{1,2000}", rule):
         raise Unsupported("a rule must be a plain Solidity expression")
+    if totals.used(rule):
+        source, rule = totals.track(source, contract, totals.mapping(rule)), totals.expand(rule)
     # Same-length blanking keeps positions, so comments cannot hide a brace.
     blank = _CODE_NOISE.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), source)
     start = re.search(rf"\bcontract\s+{re.escape(contract)}\b[^{{]*{{", blank)

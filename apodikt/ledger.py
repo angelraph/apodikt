@@ -115,13 +115,14 @@ def judge_round(tasks: dict[str, int], answers: list[dict], proofs: set[str], st
 
 
 def close(round_id: int, beacon: str, tasks: dict[str, int], answers: list[dict], members: dict[str, list[int]],
-          history: list[dict], corpus_root: str) -> dict:
+          history: list[dict], corpus_root: str, worth: Callable[[str], int] = lambda task: 1) -> dict:
     """Settle a judged round and work out the resulting weights."""
     final = [score.Answer(a["hotkey"], a["task"], a["verdict"], a["block"], a["size"], a["digest"],
                           bool(a["result"]["ok"]), a["registered"]) for a in answers]
     # A successful challenge is paid like a task at its highest price.
     overturned = {a.task: score.WINDOW for a in final if a.valid and a.task not in tasks}
-    result = score.settle({**tasks, **overturned}, final, beacon)
+    played = {**tasks, **overturned}
+    result = score.settle(played, final, beacon, {t: worth(t) for t in played})
     alarms = sorted({*result.alarms, *overturned})
     past = [score.RoundResult(r["paid"], r["burned"], r["settled"]) for r in history]
     weights = score.weights([*past, result], {h: uid for h, (uid, _) in members.items()})
@@ -134,7 +135,8 @@ def close(round_id: int, beacon: str, tasks: dict[str, int], answers: list[dict]
     }
 
 
-def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda text: None) -> list[str]:
+def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda text: None,
+           worth: Callable[[str], int] = lambda task: 1) -> list[str]:
     """Redo a published history from its certificates. Returns every mismatch.
 
     `task_list` gives the tasks open in a round and the hash of that list.
@@ -158,7 +160,7 @@ def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda 
             answers.append(a)
         judge_round(r["tasks"], answers, standing_proofs(history), strikes(history, rid), r["beacon"],
                     lambda batch: judge([(a["task"], ledger.certificate(a["digest"])) for a in batch]))
-        again = close(rid, r["beacon"], r["tasks"], answers, r["members"], history, corpus_root)
+        again = close(rid, r["beacon"], r["tasks"], answers, r["members"], history, corpus_root, worth)
         for key in ("settled", "paid", "burned", "alarms", "weights"):
             if json.loads(json.dumps(again[key])) != r[key]:
                 problems.append(f"round {rid}: {key} should be {again[key]}, the file says {r[key]}")

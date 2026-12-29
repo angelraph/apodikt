@@ -66,3 +66,11 @@ def test_a_dropped_connection_is_tried_again(monkeypatch):
     monkeypatch.setattr(pick.urllib.request, "urlopen", lambda ask, timeout: (_ for _ in ()).throw(ConnectionResetError()))
     with pytest.raises(OSError):
         pick.holding(["0x" + "1" * 40])
+
+
+def test_money_rules_are_proposed_first():
+    source = SALE % ("mapping(address => uint256) balances; uint256 totalSupply; mapping(address => uint256) stakedBy; uint256 totalStaked;", "")
+    task = compile_task(with_rule(source, "Sale", "block.number >= 0"), "Sale")
+    rules = [r for _, r, _ in find.propose(source, task.storage)]
+    assert rules[:2] == ["total(balances) == totalSupply", "total(stakedBy) == totalStaked"]
+    assert find.supply_of("balances", ["price"]) is None and find.supply_of("allowance", ["totalSupply"]) is None

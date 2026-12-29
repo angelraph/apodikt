@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from apodikt.encode import Task, compile_task, with_rule
+from apodikt.score import MAX_WORTH
 
 from .source import fetch
 
@@ -31,6 +32,11 @@ def at(round_id: int) -> tuple[tuple[str, ...], str]:
     ids = tuple(sorted(k for k, e in entries().items() if e.get("from", 0) <= round_id))
     text = json.dumps([entries()[k] for k in ids], sort_keys=True, separators=(",", ":"))
     return ids, hashlib.sha256(text.encode()).hexdigest()
+
+
+def worth(task_id: str) -> int:
+    """How many times the usual price this rule pays. Rules about money pay more."""
+    return min(MAX_WORTH, max(1, int(entries().get(task_id, {}).get("worth", 1))))
 
 
 def download() -> None:

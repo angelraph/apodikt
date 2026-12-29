@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import z3
 from eth_abi import encode as abi_encode
 
-from . import baseline, chc, check_holds, formula, reality
+from . import baseline, chc, check_holds, formula, reality, totals
 from .check_broken import DEPLOYER, TARGET, Machine, _assert_failed, encode_call
 from .check_broken import check as check_trace
 from .encode import Task, _strip_comments
@@ -147,6 +147,7 @@ def prove(task: Task, extra: list[str] = (), seconds: float = 60) -> list[dict[s
     `extra` lets an LLM or a human add guesses.
     """
     answer, deadline = [], time.monotonic() + seconds
+    extra = [*extra, *totals.facts(task.source)]
     for query in task.queries:
         first = min(deadline, time.monotonic() + seconds / 3)
         for attempt, *limit in ((_simple, first), (_split, deadline), (_simple, deadline)):
@@ -160,6 +161,18 @@ def prove(task: Task, extra: list[str] = (), seconds: float = 60) -> list[dict[s
             return None
         answer.append(found)
     return answer
+
+
+def _by_total(task: Task) -> list[dict[str, str]] | None:
+    """For a rule about a total, the rule itself is usually the whole proof."""
+    answer, facts = [], totals.facts(task.source)
+    for query in task.queries if facts else ():
+        places = check_holds.needed(query)
+        if set(places) != {"state"}:
+            return None
+        known = [f for f in facts if re.split(r"[ ()]+", f)[2] in places["state"]]
+        answer.append({"state": f"(and {' '.join([*rules(task.source), *known])})"})
+    return answer if answer and check_holds.check(task, answer).ok else None
 
 
 def _accepted(query: str, facts: dict[str, str]) -> bool:
@@ -617,6 +630,9 @@ def _trim(task: Task, trace: dict) -> dict | None:
 
 def solve(task: Task, extra: list[str] = (), tries: int = 400, seconds: float = 60, seed: int = 0) -> dict | None:
     """A quick look for a break, then a proof, then a longer look."""
+    proof = _by_total(task)
+    if proof is not None:
+        return {"task": task.task_id, "verdict": "HOLDS", "invariants": proof}
     trace = break_rule(task, tries=min(400, tries), seed=2 * seed, seconds=min(20, seconds / 4))
     if trace is None:
         proof = prove(task, extra, seconds)

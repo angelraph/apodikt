@@ -19,11 +19,12 @@ import signal
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from multiprocessing import Pool, TimeoutError
 
 from eth_abi import encode as abi_encode
 
-from apodikt import baseline, chc
+from apodikt import baseline, chc, totals
 from apodikt.check_broken import DEPLOYER, TARGET, Machine, encode_call
 from apodikt.encode import Task, Unsupported, _strip_comments, compile_task, with_rule
 
@@ -42,6 +43,7 @@ NARROW = {"per", "tx", "wallet", "address", "user", "account", "transaction", "h
 OPEN, SHUT = {"start", "begin", "opening", "starts", "started"}, {"end", "finish", "closing", "ends", "deadline", "expiry"}
 FEE = {"fee", "fees", "tax", "percent", "percentage", "royalty", "commission", "bps"}
 TIME = {"time", "timestamp", "date", "at", "deadline", "until", "block"}
+MONEY = 3  # a rule that guards every balance pays this many times the usual price
 SUMMED = re.compile(r"balance|saved|staked|deposit|share", re.I)  # needs a fact about a sum
 
 
@@ -66,6 +68,17 @@ def pairs(names: list[str], fixed: set[str]) -> list[tuple[str, str]]:
     return [(a, b) for a in names for b in names if a != b and not {a, b} <= fixed and at_most(a, b)]
 
 
+def supply_of(name: str, numbers: list[str]) -> str | None:
+    """The variable that should equal the sum of this mapping, going by the names."""
+    if re.fullmatch(r"_?(balances?|balanceOf|userBalances?|tokenBalances?)", name):
+        return next((n for n in numbers if re.fullmatch(r"_?(totalSupply|supply|tokenSupply|totalTokens)_?", n)), None)
+    root = {re.sub(r"(ed|es|s|d|e|ing|ings)$", "", w) for w in words(name)} - {"", "user", "of", "amount", "balanc", "tot", "total"}
+    if not SUMMED.search(name) or not root:
+        return None
+    return next((n for n in numbers if words(n) & {"total", "all"} and not words(n) & NARROW and not words(n) & PEOPLE
+                 and {re.sub(r"(ed|es|s|d|e|ing|ings)$", "", w) for w in words(n)} & root), None)
+
+
 def propose(source: str, storage: dict) -> list[tuple[str, str, str]]:
     """(params, rule, statement) for one contract, most telling first."""
     types = storage.get("types") or {}
@@ -76,6 +89,10 @@ def propose(source: str, storage: dict) -> list[tuple[str, str, str]]:
                            r"(?:(?:public|private|internal)\s+)?(\w+)", code))
     numbers = [n for n, t in label.items() if t.startswith("uint")]
     out = []
+    for name, kind in seen.items():  # rules about money come first
+        total = supply_of(name, [*numbers, *sorted(fixed)]) if kind["label"].endswith("uint256)") else None
+        if total and re.fullmatch(r"mapping\(address => uint256\)", kind["label"]):
+            out.append(("", f"total({name}) == {total}", f"All {name} together are exactly {total}."))
     for a, b in pairs([*numbers, *sorted(fixed)], fixed):
         if not (words(a) | words(b)) & NARROW:
             out.append(("", f"{a} <= {b}", f"{a} never exceeds {b}."))
@@ -151,7 +168,7 @@ def runs(task: Task, tries: int = 40) -> bool:
     return False
 
 
-def screen(entry: tuple[str, str]) -> list[dict]:
+def screen(entry: tuple[str, str], money: bool = False) -> list[dict]:
     """Every proposed rule about one contract, with what the free tools said."""
     signal.alarm(STUCK)  # ends this worker, and the pool starts another
     address, contract = entry
@@ -160,7 +177,7 @@ def screen(entry: tuple[str, str]) -> list[dict]:
     try:
         source = fetch(address, contract)
         plain = compile_task(with_rule(source, contract, "block.number >= 0"), contract)
-        ideas = propose(source, plain.storage)
+        ideas = [i for i in propose(source, plain.storage) if not money or totals.used(i[1])]
         if ideas and not runs(plain):
             return [{**info, "skipped": "does not run on its own"}]
     except (Unsupported, ValueError, OSError) as err:
@@ -173,6 +190,8 @@ def screen(entry: tuple[str, str]) -> list[dict]:
     for params, rule, statement in ideas:
         row = {**info, "params": params, "rule": rule, "statement": statement, "shape": shape,
                "sha256": hashlib.sha256(source.encode()).hexdigest()}
+        if totals.used(rule):
+            row["worth"] = MONEY
         start = time.monotonic()
         try:
             task = compile_task(with_rule(source, contract, rule, params), contract)
@@ -224,6 +243,7 @@ def main() -> None:
     p.add_argument("--shard", default="0/1", help="which part of how many")
     p.add_argument("--read", type=int, default=6000, help="how many sources to download")
     p.add_argument("--minutes", type=float, default=40, help="then stop")
+    p.add_argument("--money", action="store_true", help="only rules about the sum of a mapping")
     p.add_argument("--out", required=True)
     args = p.parse_args()
     part, of = map(int, args.shard.split("/"))
@@ -233,7 +253,7 @@ def main() -> None:
     with Pool(4, maxtasksperchild=20) as pool, ThreadPoolExecutor(12) as net, open(args.out, "w") as f:
         fits = [e for e, ok in zip(todo, net.map(readable, todo[:args.read]), strict=False) if ok]
         print(len(fits), "of", min(len(todo), args.read), "can be read", flush=True)
-        results = pool.imap_unordered(screen, fits)
+        results = pool.imap_unordered(partial(screen, money=args.money), fits)
         while count < len(fits):
             try:
                 rows = results.next(timeout=max(0.1, end - time.monotonic()))
