@@ -1,0 +1,87 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Live attacks" description="Two cheats attack our Bittensor subnet in every round. See what they tried and what it paid.">
+  <div class="wrap hits">
+    <header class="page-head"><h1>We attack our own subnet, all day</h1>
+      <p class="lead">Two cheats play in every round on Bittensor testnet, next to our honest miner. This page reads the validator’s public records and shows what they tried and what it earned them.</p>
+      <p class="note">All three are ours, and so is the validator. Each has its own key and place on subnet 790. We do this to test the rules in the open, not to make the subnet look busy.</p></header>
+
+    <p class="fine" role="status" data-state>Loading the records</p>
+    <div class="who" data-who hidden>
+      <section class="panel win"><h2>Honest miner</h2><p class="n"><span data-paid="honest">0</span><small>shares paid</small></p><p>Searches for real proofs and breaks, and seals what it finds.</p></section>
+      <section class="panel"><h2>Copycat</h2><p class="n"><span data-paid="copycat">0</span><small>shares paid</small></p><p><b data-tries="copycat">0</b> attempts. It copies the honest miner’s seals while the round is open, and sends in old answers again.</p></section>
+      <section class="panel"><h2>Forger</h2><p class="n"><span data-paid="forger">0</span><small>shares paid</small></p><p><b data-tries="forger">0</b> attempts. It seals made-up proofs and breaks before anyone else can answer.</p></section>
+    </div>
+    <p class="fine foot" data-since></p>
+
+    <section class="part"><h2>What they tried</h2><div class="scroll"><table class="stack"><thead><tr><th scope="col">Trick</th><th scope="col">Who</th><th scope="col">Tried</th><th scope="col">Accepted</th><th scope="col">What the validator said last</th></tr></thead><tbody data-tricks></tbody></table></div></section>
+    <section class="part"><h2>Round by round</h2><ul class="log" data-log></ul></section>
+
+    <section class="part end"><h2>What this does not show</h2>
+      <p>These are attacks we thought of. Someone cleverer may find another, and no outside miner has joined yet. The known limits are on the <a href="/security">security page</a>. If you want to try your own trick, <a href="/docs/miners">join as a miner</a>.</p></section>
+  </div>
+</Base>
+<script>
+  import { el } from "../scripts/desk";
+  type Try = { trick: string; ok?: boolean; reason?: string };
+  type Round = { round: number; copycat: Record<string, Try>; forger: Record<string, Try>; sealed: string[]; paid?: Record<"honest" | "copycat" | "forger", number> };
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  const cheats = ["copycat", "forger"] as const;
+  const big = (t: string) => t[0].toUpperCase() + t.slice(1);
+  const put = (s: string, v: string) => { const e = $(s); if (e.textContent !== v) e.textContent = v; };
+  const share = (n: number) => num.format(n / 1e6);
+
+  function show(rounds: Round[]) {
+    const settled = rounds.filter((r) => r.paid);
+    for (const who of ["honest", "copycat", "forger"] as const) put(`[data-paid="${who}"]`, share(settled.reduce((n, r) => n + r.paid![who], 0)));
+    const tricks = new Map<string, { who: string; tried: number; ok: number; said: string }>();
+    for (const who of cheats) {
+      let n = 0;
+      for (const r of settled) for (const t of Object.values(r[who])) {
+        const row = tricks.get(t.trick) ?? { who, tried: 0, ok: 0, said: "" };
+        n++; row.tried++; row.ok += t.ok ? 1 : 0; row.said = t.reason ?? row.said; tricks.set(t.trick, row);
+      }
+      put(`[data-tries="${who}"]`, num.format(n));
+    }
+    $("[data-tricks]").replaceChildren(...[...tricks].map(([name, t]) => el("tr", {}, el("th", { scope: "row" }, big(name)), el("td", { "data-label": "Who" }, big(t.who)), el("td", { "data-label": "Tried" }, num.format(t.tried)),
+      el("td", { "data-label": "Accepted", class: t.ok ? "text-break" : "text-proof" }, num.format(t.ok)), el("td", { "data-label": "What the validator said last" }, big(t.said)))));
+    $("[data-log]").replaceChildren(...rounds.slice(-12).reverse().map((r) => {
+      const tries = cheats.map((w) => Object.keys(r[w]).length);
+      const cheated = r.paid ? r.paid.copycat + r.paid.forger : 0;
+      const honest = r.paid?.honest ? `The honest miner earned ${share(r.paid.honest)}.` : "The honest miner found no answer.";
+      return el("li", {}, el("b", {}, `Round ${num.format(r.round)}`), el("span", {}, `${tries[0]} from the copycat, ${tries[1]} from the forger`),
+        el("span", {}, r.paid ? `${honest} The cheats earned ${cheated ? share(cheated) : "nothing"}.` : "Not settled yet"));
+    }));
+    $("[data-who]").hidden = !settled.length;
+    $("[data-since]").textContent = settled.length ? `Counted over ${num.format(settled.length)} settled rounds, since round ${num.format(settled[0].round)}. A fresh rule is worth one share.` : "";
+    put("[data-state]", settled.length ? "" : "The first round with cheats is running. Results appear here when it settles, within half an hour.");
+  }
+  async function load() {
+    try {
+      const r = await fetch("/api/records/attacks.json", { cache: "no-store" });
+      if (!r.ok) throw 0;
+      show((await r.json()).rounds);
+    } catch { put("[data-state]", "We could not reach the validator’s records just now. We will try again in a minute."); }
+  }
+  const begin = () => { load(); setInterval(() => { if (!document.hidden) load(); }, 60000); };
+  if ((document as any).prerendering) document.addEventListener("prerenderingchange", begin, { once: true }); else begin();
+</script>
+<style is:global>
+  .hits .note { margin-top: 28px; max-width: 760px; }
+  .hits [data-state]:empty { display: none; }
+  .hits .who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .hits .who h2 { font-size: 21px; } .hits .who p { color: var(--soft); } .hits .who b { color: var(--ink); font-weight: 580; }
+  .hits .who .n { display: flex; align-items: baseline; gap: 10px; font-size: clamp(56px, 7vw, 92px); font-weight: 540; letter-spacing: -.05em; line-height: 1.1; color: var(--ink); margin: 12px 0 14px; font-variant-numeric: tabular-nums; }
+  .hits .n small { font-size: 16px; letter-spacing: 0; font-weight: 450; } .hits .win .n { color: var(--proof); }
+  .hits .foot { margin-top: 18px; }
+  .hits .part { margin-top: clamp(56px, 7vw, 92px); } .hits .part h2 { margin-bottom: 18px; }
+  .hits tbody th { font-weight: 550; width: 30%; }
+  .hits .log { list-style: none; padding: 0; border-top: 1px solid var(--ink); min-height: 120px; }
+  .hits .log li { display: grid; grid-template-columns: 150px 1fr 1.3fr; gap: 6px 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .hits .log b { font-weight: 560; } .hits .log span { color: var(--soft); }
+  .hits .end { padding-bottom: 112px; max-width: 760px; }
+  @media (max-width: 1040px) { .hits .who { grid-template-columns: minmax(0, 1fr); } .hits .log li { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 760px) { .hits tbody th { width: auto; } }
+</style>

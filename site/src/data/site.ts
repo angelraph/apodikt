@@ -34,6 +34,7 @@ export const groups: { name: string; pages: Page[] }[] = [
       { href: "/hacks", title: "Real bugs", blurb: "Famous token bugs: broken, fixed and proven." },
       { href: "/explore", title: "Results", blurb: "Real contracts, real rules and what was found." },
       { href: "/verify", title: "Replay a break", blurb: "Run the evidence in your own browser." },
+      { href: "/attacks", title: "Live attacks", blurb: "Two cheats attack us every round. See what they earn." },
       { href: "/test-rounds", title: "Test rounds", blurb: "An honest miner against two cheats, on a private chain." },
       { href: "/network", title: "Live network", blurb: "Bittensor blocks as they arrive." },
     ],

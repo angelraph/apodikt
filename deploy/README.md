@@ -6,9 +6,20 @@ Our validator and miner run this way on one server that also does other work.
 2. In that account, clone this repository to `~/apodikt`, make a Python environment in `~/venv` with `pip install -e "apodikt[chain]"`, and put the pinned Solidity compiler where `scripts/setup.sh` puts it.
 3. Copy only the working keys (hotkeys) and `coldkeypub.txt` to `~/.bittensor/wallets`. The coldkey stays at home.
 4. Make the folder `~/run`, and put `IP=your public address` in `~/miner.env`.
-5. Copy the two `.service` files to `~/.config/systemd/user`, change the subnet number and wallet names if yours differ, then:
+5. Copy `apodikt-validator.service` and `apodikt-miner.service` to `~/.config/systemd/user`, change the subnet number and wallet names if yours differ, then:
 
        systemctl --user daemon-reload
        systemctl --user enable --now apodikt-validator apodikt-miner
 
 Both start again by themselves after a crash, a lost connection or a restart of the server. Their logs are in `~/run`. Ports 8090 (records) and 8091 (the miner's certificates) must be reachable from outside.
+
+The other services are optional, and each needs a hotkey and a place of its own:
+
+| Service | What it does | Ports |
+|---|---|---|
+| `apodikt-desk` | takes in contracts from the website | 8092 |
+| `apodikt-worker` | a miner that answers them | none |
+| `apodikt-attack` | our copycat and forger, to show what cheating earns | 8093, 8094 |
+| `apodikt-second` | a second validator. It first takes over the public history of the first one and checks all of it | 8095 |
+
+`scripts/add_keys.py` makes the keys and gives them places on a test subnet with one password.
