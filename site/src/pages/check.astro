@@ -1,0 +1,169 @@
+---
+import Base from "../layouts/Base.astro";
+import bzxBroken from "../../../examples/bugs/bzx-broken.sol?raw";
+import bzxFixed from "../../../examples/bugs/bzx-fixed.sol?raw";
+import becBroken from "../../../examples/bugs/bec-broken.sol?raw";
+import smtBroken from "../../../examples/bugs/smt-broken.sol?raw";
+const samples = [["Token with a bug", bzxBroken], ["The same token, fixed", bzxFixed], ["Batch payment bug", becBroken], ["Fee bug", smtBroken]];
+---
+<Base title="Check a contract" description="Paste a Solidity contract, choose a rule and let Bittensor miners prove it or break it.">
+  <div class="wrap">
+    <header class="page-head"><h1>Check your contract</h1>
+      <p class="lead">Paste a contract and choose what must never go wrong. Miners on our Bittensor subnet then look for a proof or a break. It is free while we are on testnet.</p></header>
+
+    <div class="bench">
+      <section class="panel" aria-labelledby="s1">
+        <div class="cap"><h2 id="s1">1. Your contract</h2><span class="fine" data-size></span></div>
+        <div class="samples" role="group" aria-label="Load an example">
+          <span class="fine">Try one:</span>
+          {samples.map(([name, code]) => <button type="button" data-sample={code}>{name}</button>)}
+        </div>
+        <label class="sr" for="code">Solidity code</label>
+        <textarea id="code" class="mono" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="contract MyToken { ... }"></textarea>
+        <p class="fine">Everything you send is public, on this site and to every miner. Do not paste code you need to keep private.</p>
+        <button class="btn" type="button" data-read>Find rules to check</button>
+      </section>
+
+      <div class="side">
+        <p class="note warn" role="alert" data-problem hidden></p>
+        <section class="panel" aria-labelledby="s2" data-rules hidden>
+          <h2 id="s2">2. What must never go wrong?</h2>
+          <label class="pickc" data-many hidden>Contract <select data-contract></select></label>
+          <div class="rules" role="radiogroup" aria-labelledby="s2" data-list></div>
+          <div class="own" data-own hidden>
+            <label for="rule">Your rule, written in Solidity</label>
+            <input id="rule" class="mono" placeholder="total(balances) == totalSupply" spellcheck="false" autocapitalize="off" autocomplete="off" />
+            <label for="params">For every (optional)</label>
+            <input id="params" class="mono" placeholder="address a" spellcheck="false" autocapitalize="off" autocomplete="off" />
+            <p class="fine">Use the contract’s own variables: <span data-vars></span>. Write <code>total(name)</code> for the sum of a mapping.</p>
+          </div>
+          <button class="btn" type="button" data-send>Send it to the subnet</button>
+        </section>
+        <section class="panel plain" data-intro>
+          <h2>What happens next</h2>
+          <ol class="steps">
+            <li><span class="node"></span><p><strong>We suggest rules.</strong> They come from the names in your code. You can also write your own.</p></li>
+            <li><span class="node"></span><p><strong>A miner works on it.</strong> It seals its answer on Bittensor before anyone can see it.</p></li>
+            <li><span class="node"></span><p><strong>The answer is checked.</strong> A proof must pass two solvers. A break must run on a real Ethereum machine.</p></li>
+            <li><span class="node"></span><p><strong>You get a link.</strong> If the rule breaks, fix the code and check it again.</p></li>
+          </ol>
+        </section>
+      </div>
+    </div>
+
+    <section class="recent" aria-labelledby="rec">
+      <h2 id="rec">Latest checks</h2>
+      <ul data-recent><li class="fine">Loading</li></ul>
+    </section>
+  </div>
+</Base>
+<script>
+  import { ago, ask, el, type Found, type Job, verdictOf } from "../scripts/desk";
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const code = $<HTMLTextAreaElement>("#code"), problem = $("[data-problem]"), list = $("[data-list]");
+  const pick = $<HTMLSelectElement>("[data-contract]"), own = $("[data-own]"), rule = $<HTMLInputElement>("#rule"), params = $<HTMLInputElement>("#params");
+  let found: Found | null = null;
+  const fail = (text = "") => { problem.textContent = text; problem.hidden = !text; };
+  const size = () => { const n = code.value.trim() ? code.value.trimEnd().split("\n").length : 0; $("[data-size]").textContent = n ? `${n} line${n === 1 ? "" : "s"}` : ""; };
+  const reset = () => { found = null; $("[data-rules]").hidden = true; $("[data-intro]").hidden = false; fail(); size(); };
+  const busy = async (b: HTMLButtonElement, text: string, work: () => Promise<void>) => {
+    const was = b.textContent; b.disabled = true; b.textContent = text; fail();
+    try { await work(); } catch (e) { fail((e as Error).message); } finally { b.disabled = false; b.textContent = was; }
+  };
+  const chosen = () => found!.contracts.find((x) => x.name === pick.value) ?? found!.contracts[0];
+
+  function show() {
+    const c = chosen();
+    const choice = (value: string, title: string, small: string, blocked?: string) => {
+      const radio = el("input", { type: "radio", name: "rule", value, disabled: !!blocked });
+      radio.addEventListener("change", () => (own.hidden = value !== "own"));
+      return el("label", { class: blocked ? "off" : "" }, radio, el("span", {}, el("b", {}, title), el(value === "own" ? "small" : "code", {}, small), ...(blocked ? [el("small", {}, blocked)] : [])));
+    };
+    list.replaceChildren(...c.rules.map((r, i) => choice(String(i), r.statement, r.rule, r.blocked)), choice("own", "Write my own rule", "Any true or false statement about the contract."));
+    $("[data-vars]").textContent = c.variables.slice(0, 12).join(", ") || "none found";
+    const first = list.querySelector<HTMLInputElement>("input:not(:disabled)")!;
+    first.checked = true; own.hidden = first.value !== "own";
+  }
+  pick.addEventListener("change", show);
+  code.addEventListener("input", () => { if (found) reset(); else size(); });
+  document.querySelectorAll<HTMLButtonElement>("[data-sample]").forEach((b) => b.addEventListener("click", () => { code.value = b.dataset.sample!; reset(); $("[data-read]").click(); }));
+
+  $("[data-read]").addEventListener("click", (e) => busy(e.currentTarget as HTMLButtonElement, "Reading the contract", async () => {
+    const text = code.value, answer = await ask<Found>("/read", { source: text });
+    if (code.value !== text) return; // edited while we were reading
+    found = answer;
+    pick.replaceChildren(...found.contracts.map((c) => el("option", { value: c.name }, c.name)));
+    $("[data-many]").hidden = found.contracts.length < 2;
+    show();
+    $("[data-rules]").hidden = false; $("[data-intro]").hidden = true;
+    if (innerWidth < 1040) $("[data-rules]").scrollIntoView({ block: "start" });
+  }));
+
+  $("[data-send]").addEventListener("click", (e) => busy(e.currentTarget as HTMLButtonElement, "Sending", async () => {
+    const value = list.querySelector<HTMLInputElement>("input:checked")!.value, contract = chosen();
+    const r = value === "own" ? { rule: rule.value, params: params.value, statement: "" } : contract.rules[+value];
+    const { id } = await ask<{ id: number }>("/", { source: code.value, contract: contract.name, rule: r.rule, params: r.params, statement: r.statement });
+    location.href = `/r/${id}`;
+  }));
+
+  const from = new URLSearchParams(location.search).get("from");
+  if (from && /^\d+$/.test(from)) ask<Job>(`/${from}`).then((j) => { code.value = j.source; reset(); code.focus({ preventScroll: true }); code.setSelectionRange(0, 0); }).catch((e) => fail(e.message));
+  size();
+
+  const recent = $("[data-recent]");
+  async function refresh() {
+    try {
+      const { jobs } = await ask<{ jobs: Job[] }>("/");
+      recent.replaceChildren(...(jobs.length ? jobs.slice(0, 8).map((j) => {
+        const [kind, word] = verdictOf(j);
+        return el("li", {}, el("a", { href: `/r/${j.id}` }, el("span", { class: `verdict ${kind}` }, word), el("b", {}, j.contract), el("span", {}, j.statement || j.rule), el("small", {}, ago(Date.now() / 1000 - j.created))));
+      }) : [el("li", { class: "fine" }, "Nothing yet. Yours could be the first.")]));
+    } catch (e) { recent.replaceChildren(el("li", { class: "fine" }, (e as Error).message)); }
+  }
+  const begin = () => { refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 15000); };
+  if ((document as any).prerendering) document.addEventListener("prerenderingchange", begin, { once: true }); else begin();
+</script>
+<style is:global>
+  .bench { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .bench h2 { font-size: 22px; }
+  .cap { display: flex; justify-content: space-between; align-items: baseline; }
+  .bench .fine { margin: 12px 0; }
+  .cap .fine, .samples .fine { margin: 0 !important; }
+  .samples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .samples button { border: 1px solid var(--line); background: var(--paper); border-radius: 99px; padding: 5px 14px; min-height: 36px; font-size: 15px; transition: border-color .15s, background-color .15s; }
+  .samples button:hover { border-color: var(--ink); background: #fff; }
+  #code { display: block; width: 100%; height: 440px; resize: vertical; border: 1px solid var(--deep-line); border-radius: 14px; background: var(--deep); color: #dfeaed; padding: 18px 20px; font-size: 14px; line-height: 1.6; tab-size: 4; white-space: pre; overflow: auto; }
+  #code::placeholder { color: #7f98a2; }
+  .side { display: grid; gap: 16px; }
+  .plain { background: none; }
+  .plain .steps { margin-top: 20px; }
+  .rules { display: grid; gap: 8px; margin: 18px 0; }
+  .rules label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+  .rules label:hover { border-color: #9fb1b6; }
+  .rules label:has(:checked) { border-color: var(--ink); background: var(--paper); }
+  .rules label:has(:focus-visible) { outline: 3px solid var(--proof); outline-offset: 2px; }
+  .rules label.off { opacity: .65; cursor: default; }
+  .rules input { accent-color: var(--ink); width: 18px; height: 18px; margin: 4px 0 0; outline: none; }
+  .rules b { display: block; font-weight: 560; line-height: 1.4; }
+  .rules code, .rules small { font-size: 14px; color: var(--soft); display: block; margin-top: 3px; line-height: 1.45; }
+  .own { display: grid; gap: 6px; margin-bottom: 18px; }
+  .own label, .pickc { font-size: 15px; font-weight: 550; }
+  .own input, .pickc select { width: 100%; min-height: 46px; border: 1px solid #b9c6c9; border-radius: 12px; padding: 8px 14px; background: #fff; font-size: 16px; }
+  .pickc { display: grid; gap: 6px; margin-top: 16px; }
+  .recent { padding-block: 72px 112px; }
+  .recent h2 { font-size: 28px; margin-bottom: 16px; }
+  .recent ul { list-style: none; padding: 0; border-top: 1px solid var(--ink); }
+  .recent li.fine { padding: 18px 0; }
+  .recent a { display: grid; grid-template-columns: 112px 200px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none; transition: padding .3s var(--ease), background-color .2s; }
+  .recent a:hover { background: #fff; padding-inline: 14px; }
+  .recent a > * { overflow: hidden; text-overflow: ellipsis; }
+  .recent .verdict { justify-self: start; }
+  .recent b { font-weight: 560; }
+  .recent small { color: var(--soft); font-size: 14px; }
+  @media (max-width: 1040px) {
+    .bench { grid-template-columns: minmax(0, 1fr); }
+    #code { height: 340px; }
+    .recent a { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .recent a > span:nth-child(3) { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>

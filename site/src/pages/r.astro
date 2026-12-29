@@ -1,0 +1,131 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Result" description="The answer to one contract check, with the evidence." noindex>
+  <div class="wrap res">
+    <header class="page-head">
+      <p class="fine" data-top>Loading the check</p>
+      <h1 data-title>One moment</h1>
+      <p class="lead" data-lead></p>
+    </header>
+    <div class="cols">
+      <div class="main" data-main></div>
+      <aside class="panel" data-aside hidden>
+        <h2>How it went</h2>
+        <ol class="steps" data-line></ol>
+      </aside>
+    </div>
+    <details class="q" data-source hidden><summary>The contract that was checked</summary><div class="src"><pre tabindex="0"><code></code></pre></div></details>
+  </div>
+</Base>
+<script>
+  import { ask, el, type Job } from "../scripts/desk";
+  import { ether, person, show, wait } from "../data/show";
+  import { panel } from "../scripts/replay-ui";
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const id = location.pathname.match(/\/r\/(\d+)/)?.[1] ?? new URLSearchParams(location.search).get("id");
+  const num = new Intl.NumberFormat("en-US");
+  const span = (s: number) => (s < 100 ? `${Math.max(1, Math.round(s))} seconds` : `${Math.round(s / 60)} minutes`);
+  const main = $("[data-main]"), line = $("[data-line]");
+
+  function timeline(j: Job) {
+    const now = j.now ?? Date.now() / 1000;
+    const rows: [string, string, string][] = [["Received", `at Bittensor block ${num.format(j.block)}`, "run"]];
+    if (j.state === "undecided") rows.push(["No accepted answer in ten minutes", "", ""]);
+    else if (j.judging) rows.push(["Answer sealed on Bittensor", `at block ${num.format(j.judging.block)}`, "run"], ["The answer is being checked", `for ${span(now - j.judging.since)} so far`, "now"]);
+    else if (j.state === "open") rows.push([j.offered ? "Miners are working on it" : "Waiting for a miner", `for ${span(now - j.created)} so far`, "now"], ["Answer sealed on Bittensor", "", ""], ["Answer checked", "", ""]);
+    else rows.push(["Answer sealed on Bittensor", `at block ${num.format(j.sealed!)}, by miner ${j.hotkey!.slice(0, 6)}…${j.hotkey!.slice(-4)}`, "run"],
+      ["Answer checked and accepted", `${span(j.finished! - j.created)} after it was sent`, j.verdict === "BROKEN" ? "break" : "run"]);
+    line.replaceChildren(...rows.map(([t, d, s]) => el("li", { "data-state": s, class: s === "now" ? "pulse" : "" }, el("span", { class: "node", "aria-hidden": "true" }),
+      el("div", {}, el("p", {}, el("strong", {}, t)), ...(d ? [el("p", { class: "fine" }, d)] : [])))));
+    $("[data-aside]").hidden = false;
+  }
+
+  function steps(j: Job) {
+    return j.certificate!.trace!.steps.map((s: any, i: number) => {
+      const c = j.calls![i];
+      const first = el("p", {}, el("strong", {}, person(s.from)), " ");
+      if (s.deploy) first.append("puts a helper contract at ", el("code", {}, `${s.at.slice(0, 6)}…${s.at.slice(-4)}`));
+      else first.append("calls ", el("code", {}, c.name));
+      const bits = c.args.map((a) => el("span", { class: "arg" }, `${a.name || a.type}: `, el("code", { title: String(a.value) }, show(a.value))));
+      if (s.value) bits.push(el("span", { class: "arg" }, "sends ", el("code", {}, ether(s.value))));
+      if (s.wait) bits.push(el("span", { class: "arg" }, `after ${wait(s.wait)}`));
+      const toggle = el("label", { class: "switch" }, el("input", { type: "checkbox", checked: true, "data-toggle": i }), el("span", {}, "Include", el("span", { class: "sr" }, ` step ${i + 1}`)));
+      return el("li", { "data-step": i }, el("span", { class: "node", "aria-hidden": "true" }), el("div", {}, first, ...(bits.length ? [el("p", { class: "fine" }, ...bits)] : [])), toggle);
+    });
+  }
+
+  const again = (text: string, quiet = false) => el("a", { class: quiet ? "btn quiet" : "btn", href: `/check?from=${id}` }, text);
+
+  function broken(j: Job) {
+    const items = steps(j), n = items.length;
+    const out = el("div", { class: "out", role: "status" }, el("p", {}, "Press run and your own browser will do these steps on an Ethereum machine. Then switch one off and run it again."));
+    const go = el("button", { class: "btn", type: "button" }, "Run the transactions") as HTMLButtonElement;
+    panel(go, out, items, async () => ({ bytecode: j.bytecode!, trace: j.certificate!.trace }));
+    main.append(
+      el("section", { class: "panel" }, el("h2", {}, n === 1 ? "One transaction is enough" : n ? `It takes ${n} transactions` : "It is broken from the start"), el("ol", { class: "steps" }, ...items), el("div", { class: "row" }, go), out),
+      el("section", { class: "next" }, el("h2", {}, "Now fix it"), el("p", {}, "Change the code and check the same rule again. If your fix is right, you get a proof."), el("div", { class: "row" }, again("Change the code"))));
+  }
+
+  function holds(j: Job) {
+    const facts = j.certificate!.invariants!.flatMap((q) => Object.entries(q));
+    const sum = JSON.stringify(facts).includes("apodiktSum");
+    main.append(
+      el("section", { class: "panel" }, el("h2", {}, "Why nobody can break it"),
+        el("p", {}, "The miner found facts about this contract that lead to the rule. Two independent solvers, Z3 and cvc5, confirmed each point:"),
+        el("ul", { class: "ticks" }, el("li", {}, el("b", {}, "True at the start"), ", when the contract is deployed"), el("li", {}, el("b", {}, "Still true after every call"), ", from anyone, with any input, in any order"), el("li", {}, el("b", {}, "Enough to protect the rule"), ", so it can never fail")),
+        el("p", { class: "fine" }, `${j.result!.obligations} separate steps were checked. The proof covers the contract code below, compiled with Solidity 0.8.39, and this one rule. It says nothing about other rules.`)),
+      el("details", { class: "q" }, el("summary", {}, "Read the proof itself"), el("div", {},
+        ...(sum ? [el("p", {}, "apodiktSum is the running total of the whole mapping. apodiktHigh counts how often that total passed the largest number Solidity can hold, and it has to stay 0.")] : []),
+        ...facts.map(([place, fact]) => el("div", {}, el("p", { class: "fine" }, place === "state" ? "Between transactions" : place === "reentry" ? "While another contract is being called" : "Inside a loop"), el("pre", { tabIndex: 0 }, el("code", {}, fact)))))),
+      el("div", { class: "row" }, again("Check something else in this contract", true)));
+  }
+
+  let shown = "";
+  function render(j: Job) {
+    document.title = `Check ${j.id}: ${j.contract} · Apodikt`;
+    $("[data-top]").textContent = `Check ${j.id} · ${j.contract}`;
+    timeline(j);
+    if (j.state === shown) return;
+    shown = j.state;
+    const title = $("[data-title]"), lead = $("[data-lead]");
+    main.replaceChildren(el("p", { class: "rule" }, el("span", { class: "fine" }, j.params ? `The rule, for every ${j.params}` : "The rule"), el("code", {}, j.rule)));
+    if (j.state === "open") { title.textContent = "Miners are on it"; lead.textContent = `${j.statement} Most checks take one to three minutes. You can leave this page and come back with the same link.`.trim(); }
+    if (j.verdict === "BROKEN") { title.textContent = "This rule breaks"; title.className = "text-break"; lead.textContent = `${j.statement ? `“${j.statement}”` : "Your rule"} is not true for this contract. Here is how to break it.`; broken(j); }
+    if (j.verdict === "HOLDS") { title.textContent = "Proven"; title.className = "text-proof"; lead.textContent = `${j.statement ? `“${j.statement}”` : "Your rule"} is always true for this contract, for every possible sequence of transactions.`; holds(j); }
+    if (j.state === "undecided") {
+      title.textContent = "Not settled"; lead.textContent = "No miner found a proof or a break in ten minutes. That does not mean the contract is safe or unsafe.";
+      main.append(el("section", { class: "next" }, el("p", {}, "A smaller contract or a simpler rule often helps."), el("div", { class: "row" }, again("Try again"))));
+    }
+    const src = $("[data-source]"); src.hidden = false; src.querySelector("code")!.textContent = j.source;
+  }
+
+  async function follow() {
+    if (!id) { $("[data-title]").textContent = "Which check?"; $("[data-lead]").textContent = "This link has no number in it."; return; }
+    try { render(await ask<Job>(`/${id}`)); }
+    catch (e) { if (!shown) { $("[data-title]").textContent = "We could not load this check"; $("[data-lead]").textContent = (e as Error).message; } }
+    if (!shown || shown === "open") setTimeout(follow, document.hidden ? 8000 : 2500);
+  }
+  follow();
+</script>
+<style is:global>
+  .res .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  .res .main { display: grid; gap: 20px; min-width: 0; }
+  .res .main h2, .res aside h2 { font-size: 22px; margin-bottom: 18px; }
+  .res .rule { display: grid; gap: 4px; }
+  .res .rule code { font-size: 18px; }
+  .res .steps + .row { margin-top: 26px; }
+  .res .next { padding-top: 12px; }
+  .res .next p { margin-bottom: 16px; }
+  .res .main .next h2 { margin-bottom: 8px; }
+  .res .ticks { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 12px; }
+  .res .ticks li { padding: 0 0 12px 34px; position: relative; border-bottom: 1px solid var(--line); }
+  .res .ticks b { font-weight: 580; }
+  .res .ticks li::before { content: ""; position: absolute; left: 4px; top: 5px; width: 8px; height: 14px; border: solid var(--proof); border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }
+  .res details pre { margin: 6px 0 18px; max-height: 420px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .res details.q > .src { max-width: none; padding-left: 0; }
+  .res .src pre { white-space: pre; max-height: 620px; }
+  .res > details { margin: 56px 0 112px; border-top: 1px solid var(--line); }
+  .res .pulse .node { border-color: var(--proof); animation: beat 1.8s ease-out infinite; }
+  @media (max-width: 1040px) { .res .cols { grid-template-columns: minmax(0, 1fr); } .res aside { order: -1; } }
+</style>

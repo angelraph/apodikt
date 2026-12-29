@@ -1,0 +1,23 @@
+# User service: ~/.config/systemd/user/apodikt-worker.service
+# Answers visitors' jobs with a hotkey of its own, never the round miner's.
+[Unit]
+Description=Apodikt job worker
+After=apodikt-desk.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/apodikt
+ExecStart=%h/venv/bin/python -u -m neurons.worker --network test --netuid 790 --wallet apodikt/desk --desk http://127.0.0.1:8092
+Restart=always
+RestartSec=15
+Nice=15
+OOMScoreAdjust=700
+OOMPolicy=continue
+MemoryMax=900M
+CPUQuota=100%
+NoNewPrivileges=yes
+StandardOutput=append:%h/run/worker.log
+StandardError=inherit
+
+[Install]
+WantedBy=default.target

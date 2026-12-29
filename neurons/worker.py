@@ -14,9 +14,7 @@ import logging
 import urllib.error
 import urllib.request
 
-import bittensor as bt
-
-from apodikt import certificate, chain, solver
+from apodikt import certificate, solver
 
 from .desk import Refused, apart, build, seal_of, slot_of
 
@@ -45,6 +43,10 @@ def solve(job: dict) -> dict | None:
 
 
 async def run(args) -> None:
+    import bittensor as bt
+
+    from apodikt import chain
+
     wallet = bt.Wallet(args.wallet, **({"path": args.wallet_path} if args.wallet_path else {}))
     hotkey = wallet.hotkey.ss58_address
     tried: set[int] = set()

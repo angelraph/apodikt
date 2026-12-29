@@ -1,0 +1,22 @@
+# User service: ~/.config/systemd/user/apodikt-desk.service
+# Takes in contracts from visitors. It holds no keys and cannot see them.
+[Unit]
+Description=Apodikt front desk
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/apodikt
+ExecStart=%h/venv/bin/python -u -m neurons.desk --network test --netuid 790 --jobs %h/run/jobs
+Restart=always
+RestartSec=15
+Nice=15
+OOMScoreAdjust=700
+OOMPolicy=continue
+MemoryMax=900M
+CPUQuota=100%
+NoNewPrivileges=yes
+StandardOutput=append:%h/run/desk.log
+StandardError=inherit
+
+[Install]
+WantedBy=default.target

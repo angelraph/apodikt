@@ -3,6 +3,12 @@
   "framework": "astro",
   "cleanUrls": true,
   "trailingSlash": false,
+  "rewrites": [
+    { "source": "/api/jobs", "destination": "http://91.90.80.176:8092/" },
+    { "source": "/api/jobs/:path*", "destination": "http://91.90.80.176:8092/:path*" },
+    { "source": "/api/records/:path*", "destination": "http://91.90.80.176:8090/:path*" },
+    { "source": "/r/:id(\\d+)", "destination": "/r" }
+  ],
   "headers": [
     { "source": "/_astro/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
     { "source": "/(.*)", "headers": [

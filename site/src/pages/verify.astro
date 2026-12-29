@@ -30,7 +30,7 @@ const list = [breakExample, ...breaks.filter((t) => t !== breakExample)];
   </div>
 </Base>
 <script>
-  const wait = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 230;
+  import { panel } from "../scripts/replay-ui";
   const picks = [...document.querySelectorAll<HTMLButtonElement>("[data-task]")];
   const panels = [...document.querySelectorAll<HTMLElement>("[data-run]")];
   const select = (id: string, push = true) => {
@@ -41,56 +41,11 @@ const list = [breakExample, ...breaks.filter((t) => t !== breakExample)];
   };
   picks.forEach((b) => b.addEventListener("click", () => select(b.dataset.task!)));
   select(new URLSearchParams(location.search).get("task") ?? "", false);
-
-  let worker: Worker | null = null;
   for (const p of panels) {
-    const go = p.querySelector<HTMLButtonElement>("[data-go]")!;
-    const out = p.querySelector<HTMLElement>("[data-out]")!;
-    const items = [...p.querySelectorAll<HTMLElement>("[data-step]")];
-    const say = (kind: string, title: string, text: string) => {
-      out.dataset.kind = kind;
-      const b = document.createElement("b"), t = document.createElement("p");
-      b.textContent = title; t.textContent = text; out.replaceChildren(b, t);
-    };
-    const clear = () => items.forEach((li) => { delete li.dataset.state; li.querySelector(".tag")?.remove(); });
-    p.querySelectorAll<HTMLInputElement>("[data-toggle]").forEach((c) => {
-      c.checked = true;
-      c.addEventListener("change", () => { items[+c.dataset.toggle!].toggleAttribute("data-off", !c.checked); clear(); });
-    });
-    go.addEventListener("click", async () => {
-      clear(); go.disabled = true; go.textContent = "Running";
-      say("", "Starting the machine", "Loading the contract’s compiled code.");
-      const done = () => { go.disabled = false; go.textContent = "Run again"; };
-      try {
-        const r = await fetch(`/certificates/replay-${p.dataset.run}.json`);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const job = await r.json();
-        const skip = items.filter((li) => li.hasAttribute("data-off")).map((li) => +li.dataset.step!);
-        worker ??= new Worker(new URL("../scripts/replay.worker.ts", import.meta.url), { type: "module" });
-        const rows: any[] = [];
-        const end: any = await new Promise((ok, no) => {
-          worker!.onmessage = (e) => { if (e.data.row) rows.push(e.data.row); else if (e.data.error) no(new Error(e.data.error)); else ok(e.data); };
-          worker!.onerror = (e) => no(new Error(e.message));
-          worker!.postMessage({ ...job, skip });
-        });
-        for (const row of rows) {
-          if (row.index < 0) continue;
-          const li = items[row.index];
-          li.dataset.state = row.broke ? "break" : row.ok ? "run" : "fail";
-          const tag = document.createElement("span");
-          tag.className = `tag ${row.broke ? "text-break" : row.ok ? "text-proof" : ""}`;
-          tag.textContent = row.broke ? "rule fails" : row.ok ? "ran" : "rejected by the contract";
-          li.querySelector("p")!.append(tag);
-          await new Promise((ok) => setTimeout(ok, wait));
-        }
-        const ms = `${Math.max(1, Math.round(end.ms))} ms`;
-        if (end.end.broken) say("broken", "The rule is broken", `Your browser ran the real contract and its own check failed. It took ${ms}.`);
-        else say("refused", "Evidence refused", `The rule did not fail with ${skip.length ? "these steps" : "this list"}, so a validator would reject it and pay nothing. It took ${ms}.`);
-      } catch (err) {
-        worker?.terminate(); worker = null;
-        say("refused", "The replay could not run", `${(err as Error).message}. Check your connection and try again.`);
-      }
-      done();
+    panel(p.querySelector("[data-go]")!, p.querySelector("[data-out]")!, [...p.querySelectorAll<HTMLElement>("[data-step]")], async () => {
+      const r = await fetch(`/certificates/replay-${p.dataset.run}.json`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
     });
   }
 </script>
@@ -104,9 +59,5 @@ const list = [breakExample, ...breaks.filter((t) => t !== breakExample)];
   .choices b { display: block; font-weight: 580; } .choices span { font-size: 15px; color: var(--soft); }
   .run h2 { font-size: clamp(24px, 2.6vw, 34px); margin: 4px 0 8px; }
   .act { margin-top: 28px; gap: 20px; }
-  .out { margin-top: 22px; border-radius: 14px; padding: 18px 22px; background: #eaf0f0; min-height: 92px; }
-  .out b { font-size: 20px; font-weight: 580; letter-spacing: -.015em; }
-  .out[data-kind="broken"] { background: var(--break-wash); } .out[data-kind="broken"] b { color: #a12a14; }
-  .out[data-kind="refused"] { background: #fdf0d5; }
   @media (max-width: 1040px) { .desk { grid-template-columns: minmax(0, 1fr); } .choices > div { display: flex; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 2px var(--gutter) 10px; scroll-snap-type: x proximity; } .choices button { flex: 0 0 250px; scroll-snap-align: center; border-color: var(--line); } }
 </style>
