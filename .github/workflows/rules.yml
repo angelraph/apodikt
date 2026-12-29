@@ -1,0 +1,18 @@
+# Our own use of the GitHub check in action.yml. The answers come from the live subnet.
+name: rules
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["examples/checked/**"]
+  push:
+    paths: ["examples/checked/**", "action/**", "action.yml", ".github/workflows/rules.yml"]
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with: {files: "examples/checked/*.sol"}

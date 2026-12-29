@@ -5,7 +5,7 @@ same rule, and opens the rest at a steady pace. The order comes from a hash,
 not from what our own miner can solve.
 
 Answers are public, and a break is a recipe. So a contract that holds ether or
-one of the main tokens on mainnet today is left out.
+one of the main tokens on mainnet today is left out, and so is a token that still trades.
 
     python -m corpus.pick --first ROUND --every 2 found/*.jsonl
 """
@@ -35,6 +35,11 @@ TOKENS = {
     "WBTC": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
 }
 
+# What a trading pool may still hold before we call the token alive: about 100 dollars.
+DUST = {"WETH": 3 * 10**16, "USDT": 100 * 10**6, "USDC": 100 * 10**6}
+PAIRS = ("0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f", "0xC0AEe478e3658e2610c5F7A4A2E1777cE9e4f2Ac")  # Uniswap 2, SushiSwap
+POOLS = "0x1F98431c8aD98523631AE4a59f267346ea31F984"  # Uniswap 3
+
 
 def _answers(ask: urllib.request.Request, tries: int = 6) -> dict[int, str]:
     """A dropped connection is tried again. An answer that never comes stops the run."""
@@ -49,21 +54,53 @@ def _answers(ask: urllib.request.Request, tries: int = 6) -> dict[int, str]:
     raise AssertionError("unreachable")
 
 
-def holding(addresses: list[str]) -> dict[str, list[str]]:
-    """Which of these contracts hold ether or a main token on mainnet now."""
-    asks = [(a, "ETH", "eth_getBalance", [a, "latest"]) for a in addresses]
-    asks += [(a, name, "eth_call", [{"to": token, "data": "0x70a08231" + a[2:].lower().rjust(64, "0")}, "latest"])
-             for a in addresses for name, token in TOKENS.items()]
-    out: dict[str, list[str]] = {}
-    for i in range(0, len(asks), 20):
-        part = asks[i : i + 20]
-        body = json.dumps([{"jsonrpc": "2.0", "id": n, "method": m, "params": ps} for n, (_, _, m, ps) in enumerate(part)])
+def _ask(calls: list[tuple[str, list]]) -> list[str]:
+    """Many questions to a mainnet node, twenty at a time."""
+    out: list[str] = []
+    for i in range(0, len(calls), 20):
+        part = calls[i : i + 20]
+        body = json.dumps([{"jsonrpc": "2.0", "id": n, "method": m, "params": ps} for n, (m, ps) in enumerate(part)])
         ask = urllib.request.Request(RPC, body.encode(), {"Content-Type": "application/json", "User-Agent": "corpus"})
         answers = _answers(ask)
-        for n, (address, name, _, _) in enumerate(part):
-            if int(answers[n], 16):
-                out.setdefault(address, []).append(name)
+        out += [answers[n] for n in range(len(part))]
     return out
+
+
+def _word(address: str) -> str:
+    return address[2:].lower().rjust(64, "0")
+
+
+def _balance(token: str, of: str) -> tuple[str, list]:
+    return "eth_call", [{"to": token, "data": "0x70a08231" + _word(of)}, "latest"]
+
+
+def holding(addresses: list[str]) -> dict[str, list[str]]:
+    """Which of these contracts hold ether or a main token on mainnet now."""
+    asks = [(a, "ETH", ("eth_getBalance", [a, "latest"])) for a in addresses]
+    asks += [(a, name, _balance(token, a)) for a in addresses for name, token in TOKENS.items()]
+    out: dict[str, list[str]] = {}
+    for (address, name, _), found in zip(asks, _ask([c for *_, c in asks])):
+        if int(found, 16):
+            out.setdefault(address, []).append(name)
+    return out
+
+
+def trading(addresses: list[str]) -> set[str]:
+    """Which of these are tokens that people can still sell for a main token.
+
+    A break of a money rule can be a way to make tokens from nothing. A contract
+    that holds nothing itself can still hurt people whose money sits in a trading
+    pool, so we look for pools on Uniswap versions 2 and 3 and SushiSwap.
+    """
+    asks = []
+    for a in addresses:
+        for main, dust in DUST.items():
+            pair = _word(a) + _word(TOKENS[main])
+            asks += [(a, main, dust, ("eth_call", [{"to": f, "data": "0xe6a43905" + pair}, "latest"])) for f in PAIRS]
+            asks += [(a, main, dust, ("eth_call", [{"to": POOLS, "data": "0x1698ee82" + pair + f"{fee:064x}"}, "latest"])) for fee in (100, 500, 3000, 10000)]
+    pools = [(a, main, dust, "0x" + found[-40:]) for (a, main, dust, _), found in zip(asks, _ask([c for *_, c in asks])) if int(found, 16)]
+    held = _ask([_balance(TOKENS[main], pool) for _, main, _, pool in pools])
+    return {a for (a, _, dust, _), found in zip(pools, held) if int(found, 16) > dust}
 
 
 def hard(row: dict) -> bool:
@@ -103,12 +140,20 @@ def main() -> None:
     for name in args.found:
         with open(name) as f:
             rows += [json.loads(line) for line in f]
-    new = choose(rows, entries())
-    rich = holding(sorted({r["address"] for r in new}))
-    for address, what in rich.items():
-        print("left out, holds", ", ".join(what), address)
-    rows = [r for r in rows if r["address"] not in rich]
-    new = [r for r in new if r["address"] not in rich]
+    known, checked = entries(), set()
+    while True:  # each contract we leave out makes room for another one to check
+        new = choose(rows, known)
+        fresh = {r["address"]: "worth" in r for r in new if r["address"] not in checked}
+        if not fresh:
+            break
+        checked |= set(fresh)
+        rich = holding(sorted(fresh))
+        alive = trading(sorted(a for a, money in fresh.items() if money and a not in rich))
+        for address, what in rich.items():
+            print("left out, holds", ", ".join(what), address)
+        for address in sorted(alive):
+            print("left out, still trades", address)
+        rows = [r for r in rows if r["address"] not in rich and r["address"] not in alive]
     with open(FILE, "a", newline="\n") as f:
         for i, r in enumerate(new):
             opens = args.first + args.every * max(0, i + 1 - args.at_once)

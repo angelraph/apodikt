@@ -74,3 +74,20 @@ def test_money_rules_are_proposed_first():
     rules = [r for _, r, _ in find.propose(source, task.storage)]
     assert rules[:2] == ["total(balances) == totalSupply", "total(stakedBy) == totalStaked"]
     assert find.supply_of("balances", ["price"]) is None and find.supply_of("allowance", ["totalSupply"]) is None
+
+
+def test_tokens_that_still_trade_are_left_out(monkeypatch):
+    live, dead, none = ("0x" + c * 40 for c in "abc")
+
+    def ask(calls):
+        out = []
+        for _, (call, _) in calls:
+            pool = next((c for c in "ab" if c * 40 in call["data"]), None)
+            if call["data"].startswith("0x70a08231"):
+                out.append(hex(10**18 if "a" * 39 in call["data"] else 5))
+            else:
+                out.append("0x" + (pool * 40 if pool else "").rjust(64, "0"))
+        return out
+
+    monkeypatch.setattr(pick, "_ask", ask)
+    assert pick.trading([live, dead, none]) == {live}

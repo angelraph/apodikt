@@ -1,0 +1,18 @@
+name: Apodikt
+description: Prove or break the rules written in your Solidity code, on a Bittensor subnet (testnet).
+branding: {icon: check-circle, color: green}
+inputs:
+  files:
+    description: Which files to read, as patterns separated by spaces
+    default: "**/*.sol"
+  desk:
+    description: The front desk that takes in the checks
+    default: https://apodikt.vercel.app
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/action/check.py"
+      env:
+        APODIKT_FILES: ${{ inputs.files }}
+        APODIKT_DESK: ${{ inputs.desk }}
