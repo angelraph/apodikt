@@ -31,6 +31,8 @@ sf.write("film/voice.wav", sound[:int(start * RATE)], RATE)
 Path("film/list.txt").write_text("".join(f"file '{s}.mp4'\n" for s in script))
 Path("film/apodikt-demo.vtt").write_text("\n".join(vtt), encoding="utf8")
 Path("film/transcript.txt").write_text("\n\n".join(words), encoding="utf8")
-subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-i", "film/list.txt", "-i", "film/voice.wav", "-c:v", "libx264", "-preset", "slow", "-crf", "19",
-                "-pix_fmt", "yuv420p", "-af", "highpass=f=70,loudnorm=I=-15:TP=-1.5:LRA=9", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "film/apodikt-demo.mp4"], check=True)
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-i", "film/list.txt", "-i", "film/voice.wav", "-c:v", "libx264", "-preset", "slow",
+                "-crf", "19",
+                "-pix_fmt", "yuv420p", "-af", "highpass=f=70,loudnorm=I=-15:TP=-1.5:LRA=9",
+                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "film/apodikt-demo.mp4"], check=True)
 print(f"{start:.1f} seconds")
