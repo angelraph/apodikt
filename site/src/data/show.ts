@@ -1,6 +1,6 @@
 // How addresses, amounts and times are written for readers.
 const people: Record<string, string> = {
-  "0xd0": "The deployer", "0xb0": "Person A", "0xb1": "Person B", "0xaa": "The contract",
+  "0xd0": "The deployer", "0xb0": "Person A", "0xb1": "Person B", "0xb2": "Person C", "0xb3": "Person D", "0xaa": "The contract",
 };
 export function person(a: string): string {
   const k = a.slice(0, 4).toLowerCase();
@@ -17,3 +17,5 @@ export function ether(wei: number): string {
   return wei >= 1e14 ? `${wei / 1e18} ETH` : `${wei} wei`;
 }
 export const wait = (s: number) => (s >= 86400 ? Math.round(s / 86400) === 1 ? "1 day" : `${Math.round(s / 86400)} days` : s >= 3600 ? `${Math.round(s / 3600)} h` : `${s} s`);
+/** A whole number for readers: exact while it is readable, rounded when it is absurd. */
+export const big = (v: string) => (v.length > 27 ? `about ${v[0]}.${v.slice(1, 3)} × 10^${v.length - 1}` : new Intl.NumberFormat("en-US").format(BigInt(v)));

@@ -1,0 +1,92 @@
+---
+import Base from "../layouts/Base.astro";
+import { bugs } from "../data/bugs";
+import { big, ether, person, show } from "../data/show";
+import { REPO } from "../data/site";
+const num = new Intl.NumberFormat("en-US");
+---
+<Base title="Real bugs" description="Three famous token bugs, broken by a Bittensor miner, fixed, and then proven safe.">
+  <div class="wrap hacks">
+    <header class="page-head"><h1>Three famous bugs. Broken, fixed, proven.</h1>
+      <p class="lead">Each of these tokens made money out of nothing. We gave all three the same rule: the balances must always add up to the total supply. A miner on our subnet broke each one, then proved that the fixed version always keeps the rule.</p>
+      <p class="note">These are short copies we rebuilt from public reports, in today’s Solidity. The original contracts were longer. The answers are real: each was sealed on Bittensor testnet by our own miner and checked by our own checker.</p></header>
+
+    {bugs.map((b) => {
+      const n = b.broken.calls.filter((c: any) => c.name !== "apodiktRule").length;
+      return (
+      <article id={b.key}>
+        <div class="tale">
+          <p class="fine">{b.name}, {b.when}</p>
+          <h2>{b.title}</h2>
+          <p>{b.story}</p>
+          <p class="fine">Read more: {b.sources.map(([t, u], i) => <>{i > 0 && ", "}<a href={u} rel="noopener">{t}</a></>)}</p>
+        </div>
+        <div class="acts">
+          <section class="panel" data-bug={b.key} aria-label={`${b.name}: the break`}>
+            <header><span class="verdict broken">Broken</span><a class="more" href={`/r/${b.broken.id}`}>Check {b.broken.id}</a></header>
+            <h3>{n === 1 ? "One transaction is enough" : `It takes ${n} transactions`}</h3>
+            <ol class="steps">
+              {b.broken.trace.steps.map((s: any, i: number) => {
+                const c = b.broken.calls[i];
+                return c.name === "apodiktRule"
+                  ? <li data-step={i}><span class="node" aria-hidden="true"></span><div><p><strong>The rule is checked</strong></p></div></li>
+                  : <li data-step={i}><span class="node" aria-hidden="true"></span><div><p><strong>{person(s.from)}</strong> calls <code>{c.name}</code></p>
+                    <p class="fine">{c.args.map((a: any) => <span class="arg">{a.name}: <code title={String(a.value)}>{show(a.value)}</code></span>)}{s.value > 0 && <span class="arg">sends <code>{ether(s.value)}</code></span>}</p></div></li>;
+              })}
+            </ol>
+            <dl class="after">{b.broken.after.map((a: any) => <div><dt>{a.total ? `All ${a.name} added up` : a.name}</dt><dd title={a.value}>{big(a.value)}</dd></div>)}</dl>
+            <div class="row"><button class="btn" type="button" data-go>Run it in your browser</button></div>
+            <div class="out" role="status" data-out hidden></div>
+          </section>
+          <section class="panel" aria-label={`${b.name}: the fix and the proof`}>
+            <header><span class="verdict holds">Proven</span><a class="more" href={`/r/${b.fixed.id}`}>Check {b.fixed.id}</a></header>
+            <h3>The fix</h3>
+            <p>{b.fix}</p>
+            <pre class="diff" tabindex="0" aria-label="What changed in the code"><code>{b.change.map((l) => <span class={l.kind}>{l.kind === "gone" ? "− " : l.kind === "new" ? "+ " : "  "}{l.text}</span>)}</code></pre>
+            <p>With this change, no list of transactions can break the rule. Z3 and cvc5 agreed on all {b.fixed.result.obligations} steps of the proof.</p>
+            <p class="fine">Sealed at Bittensor block {num.format(b.fixed.sealed)}.</p>
+            <div class="row"><a class="btn quiet" href={`/check?from=${b.broken.id}`}>Try your own fix</a></div>
+          </section>
+        </div>
+      </article>);
+    })}
+
+    <section class="end">
+      <h2>What a proof does not tell you</h2>
+      <p>It covers this rule and this code, and nothing else. A token can keep its total right and still have another problem, such as an owner with too much power. That is why you choose the rules that matter to you.</p>
+      <div class="row"><a class="btn" href="/check">Check your own contract</a><a class="more" href={`${REPO}/tree/main/examples/bugs`}>All six contracts on GitHub</a></div>
+    </section>
+  </div>
+</Base>
+<script>
+  import { panel } from "../scripts/replay-ui";
+  document.querySelectorAll<HTMLElement>("[data-bug]").forEach((p) => {
+    const go = p.querySelector<HTMLButtonElement>("[data-go]")!, out = p.querySelector<HTMLElement>("[data-out]")!;
+    go.addEventListener("click", () => (out.hidden = false));
+    panel(go, out, [...p.querySelectorAll<HTMLElement>("[data-step]")], async () => {
+      const r = await fetch(`/certificates/bug-${p.dataset.bug}.json`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    });
+  });
+</script>
+<style>
+  .hacks .note { margin-top: 28px; max-width: 760px; }
+  article { padding-block: clamp(40px, 6vw, 80px); border-top: 1px solid var(--ink); scroll-margin-top: 68px; }
+  .tale { display: grid; gap: 14px; max-width: 760px; margin-bottom: 36px; }
+  .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .acts header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .acts h3 { font-size: 24px; margin-bottom: 16px; }
+  .acts .panel { display: flex; flex-direction: column; }
+  .acts .panel > p { margin-bottom: 14px; }
+  .acts .after { margin-top: 22px; }
+  .acts .row { margin-top: auto; padding-top: 22px; }
+  .diff { margin: 4px 0 18px; padding: 16px 0; font-size: 13.5px; }
+  .diff code { display: block; min-width: max-content; }
+  .diff span { display: block; padding-inline: 18px; min-height: 1.65em; }
+  .diff .gone { background: #57251d; color: #ffd9d0; }
+  .diff .new { background: #12493b; color: #c9f7e6; }
+  .end { padding-block: clamp(48px, 7vw, 88px) 112px; border-top: 1px solid var(--ink); display: grid; gap: 18px; max-width: 760px; }
+  .end .row { gap: 20px; }
+  @media (max-width: 1040px) { .acts { grid-template-columns: minmax(0, 1fr); } }
+</style>
