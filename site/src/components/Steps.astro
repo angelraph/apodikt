@@ -12,7 +12,8 @@ const wait = (s: number) => (s >= 86400 ? `${Math.round(s / 86400)} days` : s >=
       <li data-step={i}>
         <span class="node" aria-hidden="true"></span>
         <div>
-          <p><strong>{person(s.from)}</strong> calls <code>{c.name}</code></p>
+          <p><strong>{person(s.from)}</strong> {s.deploy ? <>puts a helper contract at <code>{`${s.at!.slice(0, 6)}…${s.at!.slice(-4)}`}</code></> : <>calls <code>{c.name}</code></>}</p>
+          {s.deploy && <p class="fine">It plays the part of the outside contract that the target talks to.</p>}
           {(c.args.length > 0 || !!s.value || !!s.wait) && (
             <p class="fine">
               {c.args.map((a) => <span class="arg">{a.name || a.type}: <code>{show(a.value)}</code></span>)}

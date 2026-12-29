@@ -9,6 +9,8 @@ const { task: t } = Astro.props as { task: Task };
 const v = verdict(t);
 const facts = Object.entries(t.certificate?.invariants?.[0] ?? {});
 const where = (k: string) => (k === "state" ? "Between transactions" : k === "reentry" ? "While another contract is being called" : "Each time a loop repeats");
+const helped = !!t.certificate?.trace?.steps.some((s) => s.deploy);
+const lastChecks = t.calls?.at(-1)?.name === "apodiktRule";
 const file = `/certificates/${slug(t)}.json`;
 ---
 <Base title={`${t.statement.replace(/\.$/, "")}`} description={`${t.contract}: ${t.statement} ${v === "HOLDS" ? "Proven." : v === "BROKEN" ? "Broken." : "Not settled yet."}`}>
@@ -28,7 +30,8 @@ const file = `/certificates/${slug(t)}.json`;
         {v === "BROKEN" && <>
           <h2>The transactions</h2>
           <Steps task={t} />
-          <p class="fine">The last call checks the rule. This is where it fails.</p>
+          <p class="fine">{helped && !lastChecks ? "The rule fails during the last call. The helper contract is called in the middle of it and checks the rule at that moment." : "The last call checks the rule. This is where it fails."}</p>
+          {helped && <p class="note warn">This break needs an outside contract to behave badly. The target trusts one, and the rule does not hold if that trust is misplaced.</p>}
           <div class="row"><a class="btn" href={`/verify?task=${slug(t)}`}>Run this in your browser</a><a class="btn quiet" href={file} download>Download the certificate</a></div>
         </>}
         {v === "HOLDS" && !certified(t) && <>

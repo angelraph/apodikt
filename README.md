@@ -23,7 +23,7 @@ The rule breaks: the owner can mint, then lower the cap below the supply. Add `r
 
 ## How a round works
 
-1. A block hash picks up to six open tasks from a public list. Tasks that free tools can settle never enter the list.
+1. A block hash picks up to six open tasks from a public list. Tasks that free tools can settle never enter the list. New tasks name the round they open in, so everyone switches together and old rounds can still be judged again.
 2. Miners search, then seal a hash of their answer on chain. It is bound to their hotkey, so copies are useless.
 3. After the deadline miners publish their certificates.
 4. Validators judge each one:

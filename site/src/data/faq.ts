@@ -45,7 +45,7 @@ export const faq: { name: string; items: { q: string; a: string[] }[] }[] = [
     items: [
       { q: "Which contracts can be checked?", a: ["Solidity contracts that compile with version 0.8.39 and avoid a few features the model cannot describe, such as inline assembly. When a contract is not supported, the tool says so. It never guesses."] },
       { q: "How do I write a rule?", a: ["As a short true-or-false line in Solidity, such as <code>balances[a] &lt;= totalSupply</code>. The rule is added to an otherwise unmodified copy of the contract. The <a href='/docs'>get started guide</a> has a full example."] },
-      { q: "Where do the contracts on this site come from?", a: ["They are published, verified contracts from Ethereum mainnet. We store each one’s address and a fingerprint of its source, so you can confirm that nothing was changed."] },
+      { q: "Where do the contracts on this site come from?", a: ["They are published, verified contracts from Ethereum mainnet. We store each one’s address and a fingerprint of its source, so you can confirm that nothing was changed.", "A program reads published contracts and proposes rules from the names inside them, such as “tokens sold never pass the limit”. We keep a rule only if two free tools fail to settle it and the contract holds no ether or main token when we add it."] },
     ],
   },
 ];
