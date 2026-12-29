@@ -39,6 +39,9 @@ def test_break_then_fix(desk):
         done = desk.one(n)
         assert (done["state"], done["verdict"], done["sealed"]) == ("done", verdict, 1005)
         assert ("calls" in done) == (verdict == "BROKEN")
+        if verdict == "BROKEN":  # the balances now add up to more than was ever made
+            whole, supply = (int(x["value"]) for x in done["after"])
+            assert whole > supply > 0
         assert d.Desk(desk.folder, None).jobs[n]["verdict"] == verdict  # survives a restart
         with pytest.raises(d.Refused, match="closed"):
             desk.answer(n, {"hotkey": ME, "certificate": cert})

@@ -136,6 +136,31 @@ def decide(job: dict, cert: dict) -> dict:
     if out["result"]["ok"] and cert["verdict"] == "BROKEN":
         out["bytecode"] = "0x" + task.bytecode
         out["calls"] = [_step(task.abi, s) for s in cert["trace"]["steps"]]
+        out["after"] = aftermath(task, cert["trace"], job["rule"])
+    return out
+
+
+def aftermath(task: Task, trace: dict, rule: str) -> list[dict]:
+    """The numbers in the rule once the steps have run, to show what went wrong."""
+    from apodikt.check_broken import DEPLOYER, TARGET, Machine
+    from apodikt.reality import Storage
+
+    vm = Machine()
+    raw = bytes.fromhex(task.bytecode + trace.get("constructor_args", "0x")[2:])
+    vm.run(DEPLOYER, TARGET, raw, trace.get("deploy_value", 0), create=True)
+    for s in trace["steps"]:
+        vm.time += s.get("wait", 0)
+        vm.block += 1
+        to = bytes.fromhex((s.get("at") or s.get("to") or "0x" + TARGET.hex())[2:])
+        vm.run(bytes.fromhex(s["from"][2:]), to, bytes.fromhex(s.get("deploy", s.get("data", "0x"))[2:]), s.get("value", 0), "deploy" in s)
+    store, out = Storage(task, vm), []
+    if totals.used(rule):
+        whole = store.get(totals.HIGH) * 2**256 + store.get(totals.SUM)
+        out.append({"name": totals.mapping(rule), "total": True, "value": str(whole)})
+    for name in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", re.sub(r"total\(.*?\)", "", rule))):
+        kind = store.types.get(store.vars.get(name, {}).get("type"), {}).get("label", "")
+        if re.fullmatch(r"u?int\d*", kind):
+            out.append({"name": name, "value": str(store.get(name))})
     return out
 
 

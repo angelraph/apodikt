@@ -5,7 +5,7 @@ export type Job = {
   id: number; state: "open" | "done" | "undecided"; created: number; finished?: number; now?: number; offered?: number; block: number;
   contract: string; rule: string; params: string; statement: string; source: string; task: string;
   verdict?: "HOLDS" | "BROKEN"; hotkey?: string; sealed?: number; seal?: string; judging?: { block: number; since: number };
-  result?: { reason: string; obligations?: number }; bytecode?: string; calls?: { name: string; args: { name: string; type: string; value: unknown }[] }[];
+  result?: { reason: string; obligations?: number }; after?: { name: string; total?: boolean; value: string }[]; bytecode?: string; calls?: { name: string; args: { name: string; type: string; value: unknown }[] }[];
   certificate?: { verdict: string; invariants?: Record<string, string>[]; trace?: { constructor_args?: string; steps: any[] } };
 };
 

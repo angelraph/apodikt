@@ -627,6 +627,11 @@ def _trim(task: Task, trace: dict) -> dict | None:
             trace = shorter
         else:
             i += 1
+    for i, step in enumerate(trace["steps"]):  # no waiting that is not needed
+        if step.get("wait"):
+            sooner = {**trace, "steps": [*trace["steps"][:i], {**step, "wait": 0}, *trace["steps"][i + 1 :]]}
+            if check_trace(task, sooner).ok:
+                trace = sooner
     return trace
 
 
