@@ -135,9 +135,14 @@ mapping(address => uint256) public deposits;`}</code></pre>
   @media (max-width: 560px) { .gates { grid-template-columns: minmax(0, 1fr); } }
   @media print {
     @page { size: 1280px 720px; margin: 0; }
-    :global(.site-head), :global(footer.foot), .keys, .skip { display: none !important; }
+    :global(.site-head), :global(footer.foot), :global(a.skip), .keys { display: none !important; }
+    /* Chrome lays a deck out as if it were a phone, so ask for the wide layout again. */
+    .row { flex-direction: row !important; align-items: center; } .row .btn { width: auto !important; flex: none !important; }
+    .slide .two { grid-template-columns: 1fr 1fr; }
+    table.stack thead { position: static; clip-path: none; } table.stack tr { display: table-row; padding: 0; } table.stack td[data-label]::before { display: none; }
+    table.stack th, table.stack td { display: table-cell; padding: 16px 28px 16px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
     .slide { min-height: 0; height: 720px; padding-block: 36px; break-after: page; border: 0; overflow: hidden; print-color-adjust: exact; } .last { break-after: auto; }
-    .slide > .wrap { gap: 20px; } .slide h2 { font-size: 44px; }
+    .slide > .wrap { gap: 20px; } .slide h2 { font-size: 44px; } .slide .plans ~ p { font-size: 17px; }
     .plans, .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gates { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 </style>
