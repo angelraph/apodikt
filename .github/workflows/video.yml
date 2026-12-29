@@ -1,0 +1,56 @@
+# Makes the demo video from the live website: voice first, then every scene at once, then the cut.
+name: video
+on:
+  workflow_dispatch:
+    inputs:
+      voice: {default: af_heart}
+  push:
+    branches: [video-*]
+    paths: [video/**, .github/workflows/video.yml]
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update -q && sudo apt-get install -yq espeak-ng
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q kokoro soundfile
+      - run: python video/voice.py ${{ inputs.voice || 'af_heart' }}
+      - uses: actions/upload-artifact@v4
+        with: {name: voice, path: voice}
+  film:
+    needs: voice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [intro, home, start, check, fix, rounds, attacks, github, pitch, end]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: voice, path: voice}
+      - run: npm ci --prefix site --ignore-scripts --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund playwright@1.57 && npx playwright install --with-deps chromium && sudo apt-get install -yq ffmpeg
+      - run: node video/film.mjs ${{ matrix.scene }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "film-${{ matrix.scene }}", path: film}
+  join:
+    needs: film
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: voice, path: voice}
+      - uses: actions/download-artifact@v4
+        with: {pattern: film-*, path: film, merge-multiple: true}
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg && pip install -q --break-system-packages numpy soundfile
+      - run: python3 video/join.py
+      - uses: actions/upload-artifact@v4
+        with: {name: video, path: "film/apodikt-demo.*\nfilm/transcript.txt"}

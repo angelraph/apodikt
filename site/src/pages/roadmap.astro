@@ -12,6 +12,7 @@ const done = [
   ["A place on testnet", `Registered on Bittensor testnet as subnet ${NETUID} on 26 December 2026, at block 8,743,563, and started the same day.`],
   ["First public round", "Round 58,295 settled on testnet on 26 December 2026. Our miner proved three rules, both checkers agreed and the validator set the weights.", "https://github.com/angelraph/apodikt/tree/main/evidence/testnet-790"],
   ["Rules about totals", "A proof can now say that all balances together match the supply, which is the rule behind several famous token bugs.", "/hacks"],
+  ["A second validator", "It took over the history of the first one only after checking all of it, and now judges every round on its own.", "/docs/validators"],
   ["A front desk", "Anyone can paste a contract and get an answer from the subnet.", "/check"],
   ["Cheats in every public round", "Our own copycat and forger attack the subnet on testnet, and their earnings are public.", "/attacks"],
   ["A check for pull requests", "Settles the rules written next to your code each time it changes.", "/docs/github"],
@@ -30,7 +31,7 @@ const parts = [["Works today", done, "done"], ["In progress", now, "now"], ["Pla
 <Base title="Status and roadmap" description="What works on Apodikt today, what is in progress and what is planned.">
   <div class="wrap">
     <header class="page-head"><h1>What works, and what does not yet</h1><p class="lead">Last updated {STATUS_DATE}.</p></header>
-    <p class="note warn" style="margin-bottom:48px"><strong>Apodikt runs on testnet as subnet {NETUID}.</strong> We operate its only miner and its only validator, both on one server that stays on. Testnet coins have no value, and there is no Apodikt token to buy. Anyone offering you an Apodikt token is not us.</p>
+    <p class="note warn" style="margin-bottom:48px"><strong>Apodikt runs on testnet as subnet {NETUID}.</strong> We operate every miner and validator on it, all on one server that stays on. Testnet coins have no value, and there is no Apodikt token to buy. Anyone offering you an Apodikt token is not us.</p>
     {parts.map(([name, items, k]) => <section class="stage"><h2><i class={k}></i>{name}</h2><dl>{items.map(([t, d, link]) => <div><dt>{t}</dt><dd>{d}{link && <> <a href={link}>See it</a></>}</dd></div>)}</dl></section>)}
   </div>
 </Base>

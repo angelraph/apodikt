@@ -1,0 +1,115 @@
+---
+// A toy that is checked for real: the button at the end walks every state the machine can reach.
+---
+<section class="machine panel" data-machine aria-label="A small drinks machine to try">
+  <div class="front">
+    <div class="glass" aria-hidden="true">
+      <i class="can one"></i><i class="can two"></i><i class="can three"></i>
+      <span class="tray"><i class="can given" data-can></i></span>
+    </div>
+    <div class="keys">
+      <p class="screen" role="status" data-screen>Insert a coin</p>
+      <button type="button" data-do="coin">Insert coin</button>
+      <button type="button" data-do="drink">Get a drink</button>
+      <button type="button" data-do="back">Give my coins back</button>
+    </div>
+  </div>
+  <div class="side">
+    <h3 data-title>Can you get a free drink?</h3>
+    <p data-text>There is a mistake in this machine. Three buttons are enough. Find the order that breaks the rule.</p>
+    <ol class="tape" aria-label="What you pressed" data-tape></ol>
+    <dl><div><dt>Drinks given</dt><dd data-drinks>0</dd></div><div><dt>Coins kept</dt><dd data-coins>0</dd></div></dl>
+    <div class="row"><button class="btn" type="button" data-main>Show me</button><button class="btn quiet" type="button" data-reset>Start again</button></div>
+  </div>
+</section>
+<script>
+  type State = { credit: number; paid: number; drinks: number; coins: number };
+  type Press = "coin" | "drink" | "back";
+  const root = document.querySelector<HTMLElement>("[data-machine]")!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const names: Record<Press, string> = { coin: "Insert coin", drink: "Get a drink", back: "Coins back" };
+  const start: State = { credit: 0, paid: 0, drinks: 0, coins: 0 };
+  let now = { ...start }, tape: Press[] = [], fixed = false, stage: "try" | "broken" | "fixed" | "proven" = "try", busy = 0;
+
+  const FULL = 5; // it holds up to five unused coins
+  // The machine. "paid" remembers the coins it could still return. The mistake: a drink does not clear it.
+  function press(s: State, p: Press): State | null {
+    if (p === "coin") return Math.max(s.credit, s.paid) >= FULL ? null : { ...s, credit: s.credit + 1, paid: s.paid + 1, coins: s.coins + 1 };
+    if (p === "drink") return s.credit ? { ...s, credit: s.credit - 1, paid: fixed ? s.paid - 1 : s.paid, drinks: s.drinks + 1 } : null;
+    return s.paid ? { ...s, credit: 0, paid: 0, coins: s.coins - s.paid } : null;
+  }
+  const holds = (s: State) => s.drinks <= s.coins;
+
+  /** Every situation the machine can be in. Only the coins kept beyond the drinks given matters, so the list ends. */
+  function everything() {
+    const key = (s: State) => `${s.credit},${s.paid},${s.coins - s.drinks}`;
+    const seen = new Map([[key(start), start]]), todo = [start];
+    let presses = 0;
+    for (let s = todo.pop(); s; s = todo.pop()) for (const p of ["coin", "drink", "back"] as Press[]) {
+      const t = press(s, p);
+      presses++;
+      if (t && !seen.has(key(t)) && seen.size < 100) { seen.set(key(t), t); todo.push(t); }
+    }
+    return { states: seen.size, presses, ok: [...seen.values()].every(holds) };
+  }
+
+  const says = {
+    try: ["Can you get a free drink?", "There is a mistake in this machine. Three buttons are enough. Find the order that breaks the rule.", "Show me"],
+    broken: ["You broke the rule", "The machine gave you a drink and your money back. That list of buttons is the evidence, and anyone can press them again. This is what we call a break.", "Fix the machine"],
+    fixed: ["The mistake is fixed", "Now a drink uses up your coin. Try to break it again. When you give up, let the page check every situation the machine can ever be in.", "Check every situation"],
+  };
+  function draw(screen?: string) {
+    root.dataset.stage = stage;
+    if (stage !== "proven") { const [t, d, b] = says[stage]; $("[data-title]").textContent = t; $("[data-text]").textContent = d; $("[data-main]").textContent = b; }
+    $("[data-main]").hidden = stage === "proven";
+    $("[data-drinks]").textContent = String(now.drinks); $("[data-coins]").textContent = String(now.coins);
+    $("[data-tape]").replaceChildren(...tape.slice(-6).map((p) => Object.assign(document.createElement("li"), { textContent: names[p] })));
+    if (screen) $("[data-screen]").textContent = screen;
+  }
+  function hit(p: Press) {
+    const next = press(now, p);
+    if (!next) return draw(p === "coin" ? "It is full. Get a drink" : p === "drink" ? "Insert a coin first" : "No coins to give back");
+    now = next; tape.push(p);
+    if (p === "drink") { const can = $("[data-can]"); can.classList.remove("fall"); void can.offsetWidth; can.classList.add("fall"); }
+    if (!holds(now) && stage === "try") stage = "broken";
+    draw({ coin: "Choose a drink", drink: "Enjoy your drink", back: "Here is your money" }[p]);
+  }
+  const clear = (screen = "Insert a coin") => { clearTimeout(busy); now = { ...start }; tape = []; $("[data-can]").classList.remove("fall"); draw(screen); };
+  root.querySelectorAll<HTMLButtonElement>("[data-do]").forEach((b) => b.addEventListener("click", () => { clearTimeout(busy); hit(b.dataset.do as Press); }));
+  $("[data-reset]").addEventListener("click", () => { fixed = false; stage = "try"; clear(); });
+  $("[data-main]").addEventListener("click", () => {
+    if (stage === "try") {
+      clear();
+      const go = (list: Press[]) => { if (list.length) busy = window.setTimeout(() => { hit(list[0]); go(list.slice(1)); }, 700); };
+      return go(["coin", "drink", "back"]);
+    }
+    if (stage === "broken") { fixed = true; stage = "fixed"; return clear(); }
+    const all = everything();
+    if (!all.ok) return;
+    stage = "proven";
+    $("[data-title]").textContent = "Proven. No free drinks, ever.";
+    $("[data-text]").textContent = `Your browser just checked all ${all.states} situations this machine can be in and pressed every button in each one, ${all.presses} presses in total. The rule never failed. A real contract has far more situations than anyone can list, so there a miner has to find an argument that covers all of them.`;
+    draw("No free drinks");
+  });
+</script>
+<style>
+  .machine { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 44px); align-items: center; }
+  .front { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: var(--deep); border-radius: 22px; padding: 16px; }
+  .glass { position: relative; border-radius: 12px; background: #1d3641; display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; align-content: start; padding: 18px 10px; min-height: 260px; overflow: hidden; }
+  .can { display: block; width: 24px; height: 42px; border-radius: 6px; background: linear-gradient(90deg, rgb(255 255 255 / .28) 0 5px, transparent 5px), var(--mint); }
+  .two { background-color: #f2b33d; } .three { background-color: #ff8063; }
+  .tray { position: absolute; inset: auto 12px 12px; height: 58px; border-radius: 9px; background: #0a161c; display: grid; place-items: center; }
+  .given { opacity: 0; } .given.fall { animation: fall .55s cubic-bezier(.3, .1, .4, 1.3) forwards; }
+  @keyframes fall { from { opacity: 1; transform: translateY(-160px); } 70% { transform: translateY(0) rotate(80deg); } to { opacity: 1; transform: rotate(90deg); } }
+  .keys { display: grid; gap: 10px; align-content: start; }
+  .screen { background: #0a161c; color: var(--mint); font: 500 14px/1.4 var(--mono); border-radius: 9px; padding: 12px; min-height: 64px; }
+  .keys button { min-height: 50px; border: 0; border-radius: 12px; background: #e9f0f0; font-weight: 550; font-size: 15.5px; line-height: 1.2; box-shadow: 0 4px 0 #8fa4ab; transition: transform .1s, box-shadow .1s; }
+  .keys button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8fa4ab; }
+  h3 { font-size: clamp(23px, 2.4vw, 30px); margin-bottom: 10px; }
+  .side > p { min-height: 6.4em; }
+  .tape { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; } .tape :global(li) { background: #e6eded; border-radius: 99px; padding: 3px 12px; font-size: 14.5px; margin: 0; }
+  dl { display: flex; gap: 28px; margin-bottom: 20px; } dt { font-size: 14.5px; color: var(--soft); } dd { font-size: 32px; font-weight: 540; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; transition: color .2s; }
+  [data-stage="broken"] h3, [data-stage="broken"] dd { color: var(--break-text); } [data-stage="proven"] h3 { color: var(--proof); }
+  .machine.panel { margin-block: 32px; font-size: 17px; position: relative; left: 50%; transform: translateX(-50%); width: min(1040px, calc(100vw - 2 * var(--gutter))); }
+  @media (max-width: 860px) { .machine { grid-template-columns: minmax(0, 1fr); } .side > p { min-height: 0; } }
+</style>

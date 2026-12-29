@@ -31,7 +31,7 @@ const count = (v: string) => list.filter((t) => verdict(t) === v).length;
       ))}
     </ul>
     <p class="fine none" hidden>No result matches that filter.</p>
-    <p class="note warn" style="margin:36px 0 14px">{list.filter(needsSum).length} of the unsettled rules say that no balance exceeds the total supply. Proving that needs a fact about the sum of all balances, which our proof format cannot state yet. See <a href="/roadmap">what comes next</a>.</p>
+    <p class="note warn" style="margin:36px 0 14px">{list.filter(needsSum).length} of the unsettled rules say that no balance exceeds the total supply. A proof can state the total of all balances, but it cannot yet step from that total to one balance.</p>
     <p class="note" style="margin:0 0 112px">We wrote the first rules by hand. A program now proposes more from the names inside a contract, and only those that both free tools fail on join the list. We leave out contracts that hold ether or a main token. A broken rule shows that a contract does not guarantee something. It does not mean that money can be stolen.</p>
   </div>
 </Base>

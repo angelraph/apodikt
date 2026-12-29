@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Stage</title>
+<style>
+  @font-face { font-family: Sans; src: url(/__sans.woff2); font-weight: 400 700; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0d1b22; font-family: Sans, sans-serif; color: #fff; }
+  .bg { position: absolute; inset: 0; background: radial-gradient(1100px 700px at 78% 12%, #17503f 0, transparent 70%), radial-gradient(900px 700px at 10% 95%, #143a48 0, transparent 70%); }
+  .cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .win { position: absolute; left: 192px; top: 32px; width: 1536px; height: 908px; border-radius: 20px; overflow: hidden; background: #f4f7f7; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 50px 120px -30px rgb(0 0 0 / .8); }
+  .top { height: 44px; background: #dfe7e7; display: flex; align-items: center; gap: 9px; padding: 0 18px; }
+  .top i { width: 13px; height: 13px; border-radius: 50%; background: #b6c4c7; }
+  .url { margin: 0 auto; transform: translateX(-30px); background: #f4f7f7; color: #4a5b64; border-radius: 8px; font-size: 17px; padding: 3px 26px; min-width: 520px; text-align: center; }
+  .screen { position: absolute; left: 0; top: 44px; width: 1280px; height: 720px; transform: scale(1.2); transform-origin: 0 0; overflow: hidden; }
+  iframe { position: absolute; inset: 0; width: 1280px; height: 720px; border: 0; background: #f4f7f7; }
+  .hand { position: absolute; left: 0; top: 0; width: 26px; height: 32px; z-index: 9; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .35)); }
+  .ring { position: absolute; width: 44px; height: 44px; margin: -22px; border-radius: 50%; border: 3px solid #0b7a5b; z-index: 8; opacity: 0; }
+  .words { position: absolute; left: 0; right: 0; bottom: 34px; height: 76px; display: grid; place-items: center; z-index: 20; }
+  .words span { font-size: 36px; font-weight: 500; letter-spacing: -.012em; padding: 12px 30px; border-radius: 16px; background: rgb(8 18 23 / .78); white-space: nowrap; }
+  .words:empty { display: none; }
+  .tag { position: absolute; right: 214px; top: 96px; z-index: 21; background: #fdf0d5; color: #4f3a05; font-size: 21px; font-weight: 550; padding: 8px 18px; border-radius: 99px; opacity: 0; transition: opacity .3s; }
+  .tag.on { opacity: 1; }
+  .veil { position: absolute; inset: 0; background: #0d1b22; z-index: 30; pointer-events: none; }
+  .card { position: absolute; inset: 0; z-index: 15; display: grid; place-content: center; justify-items: center; text-align: center; padding-bottom: 60px; opacity: 0; transform: translateY(26px); transition: opacity .55s ease, transform .9s cubic-bezier(.22,1,.36,1); }
+  .card.on { opacity: 1; transform: none; }
+  .card.off { opacity: 0; transform: translateY(-26px); }
+  .card h1 { font-size: 132px; font-weight: 560; letter-spacing: -.045em; line-height: 1.02; margin: 0; max-width: 1500px; }
+  .card h1 em { font-style: normal; color: #5fe0b5; } .card h1 b { font-weight: 560; color: #ff7a5e; }
+  .card p { font-size: 34px; color: #9db3bc; margin: 28px 0 0; }
+  .card img { height: 190px; } .card .small { font-size: 26px; }
+  .bal { display: flex; align-items: baseline; gap: 34px; font-size: 150px; font-weight: 540; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  .bal small { font-size: 34px; letter-spacing: 0; font-weight: 450; color: #9db3bc; }
+  .links { display: flex; gap: 60px; margin-top: 54px; font-size: 32px; } .links span { color: #9db3bc; display: block; font-size: 24px; margin-bottom: 6px; }
+  .show-cards .cam { visibility: hidden; }
+</style>
+<body>
+  <div class="bg"></div>
+  <div class="cam"><div class="win"><div class="top"><i></i><i></i><i></i><span class="url"></span></div><div class="screen">
+    <iframe data-a></iframe><iframe data-b></iframe>
+    <div class="ring"></div>
+    <svg class="hand" viewBox="0 0 26 32"><path d="M3 2v23l6-5.5 4.2 9.3 4.3-1.9-4.2-9.2H22z" fill="#0d1b22" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+  </div></div></div>
+  <div class="tag">The wait is cut</div>
+  <div class="words"></div>
+  <div class="veil"></div>
+</body></html>

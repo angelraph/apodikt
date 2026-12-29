@@ -19,7 +19,7 @@ const short = { ...breakExample.certificate, trace: { constructor_args: "0x", st
     <tr><td><code>(.owner (at stakes k))</code></td><td>the owner field of k’s stake</td></tr>
     <tr><td><code>(forall k (&lt;= (at balances k) cap))</code></td><td>the same for every k</td></tr>
   </tbody></table></div>
-  <p>There is no way yet to talk about the sum of a mapping.</p>
+  <p><code>total(name)</code> stands for every entry of a mapping added up. A proof cannot yet step from a total to a single entry.</p>
   <h2 id="break">A break</h2>
   <p>A break is a list of transactions, run in order against a fresh copy of the contract. These are the last two of a real one:</p>
   <pre tabindex="0"><code>{pretty(short)}</code></pre>

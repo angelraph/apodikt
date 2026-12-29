@@ -5,17 +5,18 @@ const rows = [
   ["Copying someone’s answer", "The sealed fingerprint includes the miner’s own key, and answers are published only after the deadline. A copy arrives too late and does not match.", "None known for answers in the same round."],
   ["Running many accounts", "One share and one winner per task. A tie goes to the account that joined first.", "More accounts can still attempt more tasks at once, which is real work."],
   ["Preparing answers early", "Tasks are picked by a block fingerprint nobody can predict.", "The task list is public, so a miner may solve tasks before they come up. The work is still real."],
+  ["Posting a question you already know the answer to", "Checks sent in by visitors never earn subnet rewards. Only the public list does.", "We choose the public list today. Letting others add to it needs a rule against easy tasks."],
   ["Flooding the judge with fakes", "After a refused answer, a miner’s next answers are checked after everyone else’s.", "An honest mistake has the same cost, and it can lose a task you sealed first."],
   ["Holding an answer until the price rises", "The price stops at three shares, and any rival can claim the task first.", "Weak while there are few miners."],
   ["A certificate built to crash the checker", "Strict format, a 64 KB limit, fixed solver budgets and a separate process with memory and time limits.", "A valid but very hard proof can be refused."],
   ["A proof that is wrong in reality", "Two different solvers, then a comparison against the contract running on a real Ethereum virtual machine. A break always overrides a proof.", "The comparison samples behaviour. It cannot cover everything."],
   ["A dishonest validator", "Every round is published with its answers. Anyone can recompute each judgement and each weight.", "Validators with most of the stake could still agree to cheat, as on any subnet."],
-  ["Showing an answer to only some validators", "Validators publish the certificates they accept.", "This needs more than one validator to help, and sharing between them is not built yet."],
+  ["Showing an answer to only some validators", "Validators publish the certificates they accept.", "A new validator takes over and checks the published history. Sharing answers during a round is not built yet."],
 ];
 ---
 <Base title="Security" description="Known attacks on Apodikt, how each is stopped and what remains open.">
   <div class="wrap">
-    <header class="page-head"><h1>How to cheat, and why it fails</h1><p class="lead">We list the attacks we know, what stops each one and what is still open. If you find another, we want to hear about it.</p></header>
+    <header class="page-head"><h1>How to cheat, and why it fails</h1><p class="lead">We list the attacks we know, what stops each one and what is still open. Two of our own cheats try the first ones <a href="/attacks">in every live round</a>. If you find another, we want to hear about it.</p></header>
     <div class="scroll"><table class="stack">
       <thead><tr><th scope="col">Attack</th><th scope="col">What stops it</th><th scope="col">What is still open</th></tr></thead>
       <tbody>{rows.map(([a, b, c]) => <tr><th scope="row">{a}</th><td data-label="What stops it">{b}</td><td data-label="Still open">{c}</td></tr>)}</tbody>

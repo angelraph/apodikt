@@ -8,7 +8,7 @@ import { PRICE_CAP, PRICE_RISE, TASKS_PER_ROUND, WINDOW } from "../data/site";
     <section class="panel calc">
       <div>
         <h2>What is a task worth?</h2>
-        <p class="fine" style="margin-top:10px">A task gains a quarter of a share for each round it stays unsolved, up to three shares. Move the slider to see it.</p>
+        <p class="fine" style="margin-top:10px">A task gains a quarter of a share for each round it stays unsolved, up to three shares. Rules about money start at three times that. Move the slider to see it.</p>
         <label for="age">Rounds without an answer: <output id="ageout" for="age">0</output></label>
         <input id="age" type="range" min="0" max="12" value="0" data-rise={PRICE_RISE} data-cap={PRICE_CAP} />
       </div>
@@ -22,8 +22,9 @@ import { PRICE_CAP, PRICE_RISE, TASKS_PER_ROUND, WINDOW } from "../data/site";
     </div>
     <section class="sum"><h2>From shares to payment</h2>
       <p>Each round has up to {TASKS_PER_ROUND} tasks. A validator adds up the shares each miner earned in the last {WINDOW} rounds, adds the burned shares, and divides. The result is the set of weights it sends to Bittensor, which turns weights into payments.</p>
-      <pre tabindex="0"><code>task price   = min(3, 1 + 0.25 × rounds unsolved)
+      <pre tabindex="0"><code>task price   = worth × min(3, 1 + 0.25 × rounds unsolved)
 miner weight = miner’s shares ÷ (all paid shares + burned shares)</code></pre>
+      <p>A rule about money, such as “all balances together equal the supply”, has a worth of 3. Every other rule has a worth of 1. The worth is written in the public list before the rule opens.</p>
       <p>The code uses whole numbers only, so everyone who has the public round files gets exactly the same weights. The <code>apodikt recompute</code> command does that check for you.</p>
       <p class="note">Only testnet rounds have run so far, and testnet coins have no value. This page describes the scoring code as built and tested. It is not a promise of earnings.</p>
     </section>

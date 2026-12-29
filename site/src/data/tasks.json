@@ -168,6 +168,53 @@
   "lines": 207
  },
  {
+  "id": "150be4aec2191b26dc233592df2c65457803f01f9b107fe1d04aacb2b5a111e5",
+  "address": "0xd9ea54f5dd84a73a3ef3a8af5a8ab5aa6b680b93",
+  "contract": "Airdrop",
+  "params": "",
+  "rule": "owner != address(0)",
+  "statement": "There is always an owner.",
+  "sha256": "5f0306fcf353dfaf4c5f640955e65db2cbfb41b55ba4338e10ad5ce3af0c5807",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "block_45_for_header_airDropMint_167_188": "(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))",
+     "reentry": "(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))",
+     "state": "(not (= owner 0))"
+    }
+   ],
+   "task": "150be4aec2191b26dc233592df2c65457803f01f9b107fe1d04aacb2b5a111e5",
+   "verdict": "HOLDS"
+  },
+  "lines": 123
+ },
+ {
+  "id": "c4468aa4b95e26687d5e4702ac9a5895073d1fa05cfd1501bac046e8c38131d6",
+  "address": "0x995900a5e755d5BB4bbD7fd0973851DD4E584B68",
+  "contract": "AnySwap",
+  "params": "",
+  "rule": "owner != address(0)",
+  "statement": "There is always an owner.",
+  "sha256": "d4b086aba6a3d8d445cf35197dcd8087d9a3fe9e8690b52387d3e19ff726ce39",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "block_36_for_header_swap_148_279": "(= owner' owner)",
+     "block_53_for_header_register_209_279": "(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))",
+     "reentry": "(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))",
+     "state": "(not (= owner 0))"
+    }
+   ],
+   "task": "c4468aa4b95e26687d5e4702ac9a5895073d1fa05cfd1501bac046e8c38131d6",
+   "verdict": "HOLDS"
+  },
+  "lines": 70
+ },
+ {
   "id": "af9122f6a203644983a75008c29bb2f3a021b14b8a3e7be02f1faec0d3d43619",
   "address": "0x78e90f179d4497ac7750c287406984137737cc17",
   "contract": "CTMinter",
@@ -513,6 +560,131 @@
   "miner": null,
   "certificate": null,
   "lines": 192
+ },
+ {
+  "id": "87d8e75e4e35453b05f1aff8f89937f37eeac16d44269c9225619d9953b9f8cc",
+  "address": "0x69c167f6c3e291756b277cf34c35d5722236cc26",
+  "contract": "DriptoMigration",
+  "params": "address a",
+  "rule": "totalTokensClaimed[a] <= totalDrypToBeClaimed",
+  "statement": "No single entry of totalTokensClaimed is larger than totalDrypToBeClaimed.",
+  "sha256": "50f5367c5f6f954e46705296528986043d29a68d6f86fd7f441ea7d165fa79d1",
+  "free_tool": null,
+  "miner": "BROKEN",
+  "certificate": {
+   "task": "87d8e75e4e35453b05f1aff8f89937f37eeac16d44269c9225619d9953b9f8cc",
+   "trace": {
+    "constructor_args": "0x",
+    "steps": [
+     {
+      "at": "0xc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0",
+      "deploy": "0x61017480600a5f395ff36100246100e45f395f5f6100245f5f73aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5af1506100246101085f395f5f6100245f5f73aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5af15061002461012c5f395f5f6100245f5f73aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5af1506100246101505f395f5f6100245f5f73aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5af150366024146100b457366004146100bc5760015f5260205ff35b325f5260205ff35b7f0000000000000000000000000000000000000000000000001bc16d674ec800005f5260205ff387a3380c000000000000000000000000c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c087a3380c000000000000000000000000b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b287a3380c000000000000000000000000b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b087a3380c000000000000000000000000d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+      "from": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+     },
+     {
+      "data": "0x91a4965e000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000003000000000000000000000000d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0000000000000000000000000b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2000000000000000000000000b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b00000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000265671a83769e0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000001e3ed2fac22",
+      "from": "0xd0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+      "value": 0,
+      "wait": 2592000
+     },
+     {
+      "data": "0x144fa6d7000000000000000000000000c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0",
+      "from": "0xd0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+      "value": 0,
+      "wait": 1
+     },
+     {
+      "data": "0xd518748f0000000000000000000000000000000000000000000000000000000000000001",
+      "from": "0xd0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+      "value": 0,
+      "wait": 0
+     },
+     {
+      "data": "0x48c54b9d",
+      "from": "0xd0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+      "value": 0,
+      "wait": 2592000
+     }
+    ]
+   },
+   "verdict": "BROKEN"
+  },
+  "lines": 299,
+  "bytecode": "0x60806040525f60055f6101000a81548160ff0219169083151502179055505f60065534801561002c575f5ffd5b5060015f8190555061005061004561006e60201b60201c565b61007560201b60201c565b5f60055f6101000a81548160ff021916908315150217905550610138565b5f33905090565b5f60015f9054906101000a900473ffffffffffffffffffffffffffffffffffffffff1690508160015f6101000a81548173ffffffffffffffffffffffffffffffffffffffff021916908373ffffffffffffffffffffffffffffffffffffffff1602179055508173ffffffffffffffffffffffffffffffffffffffff168173ffffffffffffffffffffffffffffffffffffffff167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e060405160405180910390a35050565b611b52806101455f395ff3fe6080604052600436106100eb575f3560e01c80637d5c191411610089578063bc1d92de11610058578063bc1d92de14610296578063c515058b146102d2578063d518748f1461030e578063f2fde38b14610336576100f2565b80637d5c1914146101de57806387a3380c1461021c5780638da5cb5b1461024457806391a4965e1461026e576100f2565b806324600fc3116100c557806324600fc3146101725780632866ed211461018857806348c54b9d146101b25780634fad1883146101c8576100f2565b80630a62d611146100f6578063144fa6d71461012057806318c935cf14610148576100f2565b366100f257005b5f5ffd5b348015610101575f5ffd5b5061010a61035e565b60405161011791906111f2565b60405180910390f35b34801561012b575f5ffd5b506101466004803603810190610141919061127e565b6103fd565b005b348015610153575f5ffd5b5061015c6104bc565b60405161016991906111f2565b60405180910390f35b34801561017d575f5ffd5b506101866104c2565b005b348015610193575f5ffd5b5061019c610584565b6040516101a991906112c3565b60405180910390f35b3480156101bd575f5ffd5b506101c6610596565b005b3480156101d3575f5ffd5b506101dc610a95565b005b3480156101e9575f5ffd5b5061020460048036038101906101ff9190611306565b610c48565b60405161021393929190611331565b60405180910390f35b348015610227575f5ffd5b50610242600480360381019061023d9190611306565b610d5a565b005b34801561024f575f5ffd5b50610258610dad565b6040516102659190611375565b60405180910390f35b348015610279575f5ffd5b50610294600480360381019061028f9190611444565b610dd5565b005b3480156102a1575f5ffd5b506102bc60048036038101906102b79190611306565b610f58565b6040516102c991906111f2565b60405180910390f35b3480156102dd575f5ffd5b506102f860048036038101906102f39190611306565b610f6d565b60405161030591906111f2565b60405180910390f35b348015610319575f5ffd5b50610334600480360381019061032f91906114ec565b610f82565b005b348015610341575f5ffd5b5061035c60048036038101906103579190611306565b61101a565b005b5f60025f9054906101000a900473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff166370a08231306040518263ffffffff1660e01b81526004016103b99190611375565b602060405180830381865afa1580156103d4573d5f5f3e3d5ffd5b505050506040513d601f19601f820116820180604052508101906103f89190611541565b905090565b610405611110565b73ffffffffffffffffffffffffffffffffffffffff16610423610dad565b73ffffffffffffffffffffffffffffffffffffffff1614610479576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610470906115c6565b60405180910390fd5b8060025f6101000a81548173ffffffffffffffffffffffffffffffffffffffff021916908373ffffffffffffffffffffffffffffffffffffffff16021790555050565b60065481565b6104ca611110565b73ffffffffffffffffffffffffffffffffffffffff166104e8610dad565b73ffffffffffffffffffffffffffffffffffffffff161461053e576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610535906115c6565b60405180910390fd5b3373ffffffffffffffffffffffffffffffffffffffff166108fc4790811502906040515f60405180830381858888f19350505050158015610581573d5f5f3e3d5ffd5b50565b60055f9054906101000a900460ff1681565b60025f54036105da576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016105d19061162e565b60405180910390fd5b60025f819055506001151560055f9054906101000a900460ff16151514610636576040517f08c379a000000000000000000000000000000000000000000000000000000000815260040161062d90611696565b60405180910390fd5b5f60035f3373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f2054116106b5576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016106ac90611724565b60405180910390fd5b60035f3373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f205460045f3373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f205410610771576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016107689061178c565b60405180910390fd5b5f60045f3373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f205460035f3373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f20546107f891906117d7565b90505f811161083c576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016108339061187a565b60405180910390fd5b8060025f9054906101000a900473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff166370a08231306040518263ffffffff1660e01b81526004016108979190611375565b602060405180830381865afa1580156108b2573d5f5f3e3d5ffd5b505050506040513d601f19601f820116820180604052508101906108d69190611541565b1015610917576040517f08c379a000000000000000000000000000000000000000000000000000000000815260040161090e90611908565b60405180910390fd5b8060045f3373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f20546109609190611926565b60045f3373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f2081905550806006546109af91906117d7565b60068190555060025f9054906101000a900473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1663a9059cbb33836040518363ffffffff1660e01b8152600401610a11929190611959565b6020604051808303815f875af1158015610a2d573d5f5f3e3d5ffd5b505050506040513d601f19601f82011682018060405250810190610a519190611994565b507ffcd6a0cf5a625280133c034863698c011fa0aefbee7f3be397f86fabd98918523382604051610a83929190611959565b60405180910390a15060015f81905550565b610a9d611110565b73ffffffffffffffffffffffffffffffffffffffff16610abb610dad565b73ffffffffffffffffffffffffffffffffffffffff1614610b11576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610b08906115c6565b60405180910390fd5b60025f9054906101000a900473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1663a9059cbb3360025f9054906101000a900473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff166370a08231306040518263ffffffff1660e01b8152600401610ba99190611375565b602060405180830381865afa158015610bc4573d5f5f3e3d5ffd5b505050506040513d601f19601f82011682018060405250810190610be89190611541565b6040518363ffffffff1660e01b8152600401610c05929190611959565b6020604051808303815f875af1158015610c21573d5f5f3e3d5ffd5b505050506040513d601f19601f82011682018060405250810190610c459190611994565b50565b5f5f5f60035f8573ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f205460045f8673ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f205460045f8773ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f205460035f8873ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f2054610d4d91906117d7565b9250925092509193909250565b60065460045f8373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f20541115610daa57610da96119bf565b5b50565b5f60015f9054906101000a900473ffffffffffffffffffffffffffffffffffffffff16905090565b610ddd611110565b73ffffffffffffffffffffffffffffffffffffffff16610dfb610dad565b73ffffffffffffffffffffffffffffffffffffffff1614610e51576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610e48906115c6565b60405180910390fd5b818190508484905014610e62575f5ffd5b60ff848490501115610e72575f5ffd5b5f5f90505b848490508160ff161015610f51575f85858360ff16818110610e9c57610e9b6119ec565b5b9050602002016020810190610eb19190611306565b90505f670de0b6b3a764000085858560ff16818110610ed357610ed26119ec565b5b90506020020135610ee49190611a19565b90508060035f8473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020015f208190555080600654610f369190611926565b60068190555050508080610f4990611a66565b915050610e77565b5050505050565b6003602052805f5260405f205f915090505481565b6004602052805f5260405f205f915090505481565b610f8a611110565b73ffffffffffffffffffffffffffffffffffffffff16610fa8610dad565b73ffffffffffffffffffffffffffffffffffffffff1614610ffe576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610ff5906115c6565b60405180910390fd5b8060055f6101000a81548160ff02191690831515021790555050565b611022611110565b73ffffffffffffffffffffffffffffffffffffffff16611040610dad565b73ffffffffffffffffffffffffffffffffffffffff1614611096576040517f08c379a000000000000000000000000000000000000000000000000000000000815260040161108d906115c6565b60405180910390fd5b5f73ffffffffffffffffffffffffffffffffffffffff168173ffffffffffffffffffffffffffffffffffffffff1603611104576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016110fb90611afe565b60405180910390fd5b61110d81611117565b50565b5f33905090565b5f60015f9054906101000a900473ffffffffffffffffffffffffffffffffffffffff1690508160015f6101000a81548173ffffffffffffffffffffffffffffffffffffffff021916908373ffffffffffffffffffffffffffffffffffffffff1602179055508173ffffffffffffffffffffffffffffffffffffffff168173ffffffffffffffffffffffffffffffffffffffff167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e060405160405180910390a35050565b5f819050919050565b6111ec816111da565b82525050565b5f6020820190506112055f8301846111e3565b92915050565b5f5ffd5b5f5ffd5b5f73ffffffffffffffffffffffffffffffffffffffff82169050919050565b5f61123c82611213565b9050919050565b5f61124d82611232565b9050919050565b61125d81611243565b8114611267575f5ffd5b50565b5f8135905061127881611254565b92915050565b5f602082840312156112935761129261120b565b5b5f6112a08482850161126a565b91505092915050565b5f8115159050919050565b6112bd816112a9565b82525050565b5f6020820190506112d65f8301846112b4565b92915050565b6112e581611232565b81146112ef575f5ffd5b50565b5f81359050611300816112dc565b92915050565b5f6020828403121561131b5761131a61120b565b5b5f611328848285016112f2565b91505092915050565b5f6060820190506113445f8301866111e3565b61135160208301856111e3565b61135e60408301846111e3565b949350505050565b61136f81611232565b82525050565b5f6020820190506113885f830184611366565b92915050565b5f5ffd5b5f5ffd5b5f5ffd5b5f5f83601f8401126113af576113ae61138e565b5b8235905067ffffffffffffffff8111156113cc576113cb611392565b5b6020830191508360208202830111156113e8576113e7611396565b5b9250929050565b5f5f83601f8401126114045761140361138e565b5b8235905067ffffffffffffffff81111561142157611420611392565b5b60208301915083602082028301111561143d5761143c611396565b5b9250929050565b5f5f5f5f6040858703121561145c5761145b61120b565b5b5f85013567ffffffffffffffff8111156114795761147861120f565b5b6114858782880161139a565b9450945050602085013567ffffffffffffffff8111156114a8576114a761120f565b5b6114b4878288016113ef565b925092505092959194509250565b6114cb816112a9565b81146114d5575f5ffd5b50565b5f813590506114e6816114c2565b92915050565b5f602082840312156115015761150061120b565b5b5f61150e848285016114d8565b91505092915050565b611520816111da565b811461152a575f5ffd5b50565b5f8151905061153b81611517565b92915050565b5f602082840312156115565761155561120b565b5b5f6115638482850161152d565b91505092915050565b5f82825260208201905092915050565b7f4f776e61626c653a2063616c6c6572206973206e6f7420746865206f776e65725f82015250565b5f6115b060208361156c565b91506115bb8261157c565b602082019050919050565b5f6020820190508181035f8301526115dd816115a4565b9050919050565b7f5265656e7472616e637947756172643a207265656e7472616e742063616c6c005f82015250565b5f611618601f8361156c565b9150611623826115e4565b602082019050919050565b5f6020820190508181035f8301526116458161160c565b9050919050565b7f436c61696d696e6720746f6b656e73206e6f742079657420656e61626c65642e5f82015250565b5f61168060208361156c565b915061168b8261164c565b602082019050919050565b5f6020820190508181035f8301526116ad81611674565b9050919050565b7f557365722073686f756c64206f776e20736f6d652044726970746f20746f6b655f8201527f6e73000000000000000000000000000000000000000000000000000000000000602082015250565b5f61170e60228361156c565b9150611719826116b4565b604082019050919050565b5f6020820190508181035f83015261173b81611702565b9050919050565b7f416c6c20746f6b656e7320636c61696d656420616c72656164790000000000005f82015250565b5f611776601a8361156c565b915061178182611742565b602082019050919050565b5f6020820190508181035f8301526117a38161176a565b9050919050565b7f4e487b71000000000000000000000000000000000000000000000000000000005f52601160045260245ffd5b5f6117e1826111da565b91506117ec836111da565b9250828203905081811115611804576118036117aa565b5b92915050565b7f557365722073686f756c64206861766520736f6d652044726970746f20746f6b5f8201527f656e7320726561647920746f20636c61696d0000000000000000000000000000602082015250565b5f61186460328361156c565b915061186f8261180a565b604082019050919050565b5f6020820190508181035f83015261189181611858565b9050919050565b7f546865726520617265206e6f7420656e6f7567682044726970746f20746f6b655f8201527f6e7320746f207472616e73666572000000000000000000000000000000000000602082015250565b5f6118f2602e8361156c565b91506118fd82611898565b604082019050919050565b5f6020820190508181035f83015261191f816118e6565b9050919050565b5f611930826111da565b915061193b836111da565b9250828201905080821115611953576119526117aa565b5b92915050565b5f60408201905061196c5f830185611366565b61197960208301846111e3565b9392505050565b5f8151905061198e816114c2565b92915050565b5f602082840312156119a9576119a861120b565b5b5f6119b684828501611980565b91505092915050565b7f4e487b71000000000000000000000000000000000000000000000000000000005f52600160045260245ffd5b7f4e487b71000000000000000000000000000000000000000000000000000000005f52603260045260245ffd5b5f611a23826111da565b9150611a2e836111da565b9250828202611a3c816111da565b91508282048414831517611a5357611a526117aa565b5b5092915050565b5f60ff82169050919050565b5f611a7082611a5a565b915060ff8203611a8357611a826117aa565b5b600182019050919050565b7f4f776e61626c653a206e6577206f776e657220697320746865207a65726f20615f8201527f6464726573730000000000000000000000000000000000000000000000000000602082015250565b5f611ae860268361156c565b9150611af382611a8e565b604082019050919050565b5f6020820190508181035f830152611b1581611adc565b905091905056fea2646970667358221220f97840663d576a4096717b0f64f36ecd6cc1c90c29711179b23b17dc7513d4f564736f6c63430008270033",
+  "calls": [
+   {
+    "name": "deploy",
+    "args": []
+   },
+   {
+    "name": "addTokenHolders",
+    "args": [
+     {
+      "name": "holderAddresses",
+      "type": "address[]",
+      "value": [
+       "0xd0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0",
+       "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+       "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+      ]
+     },
+     {
+      "name": "tokenAmounts",
+      "type": "uint256[]",
+      "value": [
+       "674443454281374",
+       "1",
+       "2078448528418"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "setToken",
+    "args": [
+     {
+      "name": "token",
+      "type": "address",
+      "value": "0xc0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"
+     }
+    ]
+   },
+   {
+    "name": "enableDisableClaim",
+    "args": [
+     {
+      "name": "enabled",
+      "type": "bool",
+      "value": true
+     }
+    ]
+   },
+   {
+    "name": "claimTokens",
+    "args": []
+   }
+  ]
+ },
+ {
+  "id": "8a566b14d45630715a46e5f248eb5fa27fb835f19fd9e639fc3b6e21cf11d9cc",
+  "address": "0xfb349234ad7e6024c301c5ec684dd072bd8ed23d",
+  "contract": "ERC20Token",
+  "params": "",
+  "rule": "_owner != address(0)",
+  "statement": "There is always an owner.",
+  "sha256": "2e98e50825e95e493197f0c8a152854668f76a121a76a0f39dbd097eea1d27ea",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "state": "(not (= _owner 0))"
+    }
+   ],
+   "task": "8a566b14d45630715a46e5f248eb5fa27fb835f19fd9e639fc3b6e21cf11d9cc",
+   "verdict": "HOLDS"
+  },
+  "lines": 214
  },
  {
   "id": "650cb52db32dac800c6ea153a8d8aa3c510c13084d274d7b92b2b07f2efa7155",
@@ -879,6 +1051,33 @@
   ]
  },
  {
+  "id": "5efd6d4a54108cfcfa3a000fdf26b35c51004619af2d3356ad44244a0f8e17db",
+  "address": "0x9e968e73c8dcd4741790ea3af376b5378dc68224",
+  "contract": "JHETokenSale",
+  "params": "",
+  "rule": "owner != address(0)",
+  "statement": "There is always an owner.",
+  "sha256": "dd855f58f033aec1ac851006ede80a7b7769b15374a9c8325497beea6e0b542e",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "block_174_for_header__transferPayments_464_999": "(and (= owner' owner) (= etherWallet' etherWallet) (= tokenContract' tokenContract) (= tokensSold' tokensSold) (= totalFeeAmount' totalFeeAmount) (= feeDistributions' feeDistributions) (= priceFeed' priceFeed) (= tokenPrice' tokenPrice) (= ethAmount' ethAmount) (= error 0) (=> (not (= owner 0)) (and (= error 0) (not (= owner' 0)))))",
+     "block_199_for_header_transferFunds_586_999": "(and (= tokenContract' tokenContract) (=> (not (= owner 0)) (and (= error 0) (not (= owner' 0)))))",
+     "block_220_for_header_setFeeDistributions_714_999": "(and (= state' state) (= owner' owner) (= etherWallet' etherWallet) (= tokenContract' tokenContract) (= tokensSold' tokensSold) (= totalFeeAmount' totalFeeAmount) (= feeDistributions' feeDistributions) (= priceFeed' priceFeed) (= tokenPrice' tokenPrice) (= _feeWallet' _feeWallet) (= _name' _name) (= _percent' _percent) (= error 0) (not (= owner' 0)) (=> (not (= owner 0)) (and (= error 0) (not (= owner' 0)))))",
+     "block_241_for_header_getTotalFeePercent_827_999": "(and (= state' state) (= owner' owner) (= etherWallet' etherWallet) (= tokenContract' tokenContract) (= tokensSold' tokensSold) (= totalFeeAmount' totalFeeAmount) (= feeDistributions' feeDistributions) (= priceFeed' priceFeed) (= tokenPrice' tokenPrice) (= error 0) (=> (not (= owner 0)) (and (= error 0) (not (= owner' 0)))))",
+     "block_256_for_header_deActivateFeeWallet_887_999": "(and (= state' state) (= owner' owner) (= etherWallet' etherWallet) (= tokenContract' tokenContract) (= tokensSold' tokensSold) (= totalFeeAmount' totalFeeAmount) (= feeDistributions' feeDistributions) (= priceFeed' priceFeed) (= tokenPrice' tokenPrice) (= _feeWallet' _feeWallet) (= error 0) (not (= owner' 0)) (=> (not (= owner 0)) (and (= error 0) (not (= owner' 0)))))",
+     "reentry": "(and (= tokenContract' tokenContract) (=> (not (= owner 0)) (and (= error 0) (not (= owner' 0)))))",
+     "state": "(not (= owner 0))"
+    }
+   ],
+   "task": "5efd6d4a54108cfcfa3a000fdf26b35c51004619af2d3356ad44244a0f8e17db",
+   "verdict": "HOLDS"
+  },
+  "lines": 323
+ },
+ {
   "id": "750eb9b430b316adfc085c50937816261daf7ddd1ce5c91efcc14c25b385a2db",
   "address": "0x8DF619c6f4A07d9E4AD8f3e5eb46cd08e5C44463",
   "contract": "KINGCZ",
@@ -1151,6 +1350,28 @@
   "lines": 328
  },
  {
+  "id": "5d341fd848109cf9cb6978492d3095ad91e75c442bc8860a56e8b4eafac74f74",
+  "address": "0x871728061BB985636D0449c7a5B5B6a6Fc4e287b",
+  "contract": "LimitedSupplyMintingExtension",
+  "params": "",
+  "rule": "totalMinted <= extensionSupply",
+  "statement": "totalMinted never exceeds extensionSupply.",
+  "sha256": "13796691621e71d3a2c51409c57eef66451c76e25aed1bdbcf75c8608a1ab094",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "reentry": "(=> (<= totalMinted extensionSupply) (and (= error 0) (<= totalMinted' extensionSupply')))",
+     "state": "(<= totalMinted extensionSupply)"
+    }
+   ],
+   "task": "5d341fd848109cf9cb6978492d3095ad91e75c442bc8860a56e8b4eafac74f74",
+   "verdict": "HOLDS"
+  },
+  "lines": 486
+ },
+ {
   "id": "3f3d14fb11221c36cdcf0aa866741480664a9307152db893ab3fd1d9cda6782a",
   "address": "0x3be3c62d9f4BB0cFF47421fCE3CC2C2d7be8c1F6",
   "contract": "Love",
@@ -1214,6 +1435,28 @@
   ]
  },
  {
+  "id": "2f15aaafe88442987111e6bc46fda2ddc303deb0fc10d720cb612473044afa76",
+  "address": "0x9272a5d3f8738889b053e0d955c38c3cf4377726",
+  "contract": "MALL_TOKENSWAP",
+  "params": "",
+  "rule": "owner != address(0)",
+  "statement": "There is always an owner.",
+  "sha256": "c9bcd92fdc09167affbfe712f42cc531ce258e932dd586480b900290c2a2ad82",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "reentry": "(=> (not (= owner 0)) (and (= error 0) (not (= owner' 0))))",
+     "state": "(not (= owner 0))"
+    }
+   ],
+   "task": "2f15aaafe88442987111e6bc46fda2ddc303deb0fc10d720cb612473044afa76",
+   "verdict": "HOLDS"
+  },
+  "lines": 83
+ },
+ {
   "id": "cc9c6a0b03002989592dbe0dd447f4babd603c0a16069d875322315d18660055",
   "address": "0xf1175209E05c0D6cab1bf0243031F1959851477E",
   "contract": "MMC",
@@ -1225,6 +1468,29 @@
   "miner": null,
   "certificate": null,
   "lines": 67
+ },
+ {
+  "id": "82129b0c4269d54eee74d8d777170fefb6fee46f30a4ea39036a55c6b316c95d",
+  "address": "0xfe5b81688055e1eda92cc9b15f86b71052f9f7c1",
+  "contract": "MVCStaking",
+  "params": "",
+  "rule": "feePercent <= 1000",
+  "statement": "feePercent never goes above 1000.",
+  "sha256": "46533e2f1cc147d299a6593fbec1eee25a061b96e91e77fc1a3d219f9ae40726",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "block_385_for_header_claimAll_905_1268": "(and (= token' token) (= error 0) (=> (<= feePercent 1000) (and (= error 0) (<= feePercent' 1000))))",
+     "reentry": "(and (= token' token) (= error 0) (=> (<= feePercent 1000) (and (= error 0) (<= feePercent' 1000))))",
+     "state": "(<= feePercent 1000)"
+    }
+   ],
+   "task": "82129b0c4269d54eee74d8d777170fefb6fee46f30a4ea39036a55c6b316c95d",
+   "verdict": "HOLDS"
+  },
+  "lines": 781
  },
  {
   "id": "837dca1f876ae826469f33397c829179def835eb8dda68c5a50678f44c6c0e33",
@@ -1379,6 +1645,48 @@
   "lines": 184
  },
  {
+  "id": "7fc2c51d481f5bdf1d4679293e864f7d7c6f65244ae86be599e16ba6da2ddaab",
+  "address": "0xAe2e5BEaA87C1615aB60F577Dba579d928de81ec",
+  "contract": "POTTER",
+  "params": "",
+  "rule": "buyFee <= 100",
+  "statement": "buyFee never goes above 100.",
+  "sha256": "1b569b6e7cf7101c1ff86b8b7e42414bc764f18c7ac75ddd737ff6fdbb45cce2",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "state": "(<= buyFee 100)"
+    }
+   ],
+   "task": "7fc2c51d481f5bdf1d4679293e864f7d7c6f65244ae86be599e16ba6da2ddaab",
+   "verdict": "HOLDS"
+  },
+  "lines": 179
+ },
+ {
+  "id": "4c17d1cbfc788a735d460dcdb28a9bddc97242264984ca90fe2788e9eb5ecf06",
+  "address": "0xAe2e5BEaA87C1615aB60F577Dba579d928de81ec",
+  "contract": "POTTER",
+  "params": "",
+  "rule": "sellFee <= 100",
+  "statement": "sellFee never goes above 100.",
+  "sha256": "1b569b6e7cf7101c1ff86b8b7e42414bc764f18c7ac75ddd737ff6fdbb45cce2",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "state": "(<= sellFee 100)"
+    }
+   ],
+   "task": "4c17d1cbfc788a735d460dcdb28a9bddc97242264984ca90fe2788e9eb5ecf06",
+   "verdict": "HOLDS"
+  },
+  "lines": 179
+ },
+ {
   "id": "3b82e7efa3621c1e5c5d4b48578b7e89889525c746f7d6f8e3f7b125481826f0",
   "address": "0xb7388A6f0b85F9ca98dB9C2737Cf0e1D93E0A212",
   "contract": "PlanetGPT",
@@ -1484,6 +1792,55 @@
   "miner": null,
   "certificate": null,
   "lines": 211
+ },
+ {
+  "id": "c336e7d84cbc4e8b45ee2a37ae834c51753a9968694bba33218abd20b9899855",
+  "address": "0xd1fc91c440420ad5f7d1147e66bea3a25db68b0d",
+  "contract": "SCXGovernance",
+  "params": "address a",
+  "rule": "amountBurnt[a] <= totalBurnt",
+  "statement": "No single entry of amountBurnt is larger than totalBurnt.",
+  "sha256": "7a12a312ea4ec0dad1e84312b38ce9ba0099a82a99df28d4827da4deb15a0cc4",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "block_491_return_function_getInfo__987_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "block_495_if_header_getInfo_983_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "block_496_if_true_getInfo_982_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "block_497_getInfo_986_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "block_504_return_function_getTokenInfo__1033_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "block_518_return_function__increaseOwnership__1100_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "block_521__increaseOwnership_1099_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "block_525_return_burnSCX_845_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "block_526_return_function_burnSCX__1140_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_492": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_493": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_494": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_498": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_499": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_505": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_506": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_522": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_527": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "nondet_call_528": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "reentry": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "state": "(forall key_a (<= (at amountBurnt key_a) totalBurnt))",
+     "summary_165_function_getInfo__987_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "summary_166_function_getInfo__987_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "summary_167_function_getTokenInfo__1033_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "summary_168_function_getTokenInfo__1033_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "summary_171_function__increaseOwnership__1100_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "summary_172_function_burnSCX__1140_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "summary_173_function_burnSCX__1140_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))",
+     "summary_529_function__increaseOwnership__1100_1155": "(=> (forall key_a (<= (at amountBurnt key_a) totalBurnt)) (and (= error 0) (forall key_a (<= (at amountBurnt' key_a) totalBurnt'))))"
+    }
+   ],
+   "task": "c336e7d84cbc4e8b45ee2a37ae834c51753a9968694bba33218abd20b9899855",
+   "verdict": "HOLDS"
+  },
+  "lines": 695
  },
  {
   "id": "612c7ef5f8abf25d488e087c3f9870c25ade206559fddb6e9536075f9a25ebb2",
@@ -1649,6 +2006,27 @@
   "miner": null,
   "certificate": null,
   "lines": 51
+ },
+ {
+  "id": "e463fec037741e6f8feffe82542a34bba90486de8f6dd8f3d5ce5008afcfd2a0",
+  "address": "0xe1a2EBFdc8B80ef283133afD0088c4455Ae9ee50",
+  "contract": "TWITTER",
+  "params": "",
+  "rule": "buyFee <= 100",
+  "statement": "buyFee never goes above 100.",
+  "sha256": "dec59584f610bc5a5114a39869d0dbf3284b2573fd15da084d14359f86fe79ba",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "state": "(<= buyFee 100)"
+    }
+   ],
+   "task": "e463fec037741e6f8feffe82542a34bba90486de8f6dd8f3d5ce5008afcfd2a0",
+   "verdict": "HOLDS"
+  },
+  "lines": 178
  },
  {
   "id": "b01feed688d0ed2858c09426dc4583a4c65dd679b3fb6421ee00da461f723d8d",
@@ -1972,6 +2350,142 @@
     ]
    }
   ]
+ },
+ {
+  "id": "0563d1fc3de9c03dc6cb4052cedef0074488e6f2c6391fc4bb02b392a58b82f3",
+  "address": "0xc356e4c7f8aa8445c0200da05ea909db46077219",
+  "contract": "TroyCoin",
+  "params": "uint256 a",
+  "rule": "bet[a].actor != address(0) || bet[a].timestamp == 0",
+  "statement": "A bet entry without actor has no timestamp.",
+  "sha256": "5c4e6b59ae1e12d45c2196805167ae10d4a0b4c032638a0bf4b2e119bde8e50d",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "block_146_return_place_bet_151_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_147_return_function_place_bet__536_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_152_return_place_bet_token_151_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_153_return_function_place_bet_token__698_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_166_return_function_sendComissions__822_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_170_sendComissions_821_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_176_return_win_117_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_177_return_function_win__951_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_181_win_950_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_183_if_header_win_904_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_184_if_true_win_892_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_185_if_false_win_903_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_186_win_950_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_188_if_header_win_947_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_189_if_true_win_935_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_190_if_false_win_946_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_191_win_950_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_200_return_unstuck_eth_131_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_201_return_function_unstuck_eth__1022_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_206_return_unstuck_tokens_131_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "block_207_return_function_unstuck_tokens__1066_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_154": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_155": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_156": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_171": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_172": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_173": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_182": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_187": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_202": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_208": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_209": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "nondet_call_210": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "reentry": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "state": "(forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0)))",
+     "summary_148_function_sendComissions__822_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_157_function_sendComissions__822_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_52_function_place_bet__536_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_53_function_place_bet__536_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_54_function_place_bet_token__698_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_55_function_place_bet_token__698_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_58_function_sendComissions__822_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_59_function_win__951_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_60_function_win__951_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_63_function_unstuck_eth__1022_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_64_function_unstuck_eth__1022_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_65_function_unstuck_tokens__1066_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))",
+     "summary_66_function_unstuck_tokens__1066_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.timestamp (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.timestamp (at bet' key_a)) 0)))))"
+    }
+   ],
+   "task": "0563d1fc3de9c03dc6cb4052cedef0074488e6f2c6391fc4bb02b392a58b82f3",
+   "verdict": "HOLDS"
+  },
+  "lines": 263
+ },
+ {
+  "id": "9031963d33076539497667bc0314220b9952ee14e5bbc2a61a8071a21afcc928",
+  "address": "0xc356e4c7f8aa8445c0200da05ea909db46077219",
+  "contract": "TroyCoin",
+  "params": "uint256 a",
+  "rule": "bet[a].actor != address(0) || bet[a].value == 0",
+  "statement": "A bet entry without actor has no value.",
+  "sha256": "5c4e6b59ae1e12d45c2196805167ae10d4a0b4c032638a0bf4b2e119bde8e50d",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "block_146_return_place_bet_151_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_147_return_function_place_bet__536_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_152_return_place_bet_token_151_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_153_return_function_place_bet_token__698_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_166_return_function_sendComissions__822_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_170_sendComissions_821_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_176_return_win_117_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_177_return_function_win__951_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_181_win_950_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_183_if_header_win_904_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_184_if_true_win_892_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_185_if_false_win_903_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_186_win_950_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_188_if_header_win_947_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_189_if_true_win_935_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_190_if_false_win_946_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_191_win_950_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_200_return_unstuck_eth_131_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_201_return_function_unstuck_eth__1022_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_206_return_unstuck_tokens_131_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "block_207_return_function_unstuck_tokens__1066_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_154": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_155": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_156": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_171": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_172": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_173": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_182": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_187": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_202": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_208": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_209": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "nondet_call_210": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "reentry": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "state": "(forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0)))",
+     "summary_148_function_sendComissions__822_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_157_function_sendComissions__822_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_52_function_place_bet__536_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_53_function_place_bet__536_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_54_function_place_bet_token__698_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_55_function_place_bet_token__698_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_58_function_sendComissions__822_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_59_function_win__951_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_60_function_win__951_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_63_function_unstuck_eth__1022_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_64_function_unstuck_eth__1022_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_65_function_unstuck_tokens__1066_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))",
+     "summary_66_function_unstuck_tokens__1066_1092": "(=> (forall key_a (or (not (= (.actor (at bet key_a)) 0)) (= (.value (at bet key_a)) 0))) (and (= error 0) (forall key_a (or (not (= (.actor (at bet' key_a)) 0)) (= (.value (at bet' key_a)) 0)))))"
+    }
+   ],
+   "task": "9031963d33076539497667bc0314220b9952ee14e5bbc2a61a8071a21afcc928",
+   "verdict": "HOLDS"
+  },
+  "lines": 263
  },
  {
   "id": "9090a67c3b50b3ea0d169fc6cd2e3e4e0b8f1ea3994dee5df2f0657b28859713",
@@ -2372,6 +2886,30 @@
   "miner": null,
   "certificate": null,
   "lines": 211
+ },
+ {
+  "id": "af5451f7b3cf685983d73f32bc12bb36ed32861bcfda55404fe45515206f47c7",
+  "address": "0xcb16e15522c85f7cfc311a767e05eebca88de5d9",
+  "contract": "transferPool",
+  "params": "",
+  "rule": "owner != address(0)",
+  "statement": "There is always an owner.",
+  "sha256": "7c9fba06dcabd7f7fea5e5de1b064fc6aae054cb84250a2d1787a82ed1f333dd",
+  "free_tool": null,
+  "miner": "HOLDS",
+  "certificate": {
+   "invariants": [
+    {
+     "block_38_for_header_transferETH_127_282": "(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))",
+     "block_47_for_header_transferToken_211_282": "(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))",
+     "reentry": "(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))",
+     "state": "(not (= owner 0))"
+    }
+   ],
+   "task": "af5451f7b3cf685983d73f32bc12bb36ed32861bcfda55404fe45515206f47c7",
+   "verdict": "HOLDS"
+  },
+  "lines": 62
  },
  {
   "id": "0a28083040d9d13d5aa61e0cd878951f8cdfaad38f44d86465352e5f3b2749a7",

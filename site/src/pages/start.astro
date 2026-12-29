@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Machine from "../components/Machine.astro";
 import Verdict from "../components/Verdict.astro";
 import { breakExample as b, slug } from "../data/tasks";
 const next = [["/verify", "See a rule break", "Run a real example. It takes about ten seconds."], ["/how-it-works", "See how a round works", "From question to payment, step by step."], ["/glossary", "Look up a word", "Every technical term, in plain language."]];
@@ -16,7 +17,8 @@ const next = [["/verify", "See a rule break", "Run a real example. It takes abou
         <div class="panel"><Verdict is="HOLDS" /><p>A complete argument that no order of buttons, ever, can release a free drink.</p></div>
         <div class="panel"><Verdict is="BROKEN" /><p>The exact buttons that do release one, so you can press them yourself and see.</p></div>
       </div>
-      <p>Both answers are useful, and neither one asks you to trust anybody.</p>
+      <p>Both answers are useful, and neither one asks you to trust anybody. Try it on this toy machine:</p>
+      <Machine />
     </section>
 
     <section><h2>A smart contract is that machine</h2>

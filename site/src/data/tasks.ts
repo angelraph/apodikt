@@ -27,5 +27,5 @@ export const breakExample = tasks.find((t) => t.contract === "FlipBattle" && t.m
 
 export { ether, person, show } from "./show";
 
-/** "No balance exceeds the supply" needs a fact about the sum of all balances, which proofs cannot state yet. */
+/** "No balance exceeds the supply" needs a step from the total to one balance, which proofs cannot make yet. */
 export const needsSum = (t: Task) => verdict(t) === "OPEN" && /(balance|saved|staked).*<=.*supply/i.test(t.rule);

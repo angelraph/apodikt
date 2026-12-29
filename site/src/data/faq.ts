@@ -6,8 +6,8 @@ export const faq: { name: string; items: { q: string; a: string[] }[] }[] = [
     items: [
       { q: "What does Apodikt do?", a: ["You give it a smart contract and one rule the contract must never break. It returns either a proof that the rule always holds, or the exact transactions that break it."] },
       { q: "Do I need to know crypto to follow this site?", a: ["No. Start with <a href='/start'>New here</a>, which explains the idea with an everyday example. The <a href='/glossary'>glossary</a> covers every technical word we use."] },
-      { q: "Do I need a wallet or an account?", a: ["No. Everything on this site is open. You can read results, replay a break and download the evidence without signing in to anything."] },
-      { q: "Can I use it now?", a: ["The checker, the command-line tool and the results on this site are real and work today. The Bittensor subnet runs on testnet as number 790. For now we operate its only miner and its only validator, on a server that stays on. <a href='/roadmap'>Status and roadmap</a> lists exactly what is and is not running."] },
+      { q: "Do I need a wallet or an account?", a: ["No. Everything on this site is open. You can send in a contract, replay a break and download the evidence without signing in to anything."] },
+      { q: "Can I use it now?", a: ["The checker, the command-line tool and the results on this site are real and work today. The Bittensor subnet runs on testnet as number 790. For now we operate every miner and validator on it, on a server that stays on. <a href='/roadmap'>Status and roadmap</a> lists exactly what is and is not running."] },
       { q: "What does it cost?", a: ["Checking a contract yourself with the open-source tool is free. Sending a contract to the subnet is free too. There is no paid product yet and no token to buy. <a href='/pitch'>The pitch</a> shows the prices we have in mind."] },
     ],
   },
@@ -44,7 +44,8 @@ export const faq: { name: string; items: { q: string; a: string[] }[] }[] = [
     name: "Contracts",
     items: [
       { q: "Which contracts can be checked?", a: ["Solidity contracts that compile with version 0.8.39 and avoid a few features the model cannot describe, such as inline assembly. When a contract is not supported, the tool says so. It never guesses."] },
-      { q: "How do I write a rule?", a: ["As a short true-or-false line in Solidity, such as <code>balances[a] &lt;= totalSupply</code>. The rule is added to an otherwise unmodified copy of the contract. The <a href='/docs'>get started guide</a> has a full example."] },
+      { q: "How do I write a rule?", a: ["As a short true-or-false line in Solidity, such as <code>balances[a] &lt;= totalSupply</code>. Write <code>total(balances)</code> for all entries added up. The rule is added to a copy of the contract. The <a href='/docs'>get started guide</a> has a full example."] },
+      { q: "Who can see the code I send in?", a: ["Everyone. Miners have to read it to work on it, and each check gets a public page. Do not send code you want to keep private."] },
       { q: "Where do the contracts on this site come from?", a: ["They are published, verified contracts from Ethereum mainnet. We store each one’s address and a fingerprint of its source, so you can confirm that nothing was changed.", "A program reads published contracts and proposes rules from the names inside them, such as “tokens sold never pass the limit”. We keep a rule only if two free tools fail to settle it and the contract holds no ether or main token when we add it."] },
     ],
   },
