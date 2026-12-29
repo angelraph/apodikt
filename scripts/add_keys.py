@@ -10,11 +10,16 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from types import SimpleNamespace
 
 import bittensor as bt
 from bittensor import storage as st
 
 S = st.SubtensorModule
+
+
+def unlocked(key, wallet: bt.Wallet) -> SimpleNamespace:
+    return SimpleNamespace(coldkey=key, coldkeypub=key, hotkey=wallet.hotkey, hotkeypub=wallet.hotkey)
 
 
 async def main() -> None:
@@ -58,17 +63,17 @@ async def main() -> None:
             print("Nothing was spent.")
             return
         key = owner.unlock_coldkey()
-        for w in wallets.values():
-            w._coldkey = key  # one password for all of them
+        # Bittensor opens the key file again for every transaction, unless it gets the open key itself.
+        ready = {n: unlocked(key, w) for n, w in wallets.items()}
         for name in todo:
             price = int(await net.query(S.Burn, [args.netuid])) / 1e9
             if price > args.most:
                 raise SystemExit(f"The price is now {price} test TAO, so {name} was left out.")
-            result = await net.execute(bt.BurnedRegister(netuid=args.netuid), wallets[name])
+            result = await net.execute(bt.BurnedRegister(netuid=args.netuid), ready[name])
             print(f"{name}: {'has a place, ' + wallets[name].hotkey.ss58_address if result.success else result.message}", flush=True)
         if backed:
             address = wallets[backed].hotkey.ss58_address
-            result = await net.execute(bt.AddStake(hotkey_ss58=address, netuid=args.netuid, amount_tao=float(amount), slippage_protection=False), owner)
+            result = await net.execute(bt.AddStake(hotkey_ss58=address, netuid=args.netuid, amount_tao=float(amount), slippage_protection=False), ready[backed])
             print(f"stake on {backed}: {'ok' if result.success else result.message}")
     print("Done.")
 
