@@ -32,7 +32,7 @@ from apodikt.params import deadline, round_of, start
 from .miner import Vault, published_rounds, serve
 
 log = logging.getLogger("attack")
-KEEP = 3000  # log lines kept
+KEEP = 2000  # rounds kept in the diary
 
 FAKES = {
     "a proof that says nothing": {"verdict": "HOLDS", "invariants": [{"state": "true"}]},
@@ -63,17 +63,41 @@ def fake(trick: str, task: str, stolen: dict | None) -> dict | None:
 
 
 class Diary:
-    """What the cheats tried, for the website."""
+    """Every attempt, and what came of it, as one public file for the website."""
 
-    def __init__(self, path: str):
+    def __init__(self, path: str, keys: dict[str, str]):
         self.path = Path(path)
-        self.rows = json.loads(self.path.read_text()) if self.path.exists() else []
+        old = json.loads(self.path.read_text()) if self.path.exists() else {}
+        self.keys, self.rounds = keys, old.get("rounds", [])
 
-    def add(self, **row) -> None:
-        self.rows = [*self.rows, row][-KEEP:]
+    def save(self) -> None:
         part = self.path.with_suffix(".part")
-        part.write_text(json.dumps(self.rows))
+        part.write_text(json.dumps({"keys": self.keys, "rounds": self.rounds[-KEEP:]}))
         os.replace(part, self.path)
+
+    def add(self, now: int, who: str, tried: dict[int, str], sealed: str) -> None:
+        """A later attempt in the same slot replaces the earlier one, as it does on chain."""
+        if not self.rounds or self.rounds[-1]["round"] != now:
+            self.rounds.append({"round": now, "copycat": {}, "forger": {}, "sealed": []})
+        row = self.rounds[-1]
+        row[who].update({str(slot): {"trick": t} for slot, t in tried.items()})
+        row["sealed"].append(sealed)
+        self.save()
+
+    def settle(self, history: list[dict]) -> None:
+        """Copy the validator's words for each attempt, and what it paid."""
+        records = {r["round"]: r for r in history}
+        for row in self.rounds:
+            record = records.get(row["round"])
+            if record is None or "paid" in row:
+                continue
+            row["paid"] = {n: record["paid"].get(h, 0) for n, h in self.keys.items()}
+            for who in ("copycat", "forger"):
+                said = {str(a["slot"]): a["result"] for a in record["answers"] if a["hotkey"] == self.keys[who]}
+                for slot, one in row[who].items():
+                    one["ok"] = bool(said.get(slot, {}).get("ok"))
+                    one["reason"] = said[slot]["reason"] if slot in said else "the certificate does not match the seal"
+        self.save()
 
 
 async def forger(net, args, wallet, vault: Vault, diary: Diary, now: int, tasks: list[str], history: list[dict]) -> None:
@@ -98,7 +122,7 @@ async def forger(net, args, wallet, vault: Vault, diary: Diary, now: int, tasks:
     done = await chain.seal(net, wallet, args.netuid, seals)
     log.info("round %s: forger sealed %s fakes: %s", now, len(seals), done.extrinsic_id or done.message)
     if done.success:
-        diary.add(round=now, who="forger", tried=tried, sealed=done.extrinsic_id)
+        diary.add(now, "forger", tried, done.extrinsic_id)
 
 
 async def copycat(net, args, wallet, vault: Vault, diary: Diary, now: int, tasks: list[str], history: list[dict]) -> None:
@@ -111,7 +135,7 @@ async def copycat(net, args, wallet, vault: Vault, diary: Diary, now: int, tasks
         done = await chain.seal(net, wallet, args.netuid, seals)
         log.info("round %s: copycat sent an old answer again: %s", now, done.extrinsic_id or done.message)
         if done.success:
-            diary.add(round=now, who="copycat", tried={late: "an old answer, sent again"}, sealed=done.extrinsic_id)
+            diary.add(now, "copycat", {late: "an old answer, sent again"}, done.extrinsic_id)
     copied: dict[int, str] = {}
     while (block := await net.block()) < deadline(now) - 2:
         found = {s.slot: s.commitment for s in await chain.sealed(net, args.netuid, [args.victim], list(range(len(tasks))), start(now), block)}
@@ -120,7 +144,7 @@ async def copycat(net, args, wallet, vault: Vault, diary: Diary, now: int, tasks
             log.info("round %s: copycat copied slots %s: %s", now, sorted(found), done.extrinsic_id or done.message)
             if done.success:
                 new = {s: "the honest miner's sealed answer" for s in found if found[s] != copied.get(s)}
-                diary.add(round=now, who="copycat", tried=new, sealed=done.extrinsic_id)
+                diary.add(now, "copycat", new, done.extrinsic_id)
                 copied = found
         await asyncio.sleep(10)
     if not copied:
@@ -141,7 +165,7 @@ async def run(args) -> None:
     wallets = {n: bt.Wallet(getattr(args, n)) for n in ("copycat", "forger")}
     folder = Path(args.folder)
     vaults = {n: Vault(folder / n) for n in wallets}
-    diary = Diary(args.log)
+    diary = Diary(args.log, {"honest": args.victim, **{n: w.hotkey.ss58_address for n, w in wallets.items()}})
     for n, port in (("copycat", args.port), ("forger", args.port + 1)):
         serve(vaults[n], port)
     async with chain.connect(args.network) as net:
@@ -173,6 +197,7 @@ async def run(args) -> None:
                 await asyncio.sleep(15)
                 continue
             last = now
+            diary.settle(history)
             tasks = list(ledger.plan(corpus.at(now)[0], history, await chain.block_hash(net, start(now))))
             await asyncio.gather(
                 forger(net, args, wallets["forger"], vaults["forger"], diary, now, tasks, history),

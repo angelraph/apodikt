@@ -35,8 +35,14 @@ def test_a_copied_seal_does_not_fit_the_copycat():
     assert score.commitment("honest", 7, "ab", "HOLDS", digest) != score.commitment("copycat", 7, "ab", "HOLDS", digest)
 
 
-def test_diary_survives_a_restart(tmp_path):
-    path = tmp_path / "attacks.json"
-    attack.Diary(path).add(round=1, who="forger", tried={0: "x"}, sealed="1-1")
-    attack.Diary(path).add(round=2, who="copycat", tried={5: "y"}, sealed="2-1")
-    assert [r["round"] for r in json.loads(path.read_text())] == [1, 2]
+def test_diary_keeps_the_validators_words(tmp_path):
+    path, keys = tmp_path / "attacks.json", {"honest": "h", "copycat": "c", "forger": "f"}
+    attack.Diary(path, keys).add(1, "forger", {0: "x"}, "1-1")
+    diary = attack.Diary(path, keys)  # after a restart
+    diary.add(1, "copycat", {5: "old"}, "1-2")
+    diary.add(1, "copycat", {5: "copy"}, "1-3")
+    diary.settle([{"round": 1, "paid": {"h": 7}, "answers": [{"hotkey": "f", "slot": 0, "result": {"ok": False, "reason": "no"}}]}])
+    (row,) = json.loads(path.read_text())["rounds"]
+    assert row["forger"]["0"] == {"trick": "x", "ok": False, "reason": "no"}
+    assert row["copycat"]["5"] == {"trick": "copy", "ok": False, "reason": "the certificate does not match the seal"}
+    assert row["paid"] == {"honest": 7, "copycat": 0, "forger": 0} and row["sealed"] == ["1-1", "1-2", "1-3"]

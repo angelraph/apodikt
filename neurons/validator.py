@@ -49,7 +49,8 @@ def catch_up(url: str, book: ledger.Ledger) -> None:
     Which tasks open next follows from the history, so validators need the same one.
     Every certificate is judged again here and every weight worked out again.
     """
-    from apodikt.cli import fetch_records, main as cli
+    from apodikt.cli import fetch_records
+    from apodikt.cli import main as cli
 
     while True:
         known = {r["round"] for r in book.rounds()}
