@@ -6,10 +6,13 @@ contract Savings {
     /// @custom:apodikt total(deposits) == totalDeposits
     mapping(address => uint256) public deposits;
 
-    /// @custom:apodikt (address a) deposits[a] <= totalDeposits
+    /// @custom:apodikt totalDeposits <= LIMIT
     uint256 public totalDeposits;
 
+    uint256 public constant LIMIT = 100 ether;
+
     function deposit() external payable {
+        require(totalDeposits + msg.value <= LIMIT, "the box is full");
         deposits[msg.sender] += msg.value;
         totalDeposits += msg.value;
     }

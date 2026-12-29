@@ -132,3 +132,20 @@ def test_only_simple_total_rules_are_read():
     for rule in ("total(b) == total(c)", "supply == total(b)", "total(b) == x || true", "!(total(b) == x)", "total(b) >= x"):
         with pytest.raises(Unsupported):
             totals.expand(rule)
+
+
+def test_the_tag_of_the_github_check_is_allowed_but_the_name_is_not():
+    code = "contract C { mapping(address => uint256) b; uint256 t; function f() external { b[msg.sender] += 1; t += 1; } %s }"
+    for extra, fine in (("/// @custom:apodikt total(b) == t\n uint256 x;", True), ("uint256 apodiktSum;", False),
+                        ('string s = "/*"; uint256 apodiktSum; string e = "*/";', False)):
+        try:
+            totals.track(code % extra, "C", "b")
+            assert fine, extra
+        except Unsupported as err:
+            assert not fine and "reserved" in str(err), (extra, err)
+
+
+def test_assembly_cannot_hide_between_strings():
+    trick = 'contract C { string s = "/*"; uint256 x; function f() external { assembly { sstore(1, 5) } } string e = "*/"; }'
+    with pytest.raises(Unsupported):
+        compile_task(with_rule(trick, "C", "x == 0", ""), "C")

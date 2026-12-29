@@ -142,7 +142,8 @@ def _span(node) -> tuple[int, int]:
 
 def track(source: str, contract: str, name: str) -> str:
     """The same contract with a running total of `name` kept beside it."""
-    if "apodikt" in source.lower():
+    # The tag of our GitHub check is fine: "@" cannot appear in code, only in comments and text.
+    if "apodikt" in source.lower().replace("@custom:apodikt", ""):
         raise _unsupported("the name apodikt is reserved")
     if re.search(r"\b(delegatecall|callcode|assembly)\b", source):
         raise _unsupported("code that may write to any storage slot cannot be tracked")

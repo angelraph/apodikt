@@ -99,10 +99,24 @@ def to_smt(text: str) -> str | None:
         return None
 
 
+def _with_values(code: str) -> str:
+    """Write each number constant as its value, which is how the compiler reads it."""
+    found: dict[str, set[str]] = {}
+    for m in re.finditer(r"\bu?int\d*\s+([^;={}()]*\bconstant\b[^;={}()]*)=([^;]+);", code):
+        name = [w for w in m[1].split() if w not in ("public", "private", "internal", "constant", "override")]
+        value = re.sub(r"\b10\s*\*\*\s*(\d{1,2})\b", lambda p: str(10 ** int(p[1])), m[2])
+        if len(name) == 1:
+            found.setdefault(name[0], set()).add(value.strip())
+    for name, values in found.items():
+        if len(values) == 1 and re.fullmatch(r"\d[\d_]*(e\d+)?(\s+[a-z]+)?", value := next(iter(values))):
+            code = re.sub(rf"(?<![\w.]){name}\b(?!\s*=[^=])", value, code)
+    return code
+
+
 def rules(source: str) -> list[str]:
     """The rules as formulas; rule parameters become `forall`."""
     out = []
-    code = _strip_comments(source)
+    code = _with_values(_strip_comments(source))
     for m in re.finditer(r"\bassert\s*\((.*?)\)\s*;", code, flags=re.S):
         text = to_smt(m.group(1))
         if text is None:
@@ -122,7 +136,7 @@ def candidates(source: str, ints: list[str], bools: list[str], maps: dict[str, s
     facts += [f"(= {a} 0)" for a in ints] + [f"(> {a} 0)" for a in ints]
     for n in {int(n) for r in facts for n in re.findall(r"\(mod \w+ (\d+)\)", r)}:  # "only every second id is used"
         facts += [f"(= (mod {a} {n}) {left})" for a in ints for left in range(min(n, 8))]
-    for m in re.finditer(r"\brequire\s*\(([^;]*?)(?:,\s*[\"'][^;]*)?\)\s*;", _strip_comments(source), flags=re.S):
+    for m in re.finditer(r"\brequire\s*\(([^;]*?)(?:,\s*[\"'][^;]*)?\)\s*;", _with_values(_strip_comments(source)), flags=re.S):
         facts += [r for part in m.group(1).split("&&") if (r := to_smt(part))]
     guarded = [f"(or {b} {f})" for b in bools for f in facts[:60]]
     guarded += [f"(or (not {b}) {f})" for b in bools for f in facts[:60]]

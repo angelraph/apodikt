@@ -47,10 +47,22 @@ def catch_up(url: str, book: ledger.Ledger) -> None:
     """Take over the rounds we missed from another validator, but only if they check out.
 
     Which tasks open next follows from the history, so validators need the same one.
-    Every certificate is judged again here and every weight worked out again.
+    Every certificate is judged here once, and every weight is worked out again.
     """
     from apodikt.cli import fetch_records
-    from apodikt.cli import main as cli
+
+    path = book.folder / "judged.json"  # our own verdicts, so a restart is quick
+    seen: dict[str, dict] = json.loads(path.read_text()) if path.exists() else {}
+
+    def judge(batch: list[tuple[str, dict]]) -> list[dict]:
+        out = []
+        for task_id, cert in batch:
+            key = f"{task_id}|{certificate.digest(cert)}" if cert else ""
+            if key not in seen:
+                seen[key] = certificate.judge_safely(corpus.load(task_id), cert, seconds=3600)
+                path.write_text(json.dumps(seen))
+            out.append(seen[key])
+        return out
 
     while True:
         known = {r["round"] for r in book.rounds()}
@@ -58,11 +70,13 @@ def catch_up(url: str, book: ledger.Ledger) -> None:
         fresh = sorted({r["round"] for r in book.rounds()} - known)
         if not fresh:
             return
-        log.info("checking the history of %s, %s new rounds", url, len(fresh))
-        if cli(["recompute", str(book.folder)]):
+        log.info("checking %s new rounds from %s", len(fresh), url)
+        problems = ledger.replay(book, corpus.at, judge, worth=corpus.worth)
+        if problems:
             for n in fresh:
                 (book.folder / "rounds" / f"{n}.json").unlink()
-            raise SystemExit(f"the history published at {url} does not check out")
+            raise SystemExit(f"the history published at {url} does not check out: {problems[0]}")
+        log.info("the history checks out: %s rounds, %s certificates", len(known) + len(fresh), len(seen))
 
 
 class Validator:

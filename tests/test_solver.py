@@ -79,3 +79,13 @@ def test_split_proof_across_untrusted_calls():
     found = [solver._split(task, q, [], float("inf")) for q in task.queries]
     assert all(found) and len(found[0]) > 3
     assert certificate.judge(task, {"task": task.task_id, "verdict": "HOLDS", "invariants": found})["ok"]
+
+
+def test_named_constants_are_read_as_their_value():
+    code = "contract C { uint256 public constant LIMIT = 100 ether; uint constant TOP = 10 ** 3; uint constant TWO = 2 * TOP; uint256 n;" \
+           " function f(uint256 v) external { require(n + v <= LIMIT); n += v; } function r() public view { assert(n <= LIMIT); } }"
+    assert solver.rules(code) == ["(<= n 100000000000000000000)"]
+    assert "constant TOP = " in solver._with_values(code) and "2 * 1000" in solver._with_values(code)
+    two = "contract A { uint constant X = 1; } contract C { uint constant X = 2; uint n; function r() public view { assert(n <= X); } }"
+    assert solver.rules(two) == ["(<= n X)"]  # which one is meant is not clear, so leave the name
+    assert solver.prove(compile_task("pragma solidity ^0.8.0; " + code), seconds=30)
