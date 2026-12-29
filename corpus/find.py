@@ -92,7 +92,8 @@ def propose(source: str, storage: dict) -> list[tuple[str, str, str]]:
     for name, kind in seen.items():  # rules about money come first
         total = supply_of(name, [*numbers, *sorted(fixed)]) if kind["label"].endswith("uint256)") else None
         if total and re.fullmatch(r"mapping\(address => uint256\)", kind["label"]):
-            out.append(("", f"total({name}) == {total}", f"All {name} together are exactly {total}."))
+            out.append(("", f"total({name}) == {total}", ("Tokens never appear from nowhere, and none go missing." if "supply" in words(total)
+                                                              else f"All {name} together are exactly {total}.")))
     for a, b in pairs([*numbers, *sorted(fixed)], fixed):
         if not (words(a) | words(b)) & NARROW:
             out.append(("", f"{a} <= {b}", f"{a} never exceeds {b}."))
