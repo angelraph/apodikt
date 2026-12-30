@@ -8,9 +8,9 @@ const rows = [
   ["Posting a question you already know the answer to", "Checks sent in by visitors never earn subnet rewards. Only the public list does.", "We choose the public list today. Letting others add to it needs a rule against easy tasks."],
   ["Flooding the judge with fakes", "After a refused answer, a miner’s next answers are checked after everyone else’s.", "An honest mistake has the same cost, and it can lose a task you sealed first."],
   ["Holding an answer until the price rises", "The price stops at three shares, and any rival can claim the task first.", "Weak while there are few miners."],
-  ["A certificate built to crash the checker", "Strict format, a 64 KB limit, fixed solver budgets and a separate process with memory and time limits.", "A valid but very hard proof can be refused."],
+  ["A certificate built to crash the checker", "Strict format, a 64 KB limit, fixed solver budgets and a separate process with memory and time limits.", "A valid proof can be refused if two checks in a row run out of time. It happened once, in round 58,460. The replay names every such answer."],
   ["A proof that is wrong in reality", "Two different solvers, then a comparison against the contract running on a real Ethereum virtual machine. A break always overrides a proof.", "The comparison samples behaviour. It cannot cover everything."],
-  ["A dishonest validator", "Every round is published with its answers. Anyone can recompute each judgement and each weight.", "Validators with most of the stake could still agree to cheat, as on any subnet."],
+  ["A dishonest validator", "Every round is published with its answers. Anyone can recompute each judgement and each weight.", "Validators with most of the stake could still agree to cheat, as on any subnet. One could also claim that a check ran out of time, which the replay shows."],
   ["Showing an answer to only some validators", "Validators publish the certificates they accept.", "A new validator takes over and checks the published history. Sharing answers during a round is not built yet."],
 ];
 ---

@@ -108,6 +108,27 @@ def test_replay_accepts_honest_records_and_finds_every_edit(tmp_path):
     assert replay() == []
 
 
+def test_a_correct_answer_refused_for_time_is_named_but_changes_nothing(tmp_path):
+    book = ledger.Ledger(tmp_path)
+    good, _ = play(book, 5, lambda t: [answer(book, 5, "a", 0, cert(t[0], good=False))])
+    kept = book.keep(cert(good["answers"][0]["task"]))
+    a = good["answers"][0]
+    a.update(digest=kept, commitment=score.commitment("a", 5, a["task"], a["verdict"], kept),
+             result={"ok": False, "undecided": True, "reason": "checker ran out of time"})
+    book.save(good)
+    said = []
+
+    def replay():
+        said.clear()
+        return ledger.replay(book, lambda rid: (CORPUS, "root"),
+                             lambda batch: [{"ok": c["good"], "reason": "-"} for _, c in batch], say=said.append)
+
+    assert replay() == [] and any(s.startswith("UNPAID round 5") for s in said)
+    a["result"] = {"ok": False, "reason": "a proof step is false"}  # any other excuse is still caught
+    book.save(good)
+    assert replay()
+
+
 def test_a_longer_list_leaves_earlier_rounds_alone(tmp_path):
     book = ledger.Ledger(tmp_path)
     late = "f" * 64

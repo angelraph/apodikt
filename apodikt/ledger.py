@@ -140,6 +140,10 @@ def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda 
     """Redo a published history from its certificates. Returns every mismatch.
 
     `task_list` gives the tasks open in a round and the hash of that list.
+
+    A validator that ran out of time paid nothing for that answer, and later rounds
+    were built on that. The replay follows the record there, but it names every
+    such answer that turns out to be correct, so nobody can use the excuse unseen.
     """
     problems: list[str] = []
     history: list[dict] = []
@@ -151,6 +155,17 @@ def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda 
         if list(plan(corpus, history, r["beacon"]).items()) != list(r["tasks"].items()):
             problems.append(f"round {rid}: tasks do not follow from the beacon and the history")
         answers = []
+        late = {a["commitment"] for a in r["answers"] if a["result"].get("undecided")}
+
+        def redo(batch, rid=rid, late=late):
+            out = judge([(a["task"], ledger.certificate(a["digest"])) for a in batch])
+            for i, a in enumerate(batch):
+                if a["commitment"] in late:
+                    if out[i]["ok"]:
+                        say(f"UNPAID round {rid}: a correct answer from {a['hotkey']} was refused because the check did not finish")
+                    out[i] = {"ok": False, "undecided": True, "reason": "the validator did not finish this check"}
+            return out
+
         for a in r["answers"]:
             a = {k: v for k, v in a.items() if k != "result"}
             sealed = score.commitment(a["hotkey"], rid, a["task"], a["verdict"], a["digest"])
@@ -158,8 +173,7 @@ def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda 
                 problems.append(f"round {rid}: answer from {a['hotkey']} does not match its commitment")
                 continue
             answers.append(a)
-        judge_round(r["tasks"], answers, standing_proofs(history), strikes(history, rid), r["beacon"],
-                    lambda batch: judge([(a["task"], ledger.certificate(a["digest"])) for a in batch]))
+        judge_round(r["tasks"], answers, standing_proofs(history), strikes(history, rid), r["beacon"], redo)
         again = close(rid, r["beacon"], r["tasks"], answers, r["members"], history, corpus_root, worth)
         for key in ("settled", "paid", "burned", "alarms", "weights"):
             if json.loads(json.dumps(again[key])) != r[key]:

@@ -71,7 +71,8 @@ def catch_up(url: str, book: ledger.Ledger) -> None:
         if not fresh:
             return
         log.info("checking %s new rounds from %s", len(fresh), url)
-        problems = ledger.replay(book, corpus.at, judge, worth=corpus.worth)
+        problems = ledger.replay(book, corpus.at, judge, worth=corpus.worth,
+                                 say=lambda text: text.startswith("UNPAID") and log.warning(text))
         if problems:
             for n in fresh:
                 (book.folder / "rounds" / f"{n}.json").unlink()
@@ -90,7 +91,9 @@ class Validator:
             return certificate.judge_safely(corpus.load(a["task"]), self.ledger.certificate(a["digest"]))
 
         with ThreadPoolExecutor(self.args.checkers) as pool:
-            return list(pool.map(one, batch))
+            results = list(pool.map(one, batch))
+        # The clock is not the same on every machine. An unfinished check gets one more try, on its own.
+        return [one(a) if r.get("undecided") else r for a, r in zip(batch, results)]
 
     def collect(self, round_id: int, sealed, members, where) -> list[dict]:
         """Fetch each certificate and keep it only if it matches what was sealed."""
