@@ -10,7 +10,8 @@ ExecStart=%h/venv/bin/python -u -m neurons.validator --network test --netuid 790
 Restart=always
 RestartSec=15
 Nice=10
-OOMScoreAdjust=500
+OOMScoreAdjust=200
+Environment=MALLOC_ARENA_MAX=2
 # One oversized proof is stopped and marked undecided; the validator goes on.
 OOMPolicy=continue
 StandardOutput=append:%h/run/validator.log

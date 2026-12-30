@@ -165,6 +165,7 @@ def aftermath(task: Task, trace: dict, rule: str) -> list[dict]:
 
 
 def _child(work, args, pipe):
+    certificate.expendable(900)
     try:
         import resource
 

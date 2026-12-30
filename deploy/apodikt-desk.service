@@ -10,7 +10,8 @@ ExecStart=%h/venv/bin/python -u -m neurons.desk --network test --netuid 790 --jo
 Restart=always
 RestartSec=15
 Nice=15
-OOMScoreAdjust=700
+OOMScoreAdjust=200
+Environment=MALLOC_ARENA_MAX=2
 OOMPolicy=continue
 MemoryMax=900M
 CPUQuota=100%

@@ -45,7 +45,7 @@ def download() -> None:
         fetch(e["address"], e["contract"], e["sha256"])
 
 
-@lru_cache(maxsize=512)
+@lru_cache(maxsize=16)  # a round needs six; keeping them all slowly fills a small server
 def load(task_id: str) -> Task:
     """Fetch the published source, add the rule and compile it."""
     e = entries()[task_id]

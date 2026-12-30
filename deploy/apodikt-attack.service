@@ -12,7 +12,8 @@ ExecStart=%h/venv/bin/python -u -m neurons.attack --network test --netuid 790 --
 Restart=always
 RestartSec=15
 Nice=10
-OOMScoreAdjust=500
+OOMScoreAdjust=400
+Environment=MALLOC_ARENA_MAX=2
 OOMPolicy=continue
 StandardOutput=append:%h/run/attack.log
 StandardError=inherit

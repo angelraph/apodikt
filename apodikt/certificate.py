@@ -5,6 +5,7 @@ import hashlib
 import json
 import multiprocessing as mp
 from dataclasses import asdict
+from pathlib import Path
 
 from .encode import Task
 
@@ -41,7 +42,16 @@ def judge(task: Task, cert: dict) -> dict:
     return {"ok": False, "reason": "verdict must be HOLDS or BROKEN"}
 
 
+def expendable(points: int) -> None:
+    """If memory runs out, Linux should end this process before the service that started it."""
+    try:
+        Path("/proc/self/oom_score_adj").write_text(str(points))
+    except OSError:
+        pass  # not Linux
+
+
 def _child(task, cert, pipe):
+    expendable(600)
     try:
         import resource
 

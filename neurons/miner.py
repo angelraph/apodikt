@@ -14,7 +14,6 @@ import logging
 import re
 import threading
 import urllib.request
-from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -23,6 +22,8 @@ import bittensor as bt
 import corpus
 from apodikt import certificate, chain, ledger, score, solver
 from apodikt.params import deadline, round_of, start
+
+from .desk import Refused, apart
 
 log = logging.getLogger("miner")
 
@@ -36,6 +37,14 @@ def answer(task_id: str, attempt: int = 0, seconds: float = 200) -> dict | None:
     task = corpus.load(task_id)
     cert = solver.solve(task, tries=5000, seconds=seconds, seed=attempt)
     return cert if cert and certificate.judge(task, cert)["ok"] else None
+
+
+def attempt(task_id: str, number: int) -> dict | None:
+    """One try in a process of its own. If a search eats too much memory, only that search ends."""
+    try:
+        return apart(answer, task_id, number, seconds=500)
+    except Refused:
+        return None
 
 
 class Vault:
@@ -95,20 +104,21 @@ class Miner:
         self.known: dict[str, dict] = {}
         self.tried: dict[str, int] = {}
 
-    async def play(self, net, round_id: int, pool) -> None:
+    async def play(self, net, round_id: int) -> None:
         history = await asyncio.to_thread(published_rounds, self.args.validator)
         history = [r for r in history if r["round"] < round_id]
         beacon = await chain.block_hash(net, start(round_id))
         tasks = list(ledger.plan(corpus.at(round_id)[0], history, beacon))
         log.info("round %s: %s tasks", round_id, len(tasks))
-        loop = asyncio.get_running_loop()
         seals: dict[int, str] = {}
+        free = asyncio.Semaphore(self.args.solvers)
 
         async def one(slot: int, task_id: str):
             if task_id not in self.known:
-                attempt = self.tried.get(task_id, 0)
-                self.tried[task_id] = attempt + 1
-                cert = await loop.run_in_executor(pool, answer, task_id, attempt)
+                number = self.tried.get(task_id, 0)
+                self.tried[task_id] = number + 1
+                async with free:
+                    cert = await asyncio.to_thread(attempt, task_id, number)
                 if cert is None:
                     return slot, task_id, None
                 self.known[task_id] = cert
@@ -141,19 +151,18 @@ class Miner:
                     raise SystemExit(f"the chain refused the address {self.args.ip}: {result.message}")
                 log.info("announced %s:%s", self.args.ip, self.args.port)
             last, count = -1, 0
-            with ProcessPoolExecutor(self.args.solvers) as pool:
-                while not self.args.rounds or count < self.args.rounds:
-                    if clock.done():
-                        clock.result()
-                    now = round_of(self.vault.block)
-                    if now > last and self.vault.block < deadline(now):
-                        try:
-                            await self.play(net, now, pool)
-                            last, count = now, count + 1
-                        except OSError as err:
-                            log.warning("validator records not reachable: %s", err)
-                    await asyncio.sleep(1)
-                await net.wait_for_block(start(last + 1))  # keep serving until the round is settled
+            while not self.args.rounds or count < self.args.rounds:
+                if clock.done():
+                    clock.result()
+                now = round_of(self.vault.block)
+                if now > last and self.vault.block < deadline(now):
+                    try:
+                        await self.play(net, now)
+                        last, count = now, count + 1
+                    except OSError as err:
+                        log.warning("validator records not reachable: %s", err)
+                await asyncio.sleep(1)
+            await net.wait_for_block(start(last + 1))  # keep serving until the round is settled
             clock.cancel()
 
 

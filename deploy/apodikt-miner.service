@@ -12,8 +12,11 @@ ExecStart=%h/venv/bin/python -u -m neurons.miner --network test --netuid 790 --w
 Restart=always
 RestartSec=15
 Nice=10
-OOMScoreAdjust=500
+OOMScoreAdjust=300
+Environment=MALLOC_ARENA_MAX=2
+# A search that grows too large is stopped; the miner goes on with the next question.
 OOMPolicy=continue
+MemoryMax=800M
 StandardOutput=append:%h/run/miner.log
 StandardError=inherit
 
