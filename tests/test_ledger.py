@@ -2,7 +2,9 @@
 import copy
 import json
 
-from apodikt import certificate, ledger, score
+import pytest
+
+from apodikt import certificate, ledger, params, score
 from apodikt.params import CHALLENGE_SLOT, start
 
 BEACON = "0x" + "11" * 32
@@ -37,7 +39,8 @@ def play(book, rid, make):
     tasks = ledger.plan(CORPUS, history, BEACON)
     answers = make(list(tasks))
     run = judge(book)
-    ledger.judge_round(tasks, answers, ledger.standing_proofs(history), ledger.strikes(history, rid), BEACON, run)
+    ledger.judge_round(tasks, answers, ledger.standing_proofs(history), ledger.strikes(history, rid), BEACON, run,
+                       ledger.slow(history, rid))
     members = {h: [i + 1, 0] for i, h in enumerate("abcdefgh")}
     record = ledger.close(rid, BEACON, tasks, answers, members, history, "root")
     book.save(record)
@@ -60,6 +63,47 @@ def test_spam_is_checked_last_next_time(tmp_path):
     _, run = play(book, 6, lambda t: [
         answer(book, 6, "a", 1, cert(t[1], good=False), block=1), answer(book, 6, "b", 1, cert(t[1]), block=9)])
     assert [a["hotkey"] for a in run.calls] == ["b"]
+
+
+def unfinished(book, rid, hotkey="a"):
+    """A round in which the validator ran out of time on this hotkey's answer."""
+    r, _ = play(book, rid, lambda t: [answer(book, rid, hotkey, 0, cert(t[0], good=False))])
+    r["answers"][0]["result"] = {"ok": False, "undecided": True, "reason": "checker ran out of time"}
+    book.save(r)
+
+
+@pytest.mark.parametrize("fair", [True, False])
+def test_an_unfinished_check_costs_a_place_only_under_the_old_rule(tmp_path, monkeypatch, fair):
+    monkeypatch.setattr(params, "FAIR_QUEUE_FROM", 6 if fair else 7)
+    book = ledger.Ledger(tmp_path)
+    unfinished(book, 5)
+    r, run = play(book, 6, lambda t: [
+        answer(book, 6, "a", 1, cert(t[1]), block=1), answer(book, 6, "b", 1, cert(t[1], note="own"), block=9)])
+    assert [a["hotkey"] for a in run.calls] == (["b", "a"] if fair else ["b"])  # the others never wait for it
+    assert list(r["paid"]) == (["a"] if fair else ["b"])
+    good = lambda batch, version: [{"ok": c["good"], "reason": "-"} for _, c in batch]  # noqa: E731
+    assert ledger.replay(book, lambda rid: (CORPUS, "root"), good) == []
+    monkeypatch.setattr(params, "FAIR_QUEUE_FROM", 7 if fair else 6)
+    assert ledger.replay(book, lambda rid: (CORPUS, "root"), good)  # the start round matters, and replay notices
+
+
+def test_a_slow_miner_is_not_checked_when_it_could_not_win(tmp_path, monkeypatch):
+    monkeypatch.setattr(params, "FAIR_QUEUE_FROM", 0)
+    book = ledger.Ledger(tmp_path)
+    unfinished(book, 5)
+    r, run = play(book, 6, lambda t: [
+        answer(book, 6, "a", 1, cert(t[1]), block=9), answer(book, 6, "b", 1, cert(t[1], note="own"), block=1)])
+    assert [a["hotkey"] for a in run.calls] == ["b"] and list(r["paid"]) == ["b"]
+
+
+def test_a_refused_answer_still_costs_the_place_of_a_slow_miner(tmp_path, monkeypatch):
+    monkeypatch.setattr(params, "FAIR_QUEUE_FROM", 0)
+    book = ledger.Ledger(tmp_path)
+    unfinished(book, 5)
+    play(book, 6, lambda t: [answer(book, 6, "a", 1, cert(t[1], good=False))])
+    r, run = play(book, 7, lambda t: [
+        answer(book, 7, "a", 2, cert(t[2]), block=1), answer(book, 7, "b", 2, cert(t[2], note="own"), block=9)])
+    assert [a["hotkey"] for a in run.calls] == ["b"] and list(r["paid"]) == ["b"]
 
 
 def test_a_break_overturns_an_accepted_proof(tmp_path):

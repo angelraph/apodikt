@@ -127,7 +127,8 @@ class Validator:
         log.info("round %s: %s sealed, %s revealed", round_id, len(found), len(answers))
         judged = await asyncio.to_thread(
             ledger.judge_round, tasks, answers, ledger.standing_proofs(history),
-            ledger.strikes(history, round_id), beacon, partial(self.judge, checker(round_id)))
+            ledger.strikes(history, round_id), beacon, partial(self.judge, checker(round_id)),
+            ledger.slow(history, round_id))
         record = ledger.close(round_id, beacon, tasks, judged,
                               {h: [m.uid, m.registered] for h, m in members.items()}, history, root, corpus.worth)
         self.ledger.save(record)

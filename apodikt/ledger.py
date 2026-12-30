@@ -13,7 +13,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from . import certificate, rounds, score
-from .params import CHALLENGE_SLOT, checker, deadline, round_of, start
+from .params import CHALLENGE_SLOT, checker, deadline, fair_queue, round_of, start
 
 STRIKE_ROUNDS = score.WINDOW
 
@@ -67,12 +67,27 @@ def standing_proofs(history: list[dict]) -> set[str]:
     return out
 
 
+def _recent(history: list[dict], round_id: int) -> list[dict]:
+    """Answers of the last rounds that were checked and not accepted."""
+    return [a for r in history if r["round"] >= round_id - STRIKE_ROUNDS
+            for a in r["answers"] if a["result"].get("ok") is False and not a["result"].get("skipped")]
+
+
 def strikes(history: list[dict], round_id: int) -> set[str]:
-    """Hotkeys whose recent answers were refused. They are checked last."""
-    return {
-        a["hotkey"] for r in history if r["round"] >= round_id - STRIKE_ROUNDS
-        for a in r["answers"] if a["result"].get("ok") is False and not a["result"].get("skipped")
-    }
+    """Hotkeys whose recent answers were refused. They are checked last, and only while the task is open."""
+    fair = fair_queue(round_id)
+    return {a["hotkey"] for a in _recent(history, round_id) if not (fair and a["result"].get("undecided"))}
+
+
+def slow(history: list[dict], round_id: int) -> set[str]:
+    """Hotkeys with a recent check that the validator did not finish.
+
+    That may be the validator's fault, so it must not cost them a payment. It may also be
+    an attempt to keep the validator busy, so they still wait until the others are checked.
+    """
+    if not fair_queue(round_id):
+        return set()
+    return {a["hotkey"] for a in _recent(history, round_id) if a["result"].get("undecided")} - strikes(history, round_id)
 
 
 def plan(corpus: list[str], history: list[dict], beacon: str) -> dict[str, int]:
@@ -82,16 +97,21 @@ def plan(corpus: list[str], history: list[dict], beacon: str) -> dict[str, int]:
 
 
 def judge_round(tasks: dict[str, int], answers: list[dict], proofs: set[str], struck: set[str], beacon: str,
-                judge: Callable[[list[dict]], list[dict]]) -> list[dict]:
+                judge: Callable[[list[dict]], list[dict]], late: set[str] = frozenset()) -> list[dict]:
     """Attach a result to every answer.
 
     For each task, breaks and proofs are each checked in payment order until
     one is accepted. Later ones cannot win, so they are marked as skipped.
+    Hotkeys in `late` wait for the others, but an answer of theirs that comes first
+    in payment order is still checked, and wins if it passes. Hotkeys in `struck` lose that right.
     `judge` takes a batch (one per task and verdict) and returns results.
     """
+    def payment(a):
+        return score._order(score.Answer(
+            a["hotkey"], a["task"], a["verdict"], a["block"], a["size"], a["digest"], True, a["registered"]), beacon)
+
     def order(a):
-        return (a["hotkey"] in struck, *score._order(score.Answer(
-            a["hotkey"], a["task"], a["verdict"], a["block"], a["size"], a["digest"], True, a["registered"]), beacon))
+        return (2 if a["hotkey"] in struck else 1 if a["hotkey"] in late else 0, *payment(a))
 
     queues: dict[tuple[str, str], list[dict]] = {}
     for a in answers:
@@ -108,9 +128,13 @@ def judge_round(tasks: dict[str, int], answers: list[dict], proofs: set[str], st
             a["result"] = result
             key = (a["task"], a["verdict"])
             if result["ok"]:
+                keep = []
                 for later in queues[key]:
-                    later["result"] = {"ok": False, "skipped": True, "reason": "another answer was already accepted"}
-                queues[key] = []
+                    if later["hotkey"] in late and later["hotkey"] not in struck and payment(later) < payment(a):
+                        keep.append(later)
+                    else:
+                        later["result"] = {"ok": False, "skipped": True, "reason": "another answer was already accepted"}
+                queues[key] = keep
         queues = {k: q for k, q in queues.items() if q}
     return answers
 
@@ -175,7 +199,8 @@ def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda 
                 problems.append(f"round {rid}: answer from {a['hotkey']} does not match its commitment")
                 continue
             answers.append(a)
-        judge_round(r["tasks"], answers, standing_proofs(history), strikes(history, rid), r["beacon"], redo)
+        judge_round(r["tasks"], answers, standing_proofs(history), strikes(history, rid), r["beacon"], redo,
+                    slow(history, rid))
         again = close(rid, r["beacon"], r["tasks"], answers, r["members"], history, corpus_root, worth)
         for key in ("settled", "paid", "burned", "alarms", "weights"):
             if json.loads(json.dumps(again[key])) != r[key]:

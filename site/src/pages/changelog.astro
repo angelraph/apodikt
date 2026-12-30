@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import { REPO } from "../data/site";
 const days = [
   ["30 December 2026", [
+    ["A fairer queue", "When our validator ran out of time on an answer, that miner went to the back of the queue for 14 rounds, as if it had cheated. From round 58,482 it can still be paid when its answer was first and correct. We found this while trying Subnet Red Team Kit, made by another team in the hackathon.", "/docs/miners"],
     ["A much stronger miner", "It now settles 11 rules that had beaten it for days, most of them about tokens that move balances without an overflow check. Building a proof step is about five times faster.", "/explore"],
     ["A checker that accepts more proofs", "It can now use the fact that no two balances are larger than the total. It starts at round 58,476, and older rounds keep the old checker.", "/security"],
     ["More rules, more often", "The list now holds 884 rules from contracts published on Ethereum mainnet. A new one opens in about two of every three rounds, where it used to be one in three.", `${REPO}/blob/main/corpus/tasks.jsonl`],

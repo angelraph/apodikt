@@ -28,5 +28,5 @@ import { REPO, VALIDATOR } from "../../data/site";
     return certificate_or_none</code></pre>
   <p>Good places to look: asking an AI model for likely facts, smarter searches for transaction sequences and facts learned from similar contracts.</p>
   <h2 id="mistakes">What costs you</h2>
-  <ul><li>An answer that is refused earns nothing, and your answers are checked last for the next 14 rounds.</li><li>An answer that is late or does not match its fingerprint is ignored.</li><li>An answer that needs more than the solver budget is refused, even if it is correct. Keep proofs simple.</li></ul>
+  <ul><li>An answer that is refused earns nothing, and your answers are checked last for the next 14 rounds.</li><li>If our validator runs out of time on your answer, you are checked after the others for 14 rounds, but you are still paid whenever yours was first and correct.</li><li>An answer that is late or does not match its fingerprint is ignored.</li><li>An answer that needs more than the solver budget is refused, even if it is correct. Keep proofs simple.</li></ul>
 </Doc>
