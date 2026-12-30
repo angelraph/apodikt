@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
@@ -25,7 +26,7 @@ class Ledger:
 
     @staticmethod
     def _write(path: Path, raw: bytes) -> None:
-        part = path.with_suffix(".part")
+        part = path.with_suffix(f".{threading.get_ident()}.part")  # two miners can find the same proof
         part.write_bytes(raw)
         os.replace(part, path)
 

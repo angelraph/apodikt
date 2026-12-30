@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -44,7 +45,7 @@ def fetch(address: str, name: str, sha256: str | None = None) -> str:
     else:
         raw = _download(url(address, name))
         path.parent.mkdir(parents=True, exist_ok=True)
-        part = path.with_suffix(f".{os.getpid()}.part")
+        part = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.part")
         part.write_bytes(raw)
         part.replace(path)
     if sha256 and hashlib.sha256(raw).hexdigest() != sha256:
