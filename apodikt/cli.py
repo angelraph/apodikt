@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import tempfile
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import certificate, encode, ledger, solver
@@ -98,18 +100,23 @@ def recompute(args) -> int:
         if not (folder / "rounds").is_dir():
             print(f"no round files in {args.records}")
             return 2
-        cache: dict[str, dict] = {}
+        cache: dict[tuple[str, str], dict] = {}
+
+        def one(task_id: str, cert: dict | None) -> dict:
+            key = task_id, certificate.digest(cert) if cert else ""
+            if key not in cache:
+                cache[key] = certificate.judge_safely(corpus.load(task_id), cert, seconds=3600)  # no hurry here
+            return cache[key]
 
         def judge(batch):
-            out = []
-            for task_id, cert in batch:
-                key = certificate.digest(cert) if cert else ""
-                if key not in cache:
-                    cache[key] = certificate.judge_safely(corpus.load(task_id), cert, seconds=3600)  # no hurry here
-                out.append(cache[key])
-            return out
+            return [one(task_id, cert) for task_id, cert in batch]
 
+        # Judge every answer first, a few at once and contract by contract. The replay then only looks them up.
         records = ledger.Ledger(folder)
+        asked = sorted({(a["task"], a["digest"]) for r in records.rounds() for a in r["answers"]})
+        with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+            list(pool.map(lambda a: one(a[0], records.certificate(a[1])), asked))
+        print(f"{len(asked)} different answers judged", flush=True)
         problems = ledger.replay(records, corpus.at, judge, say=print, worth=corpus.worth)
         count = len(records.rounds())
     for p in problems:
