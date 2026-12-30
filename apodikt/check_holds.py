@@ -135,7 +135,10 @@ def _steps(query: str, invariants: dict[str, str], source: str, checker: int = C
             yield place, lambda goal=goal: goal, None
         return
     for rule in s.rules:
-        if rule.head is None or rule.head in trees:
+        if trees.get(rule.head) == "true":  # nothing is claimed here, so there is nothing to refute
+            nothing = z3.BoolVal(False, s.ctx)
+            yield rule.head, lambda nothing=nothing: nothing, None
+        elif rule.head is None or rule.head in trees:
             each = formula.Instances(s.ctx)
             place, goal = chc.Reducer(s, written(each.assumed, assumed=True), written(each.refuted)).obligation(rule)
             whole = lru_cache(lambda rule=rule: chc.Reducer(s, chosen).obligation(rule)[1])
