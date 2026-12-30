@@ -13,7 +13,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from . import certificate, rounds, score
-from .params import CHALLENGE_SLOT, deadline, round_of, start
+from .params import CHALLENGE_SLOT, checker, deadline, round_of, start
 
 STRIKE_ROUNDS = score.WINDOW
 
@@ -141,6 +141,7 @@ def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda 
     """Redo a published history from its certificates. Returns every mismatch.
 
     `task_list` gives the tasks open in a round and the hash of that list.
+    `judge` takes (task, certificate) pairs and the version of the checker to use.
 
     A validator that ran out of time paid nothing for that answer, and later rounds
     were built on that. The replay follows the record there, but it names every
@@ -159,7 +160,7 @@ def replay(ledger: Ledger, task_list: Callable[[int], tuple], judge, say=lambda 
         late = {a["commitment"] for a in r["answers"] if a["result"].get("undecided")}
 
         def redo(batch, rid=rid, late=late):
-            out = judge([(a["task"], ledger.certificate(a["digest"])) for a in batch])
+            out = judge([(a["task"], ledger.certificate(a["digest"])) for a in batch], checker(rid))
             for i, a in enumerate(batch):
                 if a["commitment"] in late:
                     if out[i]["ok"]:

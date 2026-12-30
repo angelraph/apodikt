@@ -21,14 +21,14 @@ import bittensor as bt
 
 import corpus
 from apodikt import certificate, chain, ledger, score, solver
-from apodikt.params import deadline, round_of, start
+from apodikt.params import CHECKER, checker, deadline, round_of, start
 
 from .desk import Refused, apart
 
 log = logging.getLogger("miner")
 
 
-def answer(task_id: str, attempt: int = 0, seconds: float = 200) -> dict | None:
+def answer(task_id: str, attempt: int = 0, seconds: float = 200, version: int = CHECKER) -> dict | None:
     """Return a certificate that the real judge accepts, or None.
 
     A task that beat us comes back in later rounds, so each attempt searches
@@ -36,13 +36,13 @@ def answer(task_id: str, attempt: int = 0, seconds: float = 200) -> dict | None:
     """
     task = corpus.load(task_id)
     cert = solver.solve(task, tries=5000, seconds=seconds, seed=attempt)
-    return cert if cert and certificate.judge(task, cert)["ok"] else None
+    return cert if cert and certificate.judge(task, cert, version)["ok"] else None
 
 
-def attempt(task_id: str, number: int) -> dict | None:
+def attempt(task_id: str, number: int, version: int = CHECKER) -> dict | None:
     """One try in a process of its own. If a search eats too much memory, only that search ends."""
     try:
-        return apart(answer, task_id, number, seconds=500)
+        return apart(answer, task_id, number, 200, version, seconds=500)
     except Refused:
         return None
 
@@ -118,7 +118,7 @@ class Miner:
                 number = self.tried.get(task_id, 0)
                 self.tried[task_id] = number + 1
                 async with free:
-                    cert = await asyncio.to_thread(attempt, task_id, number)
+                    cert = await asyncio.to_thread(attempt, task_id, number, checker(round_id))
                 if cert is None:
                     return slot, task_id, None
                 self.known[task_id] = cert

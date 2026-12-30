@@ -13,6 +13,7 @@ import z3
 
 from . import chc, formula, totals
 from .encode import Task
+from .params import CHECKER
 
 Z3_RLIMIT = 40_000_000
 Z3_FORALL_RLIMIT = 1_000_000  # a false "for every key" claim can otherwise run for minutes
@@ -94,13 +95,13 @@ def _cvc5_run(text: str, method: dict[str, str]) -> str:
             result = said.split()[0]
 
 
-def obligations(query: str, invariants: dict[str, str], source: str = ""):
+def obligations(query: str, invariants: dict[str, str], source: str = "", checker: int = CHECKER):
     """Every proof step as (place, formula). Each formula must be impossible."""
-    for place, goal, _ in _steps(query, invariants, source):
+    for place, goal, _ in _steps(query, invariants, source, checker):
         yield place, goal()
 
 
-def _steps(query: str, invariants: dict[str, str], source: str):
+def _steps(query: str, invariants: dict[str, str], source: str, checker: int = CHECKER):
     """Every step twice: as it stands, and in an easier form that assumes less."""
     s = chc.parse(query)
     cyclic = s.cyclic()
@@ -112,7 +113,7 @@ def _steps(query: str, invariants: dict[str, str], source: str):
         raise formula.BadFormula(f"no such place: {sorted(unknown)[0][:60]!r}")
     trees = {by_label[name]: formula.read(text) for name, text in invariants.items()}
 
-    names, known = totals.always(source)
+    names, known = totals.always(source) if checker > 1 else (set(), [])
     known = [formula.read(fact) for fact in known]
 
     def written(each=None, assumed=False):
@@ -129,7 +130,7 @@ def _steps(query: str, invariants: dict[str, str], source: str):
     if not s.acyclic_without(set(chosen)):
         missing = sorted(label(p) for p in cyclic - set(chosen))
         raise formula.BadFormula("missing invariant for: " + ", ".join(missing))
-    if not known and not any("forall" in text for text in invariants.values()):
+    if checker == 1 or not known and not any("forall" in text for text in invariants.values()):
         for place, goal in chc.Reducer(s, chosen).obligations():
             yield place, lambda goal=goal: goal, None
         return
@@ -141,7 +142,7 @@ def _steps(query: str, invariants: dict[str, str], source: str):
             yield place, whole, z3.And(goal, *each.facts(chc.index_terms(goal)))
 
 
-def check(task: Task, invariants: list[dict[str, str]]) -> Verdict:
+def check(task: Task, invariants: list[dict[str, str]], checker: int = CHECKER) -> Verdict:
     """`invariants` holds one mapping per compiler query, in order."""
     if not isinstance(invariants, list) or len(invariants) != len(task.queries):
         return Verdict(False, f"need invariants for exactly {len(task.queries)} rule(s)")
@@ -150,7 +151,7 @@ def check(task: Task, invariants: list[dict[str, str]]) -> Verdict:
         for query, inv in zip(task.queries, invariants):
             if not isinstance(inv, dict):
                 return Verdict(False, "malformed certificate")
-            for place, whole, easier in _steps(query, inv, getattr(task, "source", "")):
+            for place, whole, easier in _steps(query, inv, getattr(task, "source", ""), checker):
                 count += 1
                 for name, solve in (("z3", _z3_refutes), ("cvc5", _cvc5_refutes)):
                     answer = "unsat" if easier is not None and solve(easier) == "unsat" else solve(whole())

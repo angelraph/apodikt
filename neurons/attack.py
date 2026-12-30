@@ -21,13 +21,14 @@ import json
 import logging
 import os
 import urllib.request
+from functools import partial
 from pathlib import Path
 
 import bittensor as bt
 
 import corpus
 from apodikt import certificate, chain, ledger, score
-from apodikt.params import deadline, round_of, start
+from apodikt.params import checker, deadline, round_of, start
 
 from .miner import Vault, published_rounds, serve
 
@@ -110,7 +111,7 @@ async def forger(net, args, wallet, vault: Vault, diary: Diary, now: int, tasks:
         cert = fake(trick, task_id, stolen)
         if cert is None:
             continue
-        verdict = await asyncio.to_thread(certificate.judge_safely, corpus.load(task_id), cert)
+        verdict = await asyncio.to_thread(partial(certificate.judge_safely, checker=checker(now)), corpus.load(task_id), cert)
         if verdict["ok"] or verdict.get("undecided"):
             log.info("  slot %s: %s is not certainly wrong here, so it stays home", slot, trick)
             continue

@@ -90,7 +90,7 @@ def test_replay_accepts_honest_records_and_finds_every_edit(tmp_path):
     good, _ = play(book, 6, lambda t: [answer(book, 6, "b", 0, cert(t[0]))])
 
     def replay():
-        return ledger.replay(book, lambda rid: (CORPUS, "root"), lambda batch: [{"ok": c["good"], "reason": "-"} for _, c in batch])
+        return ledger.replay(book, lambda rid: (CORPUS, "root"), lambda batch, version: [{"ok": c["good"], "reason": "-"} for _, c in batch])
 
     assert replay() == []
     edits = [
@@ -121,7 +121,7 @@ def test_a_correct_answer_refused_for_time_is_named_but_changes_nothing(tmp_path
     def replay():
         said.clear()
         return ledger.replay(book, lambda rid: (CORPUS, "root"),
-                             lambda batch: [{"ok": c["good"], "reason": "-"} for _, c in batch], say=said.append)
+                             lambda batch, version: [{"ok": c["good"], "reason": "-"} for _, c in batch], say=said.append)
 
     assert replay() == [] and any(s.startswith("UNPAID round 5") for s in said)
     a["result"] = {"ok": False, "reason": "a proof step is false"}  # any other excuse is still caught
@@ -140,8 +140,8 @@ def test_a_longer_list_leaves_earlier_rounds_alone(tmp_path):
         history = book.rounds()
         tasks = ledger.plan(task_list(rid)[0], history, BEACON)
         book.save(ledger.close(rid, BEACON, tasks, [], {"a": [1, 0]}, history, task_list(rid)[1]))
-    assert ledger.replay(book, task_list, lambda batch: []) == []
-    assert "different task list" in ledger.replay(book, lambda rid: (CORPUS, "root"), lambda batch: [])[0]
+    assert ledger.replay(book, task_list, lambda batch, version: []) == []
+    assert "different task list" in ledger.replay(book, lambda rid: (CORPUS, "root"), lambda batch, version: [])[0]
 
 
 def test_weights_use_every_unit(tmp_path):

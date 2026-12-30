@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .encode import Task
+from .params import CHECKER
 
 MAX_BYTES = 64_000
 WALL_SECONDS = 240  # safety net only; solver step limits decide first
@@ -22,7 +23,7 @@ def digest(cert: dict) -> str:
     return hashlib.sha256(canonical(cert)).hexdigest()
 
 
-def judge(task: Task, cert: dict) -> dict:
+def judge(task: Task, cert: dict, checker: int = CHECKER) -> dict:
     """Judge in this process. Prefer `judge_safely` for untrusted input."""
     from . import check_broken, check_holds, reality
 
@@ -31,7 +32,7 @@ def judge(task: Task, cert: dict) -> dict:
     if len(canonical(cert)) > MAX_BYTES:
         return {"ok": False, "reason": "certificate is too large"}
     if cert.get("verdict") == "HOLDS":
-        verdict = asdict(check_holds.check(task, cert.get("invariants")))
+        verdict = asdict(check_holds.check(task, cert.get("invariants"), checker))
         if verdict["ok"]:
             clash = reality.contradiction(task, cert["invariants"], seed=digest(cert))
             if clash:
@@ -50,7 +51,7 @@ def expendable(points: int) -> None:
         pass  # not Linux
 
 
-def _child(task, cert, pipe):
+def _child(task, cert, checker, pipe):
     expendable(600)
     try:
         import resource
@@ -59,15 +60,15 @@ def _child(task, cert, pipe):
     except ImportError:
         pass  # not available on Windows; the CLI still works there
     try:
-        pipe.send(judge(task, cert))
+        pipe.send(judge(task, cert, checker))
     except BaseException as err:  # noqa: BLE001 - report, never crash the validator
         pipe.send({"ok": False, "undecided": True, "reason": f"checker stopped: {type(err).__name__}"})
 
 
-def judge_safely(task: Task, cert: dict, seconds: int = WALL_SECONDS) -> dict:
+def judge_safely(task: Task, cert: dict, seconds: int = WALL_SECONDS, checker: int = CHECKER) -> dict:
     ctx = mp.get_context("spawn")
     here, there = ctx.Pipe(duplex=False)
-    proc = ctx.Process(target=_child, args=(task, cert, there), daemon=True)
+    proc = ctx.Process(target=_child, args=(task, cert, checker, there), daemon=True)
     proc.start()
     there.close()
     try:

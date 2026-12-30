@@ -19,7 +19,7 @@ import bittensor as bt
 
 import corpus
 from apodikt import certificate, chain, ledger, score
-from apodikt.params import CHALLENGE_SLOT, round_of, settle_at, start
+from apodikt.params import CHALLENGE_SLOT, checker, round_of, settle_at, start
 from apodikt.rounds import TASKS_PER_ROUND
 
 log = logging.getLogger("validator")
@@ -54,12 +54,12 @@ def catch_up(url: str, book: ledger.Ledger) -> None:
     path = book.folder / "judged.json"  # our own verdicts, so a restart is quick
     seen: dict[str, dict] = json.loads(path.read_text()) if path.exists() else {}
 
-    def judge(batch: list[tuple[str, dict]]) -> list[dict]:
+    def judge(batch: list[tuple[str, dict]], version: int) -> list[dict]:
         out = []
         for task_id, cert in batch:
-            key = f"{task_id}|{certificate.digest(cert)}" if cert else ""
+            key = f"{task_id}|{certificate.digest(cert)}" + ("" if version == 1 else f"|{version}") if cert else ""
             if key not in seen:
-                seen[key] = certificate.judge_safely(corpus.load(task_id), cert, seconds=3600)
+                seen[key] = certificate.judge_safely(corpus.load(task_id), cert, seconds=3600, checker=version)
                 path.write_text(json.dumps(seen))
             out.append(seen[key])
         return out
@@ -86,9 +86,9 @@ class Validator:
         self.wallet = bt.Wallet(args.wallet, **({"path": args.wallet_path} if args.wallet_path else {}))
         self.ledger = ledger.Ledger(args.records)
 
-    def judge(self, batch: list[dict]) -> list[dict]:
+    def judge(self, version: int, batch: list[dict]) -> list[dict]:
         def one(a):
-            return certificate.judge_safely(corpus.load(a["task"]), self.ledger.certificate(a["digest"]))
+            return certificate.judge_safely(corpus.load(a["task"]), self.ledger.certificate(a["digest"]), checker=version)
 
         with ThreadPoolExecutor(self.args.checkers) as pool:
             results = list(pool.map(one, batch))
@@ -127,7 +127,7 @@ class Validator:
         log.info("round %s: %s sealed, %s revealed", round_id, len(found), len(answers))
         judged = await asyncio.to_thread(
             ledger.judge_round, tasks, answers, ledger.standing_proofs(history),
-            ledger.strikes(history, round_id), beacon, self.judge)
+            ledger.strikes(history, round_id), beacon, partial(self.judge, checker(round_id)))
         record = ledger.close(round_id, beacon, tasks, judged,
                               {h: [m.uid, m.registered] for h, m in members.items()}, history, root, corpus.worth)
         self.ledger.save(record)
