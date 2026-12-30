@@ -25,7 +25,7 @@ FIELDS = ("id", "address", "contract", "params", "rule", "statement", "sha256")
 SAME_CONTRACT = 3  # rules about one contract
 SAME_NAME = 3      # rules about contracts that share a name
 SAME_RULE = 8      # contracts asked the same question
-SAME_MONEY = 40    # the same, for rules about a sum: one question, but it matters for every token
+SAME_MONEY = 1000  # the same, for rules about a sum: one question, but it matters for every token
 
 
 RPC = "https://ethereum-rpc.publicnode.com"
