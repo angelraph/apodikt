@@ -6,7 +6,6 @@ import sys
 import pytest
 
 import corpus
-from neurons import miner
 from neurons.desk import Refused, apart
 
 linux = pytest.mark.skipif(sys.platform != "linux", reason="uses Linux process controls")
@@ -22,9 +21,16 @@ def points():
 
 
 @linux
-def test_a_killed_search_costs_one_answer_and_not_the_miner(monkeypatch):
+def test_a_killed_search_is_reported():
     with pytest.raises(Refused):
         apart(die, seconds=60)
+
+
+@linux
+def test_a_killed_search_costs_one_answer_and_not_the_miner(monkeypatch):
+    pytest.importorskip("bittensor")
+    from neurons import miner
+
     monkeypatch.setattr(miner, "answer", die)
     assert miner.attempt("any", 0) is None
 
