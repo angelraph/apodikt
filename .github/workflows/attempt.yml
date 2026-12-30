@@ -1,4 +1,5 @@
 # Let the reference miner try every task on the list, on machines like the server.
+# These logs are public and the rules may still be open, so it only counts. It never shows an answer.
 name: attempt
 on:
   workflow_dispatch:
@@ -6,8 +7,6 @@ on:
       seconds: {default: "200"}
       attempt: {default: "0"}
       rounds: {default: "0-58800"}
-  push:
-    branches: [miner-*]
 permissions:
   contents: read
 jobs:
@@ -23,6 +22,4 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: bash scripts/setup.sh --chain
-      - run: .venv/bin/python -u -m corpus.attempt --shard ${{ matrix.shard }}/20 --rounds ${{ inputs.rounds || '0-58800' }} --seconds ${{ inputs.seconds || 200 }} --attempt ${{ inputs.attempt || 0 }} --out found-${{ matrix.shard }}.jsonl
-      - uses: actions/upload-artifact@v4
-        with: {name: "found-${{ matrix.shard }}", path: found-*.jsonl, if-no-files-found: ignore}
+      - run: .venv/bin/python -u -m corpus.attempt --shard ${{ matrix.shard }}/20 --rounds ${{ inputs.rounds || '0-58800' }} --seconds ${{ inputs.seconds || 200 }} --attempt ${{ inputs.attempt || 0 }} --count-only

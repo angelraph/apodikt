@@ -576,6 +576,8 @@ def break_rule(task: Task, tries: int = 400, seed: int = 0, seconds: float = 45)
     if ctor and not _writable(ctor):
         return None
     actions, probes = ([e for e in some if _writable(e)] for some in baseline.calls(task))
+    if not actions and not probes:
+        return None
     waits = [0, 1, 3600, 86_400, 30 * 86_400, 400 * 86_400]
     code = _strip_comments(task.source)
     fixed = [a for a in dict.fromkeys(a.lower() for a in re.findall(r"\b0x[0-9a-fA-F]{40}\b", code)) if int(a, 16) >= 2**16]
@@ -613,12 +615,12 @@ def break_rule(task: Task, tries: int = 400, seed: int = 0, seconds: float = 45)
                 trace["steps"].append({"from": baseline.SENDERS[0], "deploy": "0x" + init.hex(), "at": at})
         burst = rng.random() < 0.25
         someone = rng.choice(baseline.SENDERS) if rng.random() < 0.5 else None  # owner-only steps need one person
-        entry = rng.choice(actions) if actions else None
+        entry = rng.choice(actions or probes)
         limit = 63 if burst else rng.randint(3, 16)
         misses = 0
         while len(trace["steps"]) < limit and misses < 12:
             if not burst or misses:
-                entry = rng.choice(actions) if actions else rng.choice(probes)
+                entry = rng.choice(actions or probes)
             wait = rng.choice(waits) if not burst else 0
             for e, w in [(entry, wait)] + [(p, 0) for p in probes]:
                 vals = []
