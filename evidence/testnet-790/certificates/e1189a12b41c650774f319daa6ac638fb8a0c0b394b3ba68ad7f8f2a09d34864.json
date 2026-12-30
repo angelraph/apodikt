@@ -1,0 +1,1 @@
+{"invariants":[{"block_36_for_header_swap_148_279":"(= owner' owner)","block_53_for_header_register_209_279":"(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))","reentry":"(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))","state":"(not (= owner 0))"}],"task":"c4468aa4b95e26687d5e4702ac9a5895073d1fa05cfd1501bac046e8c38131d6","verdict":"HOLDS"}

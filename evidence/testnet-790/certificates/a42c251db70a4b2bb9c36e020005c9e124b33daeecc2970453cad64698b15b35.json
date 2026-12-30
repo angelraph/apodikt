@@ -1,0 +1,1 @@
+{"invariants":[{"reentry":"(=> (<= totalMinted extensionSupply) (and (= error 0) (<= totalMinted' extensionSupply')))","state":"(<= totalMinted extensionSupply)"}],"task":"5d341fd848109cf9cb6978492d3095ad91e75c442bc8860a56e8b4eafac74f74","verdict":"HOLDS"}

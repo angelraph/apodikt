@@ -1,0 +1,1 @@
+{"invariants":[{"reentry":"(=> (forall a (or (= (at ReleaseTime a) 0) (> (at ReleaseTime a) 2592000))) (and (= error 0) (forall a (or (= (at ReleaseTime' a) 0) (> (at ReleaseTime' a) 2592000)))))","state":"(forall a (or (= (at ReleaseTime a) 0) (> (at ReleaseTime a) 2592000)))"}],"task":"7766d7ea80d03de52c20bda8c8de1a6995bb5040e2d6faf56a7c7e2db6e5f23e","verdict":"HOLDS"}

@@ -1,0 +1,1 @@
+{"invariants":[{"reentry":"(=> (<= taxPercentage 100) (and (= error 0) (<= taxPercentage' 100)))","state":"(<= taxPercentage 100)"}],"task":"c1d7fdd0edf24648e22318109c807f9fba97e8bbb41d0963bac0cbf7d1dd1cb2","verdict":"HOLDS"}

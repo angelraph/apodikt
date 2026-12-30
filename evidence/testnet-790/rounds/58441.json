@@ -1,0 +1,191 @@
+{
+ "version": 1,
+ "round": 58441,
+ "start": 8766150,
+ "deadline": 8766250,
+ "beacon": "0x021a571daeff85c18db4ff3aec11ae6d41c9c3681c01900a32e30a214c78ba3d",
+ "corpus": "9a0ea80997e28bd05a49c7f23ba043a46b634f463f83d65ab22db3b1460248b7",
+ "tasks": {
+  "cb0598cbe159cb421b314ad3c2cfa7472adeb4f0fbef00943686b7518a6c3caf": 72,
+  "0f909fb6c352e1fa84263da515cc57190c8298d42e44e5acce26a78d13230eec": 8,
+  "8d21ef0c58f2ad6f95cb9ca8174eaf4852d323914c8f416c59e7243860accb2b": 0,
+  "60fb592ca644fe72fc3904c590ead1fc3eb2ae4466579e442e17c795ca65defe": 55,
+  "aa83452e136feeb67d25d139c4bae00a400018be50b48b69b6342244cbae31ca": 0,
+  "75bcca5e6a00321248004886a92ece3c044704e295850658227f035fe0f394a8": 0
+ },
+ "answers": [
+  {
+   "hotkey": "5CtxSc8ukCnZjDH1AB2f9aCje6rF2wPvJsznQVcCFKy3eLt5",
+   "slot": 0,
+   "block": 8766159,
+   "commitment": "7f651aacd5a33b02855e02f661bd6f6b373eed644225f49f42ae6b85ed8c6a2c",
+   "task": "cb0598cbe159cb421b314ad3c2cfa7472adeb4f0fbef00943686b7518a6c3caf",
+   "verdict": "HOLDS",
+   "digest": "9858aea82f4e0079894980df8cb7784c5e1af624cb6dfd91aa793418362b843b",
+   "size": 126,
+   "registered": 8766041,
+   "result": {
+    "ok": false,
+    "reason": "missing invariant for: block_150_return_withdraw_80_713, block_151_return_function_withdraw__335_713, block_156_return_function_tokenOfOwnerByIndex__356_713, block_162_return_function_balanceOfNFT__374_713, block_168_return_withdrawAll_80_713, block_169_return_function_withdrawAll__426_713, block_171_for_header_withdrawAll_424_713, block_172_for_body_withdrawAll_423_713, block_173_withdrawAll_425_713, block_174_for_post_withdrawAll_400_713, block_180_return_startAuction_80_713, block_181_return_function_startAuction__532_713, block_186_if_header_startAuction_530_713, block_187_if_true_startAuction_529_713, block_188_startAuction_531_713, block_194_return_endAuction_148_713, block_196_return_function_endAuction__614_713, block_200_endAuction_613_713, nondet_call_152, nondet_call_157, nondet_call_163, nondet_call_170, nondet_call_175, nondet_call_176, nondet_call_182, nondet_call_183, nondet_call_184, nondet_call_185, nondet_call_201, reentry, summary_58_function_withdraw__335_713, summary_59_function_withdraw__335_713, summary_60_function_tokenOfOwnerByIndex__356_713, summary_61_function_tokenOfOwnerByIndex__356_713, summary_62_function_balanceOfNFT__374_713, summary_63_function_balanceOfNFT__374_713, summary_64_function_withdrawAll__426_713, summary_65_function_withdrawAll__426_713, summary_66_function_startAuction__532_713, summary_67_function_startAuction__532_713, summary_68_function_endAuction__614_713, summary_69_function_endAuction__614_713",
+    "obligations": 0,
+    "failed_at": null
+   }
+  },
+  {
+   "hotkey": "5CtxSc8ukCnZjDH1AB2f9aCje6rF2wPvJsznQVcCFKy3eLt5",
+   "slot": 1,
+   "block": 8766159,
+   "commitment": "37f96e3636bba60a0fbcfcf70c78503e26a6c4747fe3b9d5df96c0d2e5e400bb",
+   "task": "0f909fb6c352e1fa84263da515cc57190c8298d42e44e5acce26a78d13230eec",
+   "verdict": "BROKEN",
+   "digest": "783474b33a20155a494ba650272b3b16ce787e4630de43f010c61ab0541ef9ff",
+   "size": 115,
+   "registered": 8766041,
+   "result": {
+    "ok": false,
+    "reason": "every transaction ran and no assert failed",
+    "step": null
+   }
+  },
+  {
+   "hotkey": "5CtxSc8ukCnZjDH1AB2f9aCje6rF2wPvJsznQVcCFKy3eLt5",
+   "slot": 2,
+   "block": 8766159,
+   "commitment": "a936caae7886ceeae38c5018e3c82a24916087c46fc2af04f88622f120e08e22",
+   "task": "8d21ef0c58f2ad6f95cb9ca8174eaf4852d323914c8f416c59e7243860accb2b",
+   "verdict": "HOLDS",
+   "digest": "f6f6876551a516df13350ed5dc1630e0c94ed690fd6792005b36a8f41e3e87d1",
+   "size": 136,
+   "registered": 8766041,
+   "result": {
+    "ok": false,
+    "reason": "missing invariant for: block_131_for_header_getIsWhitelisted_327_857, block_132_for_body_getIsWhitelisted_326_857, block_134_for_post_getIsWhitelisted_316_857, block_135_if_header_getIsWhitelisted_325_857, block_137_getIsWhitelisted_330_857, block_160_for_header_getDepositAmountByAddress_406_857, block_161_for_body_getDepositAmountByAddress_405_857, block_163_for_post_getDepositAmountByAddress_395_857, block_174_for_header_getRemainingDeposit_453_857, block_175_for_body_getRemainingDeposit_452_857, block_177_for_post_getRemainingDeposit_442_857, block_210_for_header_addToWhitelist_642_857, block_211_for_body_addToWhitelist_641_857, block_213_for_post_addToWhitelist_623_857, block_214_if_header_addToWhitelist_640_857, block_215_if_true_addToWhitelist_639_857, block_216_addToWhitelist_643_857, block_225_for_header_removeFromWhitelist_695_857, block_226_for_body_removeFromWhitelist_694_857, block_228_for_post_removeFromWhitelist_670_857, block_229_if_header_removeFromWhitelist_693_857, block_230_if_true_removeFromWhitelist_692_857, block_231_removeFromWhitelist_696_857",
+    "obligations": 0,
+    "failed_at": null
+   }
+  },
+  {
+   "hotkey": "5CtxSc8ukCnZjDH1AB2f9aCje6rF2wPvJsznQVcCFKy3eLt5",
+   "slot": 3,
+   "block": 8766159,
+   "commitment": "f231fa0367d8a9609f5c49d178d6a66d90f7b285c5fde334131aef18c8dd6a55",
+   "task": "60fb592ca644fe72fc3904c590ead1fc3eb2ae4466579e442e17c795ca65defe",
+   "verdict": "HOLDS",
+   "digest": "532b5b4718a5058157e2ffd261cf0d9dacba34336954ad042dae459315013bc8",
+   "size": 125,
+   "registered": 8766041,
+   "result": {
+    "ok": false,
+    "reason": "missing invariant for: block_110_while_header_toString_449_518, block_111_while_body_toString_448_518, block_113_while_header_toString_488_518, block_114_while_body_toString_487_518, block_41_for_header_selectWinner_197_518, block_42_for_body_selectWinner_196_518, block_44_for_post_selectWinner_177_518, block_48_for_header_availableTokensCount_265_518, block_49_for_body_availableTokensCount_264_518, block_51_for_post_availableTokensCount_253_518, block_52_if_header_availableTokensCount_263_518, block_53_if_true_availableTokensCount_262_518, block_54_availableTokensCount_268_518, block_60_for_header_availableTokens_329_518, block_61_for_body_availableTokens_328_518, block_63_for_post_availableTokens_286_518, block_64_if_header_availableTokens_317_518, block_65_if_true_availableTokens_316_518, block_66_availableTokens_332_518, block_68_if_header_availableTokens_327_518, block_70_availableTokens_332_518",
+    "obligations": 0,
+    "failed_at": null
+   }
+  },
+  {
+   "hotkey": "5CtxSc8ukCnZjDH1AB2f9aCje6rF2wPvJsznQVcCFKy3eLt5",
+   "slot": 4,
+   "block": 8766159,
+   "commitment": "6d09acaa6c2d4113480c65fcaac028b3deafddaa613cb9b85774557b3622b5e1",
+   "task": "aa83452e136feeb67d25d139c4bae00a400018be50b48b69b6342244cbae31ca",
+   "verdict": "HOLDS",
+   "digest": "92f777f77a532c13a77b93b1829ae39fab17d47dcddc848049c1897bdbd5d790",
+   "size": 126,
+   "registered": 8766041,
+   "result": {
+    "ok": false,
+    "reason": "a proof step is false",
+    "obligations": 10,
+    "failed_at": "state"
+   }
+  },
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 4,
+   "block": 8766185,
+   "commitment": "799cb41cbb789ac2eeba817f84569e6a3f35df22b92c3231f1a0a46b6b7b6474",
+   "task": "aa83452e136feeb67d25d139c4bae00a400018be50b48b69b6342244cbae31ca",
+   "verdict": "HOLDS",
+   "digest": "53dd243ef34e4933ffc76676bc6bb13b127621c81ea2a70b534353f966411514",
+   "size": 137,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 11,
+    "failed_at": null
+   }
+  },
+  {
+   "hotkey": "5CtxSc8ukCnZjDH1AB2f9aCje6rF2wPvJsznQVcCFKy3eLt5",
+   "slot": 5,
+   "block": 8766159,
+   "commitment": "9236ded025a83d7d7797bd67aa541c3bf07c7e5c8fc9e4223d982e848281002b",
+   "task": "75bcca5e6a00321248004886a92ece3c044704e295850658227f035fe0f394a8",
+   "verdict": "BROKEN",
+   "digest": "48b0a103d93b7b416b851d236b59928ab811ae75ea991f8137c3a2310425506b",
+   "size": 115,
+   "registered": 8766041,
+   "result": {
+    "ok": false,
+    "reason": "every transaction ran and no assert failed",
+    "step": null
+   }
+  },
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 5,
+   "block": 8766217,
+   "commitment": "905827c5eca42c3fa29475a34c4478e86b91b69121a17f6390e87f42343d505f",
+   "task": "75bcca5e6a00321248004886a92ece3c044704e295850658227f035fe0f394a8",
+   "verdict": "HOLDS",
+   "digest": "6a462afb867a1139d52203666d63cfa02f8ce641f3033cc031490c06efd6acab",
+   "size": 12921,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 133,
+    "failed_at": null
+   }
+  }
+ ],
+ "paid": {
+  "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw": 2000000
+ },
+ "burned": 10000000,
+ "settled": {
+  "75bcca5e6a00321248004886a92ece3c044704e295850658227f035fe0f394a8": "HOLDS",
+  "aa83452e136feeb67d25d139c4bae00a400018be50b48b69b6342244cbae31ca": "HOLDS"
+ },
+ "alarms": [],
+ "members": {
+  "5Ceu4PdetC9fAUskU5B1veZ8J5w7rLjfSe8Gtf6gSCwWsDQp": [
+   2,
+   8765933
+  ],
+  "5CtxSc8ukCnZjDH1AB2f9aCje6rF2wPvJsznQVcCFKy3eLt5": [
+   4,
+   8766041
+  ],
+  "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw": [
+   1,
+   8744276
+  ],
+  "5GW9xPaW6Hs7LXUrxjjp4ehbvruEFdcZzwcjhjW6ZamYdn7L": [
+   0,
+   8743563
+  ],
+  "5GYnS1jKew66ytiyqpcp5367imKpmG9fot2AYKwnj6KsvCG3": [
+   3,
+   8766030
+  ],
+  "5HVYUMFJvLsEJ5gicAJwowicn6DvMQLKiruvR2vZa3rd8KWU": [
+   5,
+   8766045
+  ]
+ },
+ "weights": {
+  "0": 58632,
+  "1": 6903
+ }
+}

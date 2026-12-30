@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "round": 58436,
+ "start": 8765400,
+ "deadline": 8765500,
+ "beacon": "0xab7b35fe0e90c98bcf390aec10c96538f5ffc870542d6a1b325e200cc5776a3d",
+ "corpus": "1b274ffe95a65c208be5df50ebb1f112e8085aff6ae558fb557da1093faa8bd4",
+ "tasks": {
+  "0563d1fc3de9c03dc6cb4052cedef0074488e6f2c6391fc4bb02b392a58b82f3": 0,
+  "cb847385afb41e9079165cef764f3b203ce05cf84e2a700e407e261d24835264": 0,
+  "0f909fb6c352e1fa84263da515cc57190c8298d42e44e5acce26a78d13230eec": 4,
+  "bcce1eca9cb34c385432369368692a4759580b4ca81dcfad05a9c88ceb66b723": 4,
+  "777fff13f87c7c9bd19bd0b413739830546c75889c69c93cac635d3bb91ff955": 5,
+  "8f9cbea41783714d082bd78ade673dc4c09e76ea48df61bb4a12e5cfa8e45fac": 65
+ },
+ "answers": [
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 0,
+   "block": 8765437,
+   "commitment": "001f76453a716c807280ee48085628d217c7e95c8cc69f3520c7c92e875c04c3",
+   "task": "0563d1fc3de9c03dc6cb4052cedef0074488e6f2c6391fc4bb02b392a58b82f3",
+   "verdict": "HOLDS",
+   "digest": "55baf8cc4cca4cab75793a056c85b31e9be95f159861e32662866d2a2423878e",
+   "size": 11560,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 105,
+    "failed_at": null
+   }
+  }
+ ],
+ "paid": {
+  "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw": 1000000
+ },
+ "burned": 10250000,
+ "settled": {
+  "0563d1fc3de9c03dc6cb4052cedef0074488e6f2c6391fc4bb02b392a58b82f3": "HOLDS"
+ },
+ "alarms": [],
+ "members": {
+  "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw": [
+   1,
+   8744276
+  ],
+  "5GW9xPaW6Hs7LXUrxjjp4ehbvruEFdcZzwcjhjW6ZamYdn7L": [
+   0,
+   8743563
+  ]
+ },
+ "weights": {
+  "0": 59606,
+  "1": 5929
+ }
+}

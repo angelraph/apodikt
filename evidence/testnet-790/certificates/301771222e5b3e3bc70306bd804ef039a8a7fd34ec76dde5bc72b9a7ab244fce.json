@@ -1,0 +1,1 @@
+{"invariants":[{"reentry":"(=> (and (= timeLock 259200) (= yearly 31536000)) (and (= error 0) (and (= timeLock' 259200) (= yearly' 31536000))))","state":"(and (= timeLock 259200) (= yearly 31536000))"}],"task":"1ef2c21ee30a65cc4e645eaae0356d6a558cc392c7b17f39dca1f4d16687faea","verdict":"HOLDS"}

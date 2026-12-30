@@ -1,0 +1,146 @@
+{
+ "version": 1,
+ "round": 58381,
+ "start": 8757150,
+ "deadline": 8757250,
+ "beacon": "0x49cb05a8cfdf77f186bc08b1e15528088d8e8cf906925d1428ec25886ca63e29",
+ "corpus": "8f2c42d1f268dad361f3c990a46b66010106279cee8a2113060b8c6dcdeb5cb0",
+ "tasks": {
+  "8e142fee0226958e8419597cebc94884ebc8d75db9b13b9ce9c67ad159d6d7fe": 15,
+  "b4d7f29e2252b1643528b97e9563aa8298e73e245b2816b882408cdf0f73412b": 14,
+  "866610ae8fe5d513e9fadd0a1f40449c5040de9775714315b9264f2577fcbf5e": 20,
+  "cb596d91b8a945e05c558aef741ed3cbd65dcf648fb9e6295da79aab373e9df1": 19,
+  "7766d7ea80d03de52c20bda8c8de1a6995bb5040e2d6faf56a7c7e2db6e5f23e": 15,
+  "79de657068e464d3525adc46d7062e8caad40c9349985593c15f90455fc953fd": 21
+ },
+ "answers": [
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 0,
+   "block": 8757168,
+   "commitment": "6f4df513e5851d76e6b3b8425d7ebf48d45e6d200e6a02df7cd54d839fc94323",
+   "task": "8e142fee0226958e8419597cebc94884ebc8d75db9b13b9ce9c67ad159d6d7fe",
+   "verdict": "HOLDS",
+   "digest": "8832e2ed1355f8e922361660918a9b4677746d628931048888f080631aaa87cb",
+   "size": 7867,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 80,
+    "failed_at": null
+   }
+  },
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 1,
+   "block": 8757162,
+   "commitment": "d6032a63545b3a0d9588c00a280fc7e850bc8d35f958cd4e264163f451ccca1e",
+   "task": "b4d7f29e2252b1643528b97e9563aa8298e73e245b2816b882408cdf0f73412b",
+   "verdict": "HOLDS",
+   "digest": "bb3d6e97fddc0ce7c435b287f265843e0bd17182453958aa7493954c45ca7804",
+   "size": 1051,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 22,
+    "failed_at": null
+   }
+  },
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 2,
+   "block": 8757171,
+   "commitment": "d45579cddfe3282935863b7e3d0bce441e2b16e89975e4c92b8cdad78eb577ed",
+   "task": "866610ae8fe5d513e9fadd0a1f40449c5040de9775714315b9264f2577fcbf5e",
+   "verdict": "HOLDS",
+   "digest": "3d3e8c0a1cdabb18a3846b654b17f0d611c8539b012ea6bac58e0ceeddee3130",
+   "size": 4351,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 43,
+    "failed_at": null
+   }
+  },
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 3,
+   "block": 8757152,
+   "commitment": "925d6f561a4322cff3de6dedf0442d1cf4b44bf90c618940e0fc9acd5143e89a",
+   "task": "cb596d91b8a945e05c558aef741ed3cbd65dcf648fb9e6295da79aab373e9df1",
+   "verdict": "BROKEN",
+   "digest": "edd3c7a248fc98359c51837939a1281e8fda57aa97f45c5e1a8b1b8c004050b8",
+   "size": 954,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "the target's assert fails",
+    "step": 2
+   }
+  },
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 4,
+   "block": 8757157,
+   "commitment": "08d2a1b23b77419957645fcc897c67ac53e173c766445b6e4886e8bb27e6db35",
+   "task": "7766d7ea80d03de52c20bda8c8de1a6995bb5040e2d6faf56a7c7e2db6e5f23e",
+   "verdict": "HOLDS",
+   "digest": "b89d087f9b06b1ad4e7ef08ca6d9d1f4cf7e7278bdacc71af2cfc0ed38bf44c0",
+   "size": 373,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 11,
+    "failed_at": null
+   }
+  },
+  {
+   "hotkey": "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw",
+   "slot": 5,
+   "block": 8757174,
+   "commitment": "87c83ffb266bc2d5134d874389fb3a065d28d54c1dcaa245cc4e84beec1565c0",
+   "task": "79de657068e464d3525adc46d7062e8caad40c9349985593c15f90455fc953fd",
+   "verdict": "HOLDS",
+   "digest": "c9db8132ed72b2b1c017f6a4f560fa3495f510e207c7de6f63e028fed6e7fb8b",
+   "size": 4351,
+   "registered": 8744276,
+   "result": {
+    "ok": true,
+    "reason": "every step confirmed by z3 and cvc5",
+    "obligations": 43,
+    "failed_at": null
+   }
+  }
+ ],
+ "paid": {
+  "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw": 18000000
+ },
+ "burned": 0,
+ "settled": {
+  "7766d7ea80d03de52c20bda8c8de1a6995bb5040e2d6faf56a7c7e2db6e5f23e": "HOLDS",
+  "79de657068e464d3525adc46d7062e8caad40c9349985593c15f90455fc953fd": "HOLDS",
+  "866610ae8fe5d513e9fadd0a1f40449c5040de9775714315b9264f2577fcbf5e": "HOLDS",
+  "8e142fee0226958e8419597cebc94884ebc8d75db9b13b9ce9c67ad159d6d7fe": "HOLDS",
+  "b4d7f29e2252b1643528b97e9563aa8298e73e245b2816b882408cdf0f73412b": "HOLDS",
+  "cb596d91b8a945e05c558aef741ed3cbd65dcf648fb9e6295da79aab373e9df1": "BROKEN"
+ },
+ "alarms": [],
+ "members": {
+  "5E9tYLKFinBbLSVun6cJkJbfQPogb1BVeDfcpzDSUYc5wzuw": [
+   1,
+   8744276
+  ],
+  "5GW9xPaW6Hs7LXUrxjjp4ehbvruEFdcZzwcjhjW6ZamYdn7L": [
+   0,
+   8743563
+  ]
+ },
+ "weights": {
+  "0": 60840,
+  "1": 4695
+ }
+}

@@ -1,0 +1,1 @@
+{"invariants":[{"reentry":"(=> (not (= owner 0)) (and (= error 0) (not (= owner' 0))))","state":"(not (= owner 0))"}],"task":"cddeb919c14e0fced8cdce75042629d455a3075fab1d488e137fd9fd4a1f1e65","verdict":"HOLDS"}

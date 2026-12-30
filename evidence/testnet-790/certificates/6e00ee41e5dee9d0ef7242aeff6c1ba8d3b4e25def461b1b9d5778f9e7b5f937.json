@@ -1,0 +1,1 @@
+{"invariants":[{"state":"(not (= _owner 0))"}],"task":"8a566b14d45630715a46e5f248eb5fa27fb835f19fd9e639fc3b6e21cf11d9cc","verdict":"HOLDS"}

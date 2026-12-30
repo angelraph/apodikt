@@ -1,0 +1,1 @@
+{"invariants":[{"block_45_for_header_airDropMint_167_188":"(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))","reentry":"(and (= owner' owner) (=> (not (= owner 0)) (= error 0)))","state":"(not (= owner 0))"}],"task":"150be4aec2191b26dc233592df2c65457803f01f9b107fe1d04aacb2b5a111e5","verdict":"HOLDS"}
