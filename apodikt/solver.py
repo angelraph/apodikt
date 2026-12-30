@@ -572,8 +572,10 @@ def break_rule(task: Task, tries: int = 400, seed: int = 0, seconds: float = 45)
     and helper contracts where the target expects a token or a pool."""
     rng = random.Random(f"{task.task_id}:{seed}")
     pool = baseline.constants(task.source)
-    actions, probes = baseline.calls(task)
     ctor = next((e for e in task.abi if e["type"] == "constructor"), None)
+    if ctor and not _writable(ctor):
+        return None
+    actions, probes = ([e for e in some if _writable(e)] for some in baseline.calls(task))
     waits = [0, 1, 3600, 86_400, 30 * 86_400, 400 * 86_400]
     code = _strip_comments(task.source)
     fixed = [a for a in dict.fromkeys(a.lower() for a in re.findall(r"\b0x[0-9a-fA-F]{40}\b", code)) if int(a, 16) >= 2**16]
@@ -663,6 +665,11 @@ def _trim(task: Task, trace: dict) -> dict | None:
             if check_trace(task, sooner).ok:
                 trace = sooner
     return trace
+
+
+def _writable(entry: dict) -> bool:
+    """Can we make up values for this call? Structs are left to the prover."""
+    return not any(i["type"].startswith("tuple") for i in entry["inputs"])
 
 
 def solve(task: Task, extra: list[str] = (), tries: int = 400, seconds: float = 60, seed: int = 0) -> dict | None:

@@ -48,7 +48,7 @@ const file = `/certificates/${slug(t)}.json`;
         {v === "OPEN" && <>
           <h2>What was tried</h2>
           <p>A random tester, an automatic prover and our own miner all ran out of time. This is the kind of rule that miners would be paid to settle.</p>
-          {needsSum(t) && <p class="note warn">There is a known gap here. A proof can state the total of all balances, but it cannot yet step from that total to one balance. For now only a break could settle this rule, so it is not a paid task.</p>}
+          {needsSum(t) && <p class="note warn">There is a known gap here. This rule never names the total of all balances, so a proof has nothing to compare one balance with yet. For now only a break could settle this rule, so it is not a paid task.</p>}
         </>}
         {certified(t) && <>
           <h2>Check it on your own machine</h2>

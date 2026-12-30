@@ -82,3 +82,11 @@ def test_rule_text_cannot_add_code(rule, params):
     with pytest.raises(Unsupported):
         task = compile_task(with_rule("pragma solidity ^0.8.0; contract A { uint x; }", "A", rule, params), "A")
         assert not check_broken.check(task, {"steps": []}).ok
+
+
+@pytest.mark.parametrize("ctor", ["", "constructor(P memory p) { a = p.a; require(a > 0); }"])
+def test_a_struct_in_a_call_does_not_stop_the_miner(ctor):
+    code = "pragma solidity ^0.8.0; contract C { struct P { uint256 a; } uint256 public a = 1; %s " \
+           "function set(P memory p) external { require(p.a > 0); a = p.a; } }"
+    task = compile_task(with_rule(code % ctor, "C", "a > 0"), "C")
+    assert solver.solve(task, seconds=40)["verdict"] == "HOLDS"

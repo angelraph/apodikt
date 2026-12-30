@@ -104,6 +104,10 @@ class Miner:
         self.known: dict[str, dict] = {}
         self.tried: dict[str, int] = {}
 
+    def order(self, tasks: list[str]) -> list[int]:
+        """The slots of a round, answers we already have first and then the rules tried least."""
+        return sorted(range(len(tasks)), key=lambda s: -1 if tasks[s] in self.known else self.tried.get(tasks[s], 0))
+
     async def play(self, net, round_id: int) -> None:
         history = await asyncio.to_thread(published_rounds, self.args.validator)
         history = [r for r in history if r["round"] < round_id]
@@ -124,7 +128,9 @@ class Miner:
                 self.known[task_id] = cert
             return slot, task_id, self.known[task_id]
 
-        for next_done in asyncio.as_completed([one(s, t) for s, t in enumerate(tasks)]):
+        # Rules we have tried least go first, so a hard old rule never takes the time of a new one.
+        work = [asyncio.create_task(one(slot, tasks[slot])) for slot in self.order(tasks)]
+        for next_done in asyncio.as_completed(work):
             slot, task_id, cert = await next_done
             if cert is None:
                 log.info("  slot %s: no answer", slot)
