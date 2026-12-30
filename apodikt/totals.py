@@ -81,6 +81,21 @@ def _tree(source: str) -> str:
     return json.dumps(out["sources"]["Task.sol"]["ast"])
 
 
+def always(source: str) -> tuple[set[str], list[str]]:
+    """What is true of any total, whatever the contract does: (names used, facts).
+
+    The entries are never negative and the running total is exact, so no entry,
+    and no two different entries together, can be larger than the total. A miner
+    could not prove this, because a proof talks about a few entries at a time.
+    """
+    m = re.search(rf"(\w+)\s*;\s*uint256 internal {SUM}; int256 internal {HIGH};", source)
+    if not m:
+        return set(), []
+    one, two, fits = f"(at {m[1]} apodikta)", f"(at {m[1]} apodiktb)", f"(= {HIGH} 0)"
+    return {m[1], SUM, HIGH}, [f"(forall apodikta (and (>= {one} 0) (=> {fits} (<= {one} {SUM}))))",
+                               f"(forall apodikta (forall apodiktb (=> (and {fits} (not (= apodikta apodiktb))) (<= (+ {one} {two}) {SUM}))))"]
+
+
 def facts(source: str) -> list[str]:
     """What a proof about a total usually needs: numbers stay in their range."""
     m = re.search(rf"assert\({HIGH} == 0 && {SUM} (?:==|<=) ([^;]*)\);", source)

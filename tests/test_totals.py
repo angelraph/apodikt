@@ -1,7 +1,7 @@
 """A running total must see every write to the mapping, or refuse the contract."""
 import pytest
 
-from apodikt import certificate, reality, solver, totals
+from apodikt import certificate, check_holds, formula, reality, solver, totals
 from apodikt.check_broken import DEPLOYER, TARGET, Machine, encode_call
 from apodikt.encode import Unsupported, compile_task, with_rule
 
@@ -41,6 +41,41 @@ def settle(body: str):
 
 def test_a_correct_token_is_proven():
     assert settle(GOOD) == "HOLDS"
+
+
+# How most tokens in use today are written: the credit is not checked, because it cannot overflow.
+UNCHECKED = """function transfer(address to, uint256 v) external { uint256 a = balances[msg.sender]; require(a >= v);
+    unchecked { balances[msg.sender] = a - v; balances[to] += v%s; } }"""
+
+
+def test_a_token_that_skips_the_overflow_check_is_proven():
+    assert settle(UNCHECKED % "") == "HOLDS"
+
+
+@pytest.mark.parametrize("body", [SELF, BATCH, UNCHECKED % " + 1", UNCHECKED % " * 2"])
+def test_known_facts_about_totals_never_prove_a_broken_token(body):
+    task = token(body)
+    rule = f"(and {' '.join([*solver.rules(task.source), *totals.facts(task.source)])})"
+    assert not check_holds.check(task, [{"state": rule}]).ok
+    assert not check_holds.check(task, [{"state": "true"}]).ok
+
+
+@pytest.mark.parametrize("body", [GOOD, SELF, BATCH, UNCHECKED % " + 1"])
+def test_known_facts_about_totals_are_true_on_a_real_machine(body):
+    task, seen = token(body), []
+    names, facts = totals.always(task.source)
+    assert names == {"balances", totals.SUM, totals.HIGH} and len(facts) == 2
+
+    def look(vm):
+        store = reality.Storage(task, vm)
+        for fact in facts:
+            try:
+                assert reality.evaluate(formula.read(fact), store.get) is not False
+            except reality.Unknown:
+                seen.append(fact)  # no key was found that breaks it
+
+    reality.explore(task, "known", look, runs=8)
+    assert len(seen) > 50
 
 
 def test_paying_yourself_twice_is_found():

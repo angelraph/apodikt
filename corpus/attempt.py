@@ -31,11 +31,14 @@ def main() -> None:
     p.add_argument("--seconds", type=float, default=200)
     p.add_argument("--attempt", type=int, default=0)
     p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--rounds", default="0-99999999", help="only rules that open in these rounds, such as 0-58500")
     p.add_argument("--out")
     args = p.parse_args()
     part, of = map(int, args.shard.split("/"))
+    first, last = map(int, args.rounds.split("-"))
+    chosen = [t for t in sorted(entries()) if first <= entries()[t].get("from", 0) <= last][part::of]
     with Pool(args.workers, maxtasksperchild=1) as pool:
-        for task_id, said, cert, took in pool.imap_unordered(one, [(t, args.attempt, args.seconds) for t in sorted(entries())[part::of]]):
+        for task_id, said, cert, took in pool.imap_unordered(one, [(t, args.attempt, args.seconds) for t in chosen]):
             e = entries()[task_id]
             print(f"RESULT {task_id[:8]} {said:<8} {took:4.0f}s {e['contract']}: {e['rule']}", flush=True)
             if cert and args.out:

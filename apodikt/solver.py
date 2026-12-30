@@ -189,19 +189,19 @@ def _by_total(task: Task) -> list[dict[str, str]] | None:
     return answer if answer and check_holds.check(task, answer).ok else None
 
 
-def _accepted(query: str, facts: dict[str, str]) -> bool:
-    return _judged(query, facts).ok
+def _accepted(task, query: str, facts: dict[str, str]) -> bool:
+    return _judged(task, query, facts).ok
 
 
-def _judged(query, facts):
-    return check_holds.check(SimpleNamespace(queries=[query]), [facts])
+def _judged(task, query, facts):
+    return check_holds.check(SimpleNamespace(queries=[query], source=task.source), [facts])
 
 
 def _simple(task, query, extra, deadline):
     if time.monotonic() > deadline:
         return None
     found = _Houdini(task, query, list(extra), deadline).run()
-    return found if found is not None and _accepted(query, found) else None
+    return found if found is not None and _accepted(task, query, found) else None
 
 
 def _own_keys(tree, names=()):
@@ -234,7 +234,7 @@ def _split(task, query, extra, deadline):
         found = {place: _text(tree if place == "state" else later) for place, names in needed.items()
                  if place == "state" or all(n + "'" in names for n in used)}
         while time.monotonic() < deadline:
-            verdict = _judged(query, found)
+            verdict = _judged(task, query, found)
             if verdict.ok:
                 return found
             if verdict.failed_at in (None, "state", "reentry") or verdict.failed_at not in found:
@@ -271,18 +271,18 @@ class _Houdini:
         self.task, self.query, self.deadline = task, query, deadline
         self.sys = chc.parse(query)
         self.extra = extra
-        self.n = 0
         self.hopeful = False
+        names, known = totals.always(task.source)
+        self.always = names, [formula.read(f) for f in known]
         places = {check_holds.label(p): p for p in self.sys.cyclic()}
         self.places = {n: p for n, p in places.items() if n in ("state", "reentry") or "_header_" in n and "if_header" not in n}
 
-    def _build(self, place, tree, args, ground=False):
-        env = dict(zip(self.sys.args[self.places[place]], args))
+    def _build(self, place, tree, args, ground=False, each=None):
+        env, depth = dict(zip(self.sys.args[self.places[place]], args)), 0
         while ground and not isinstance(tree, str) and tree[0] == "forall":
-            self.n += 1
-            env = {**env, tree[1]: z3.Int(f"any{self.n}", self.sys.ctx)}
-            tree = tree[2]
-        return formula.build(tree, env, self.sys.ctx, self.sys.accessors)
+            env = {**env, tree[1]: z3.Int(f"any{depth}", self.sys.ctx)}
+            tree, depth = tree[2], depth + 1
+        return formula.build(tree, env, self.sys.ctx, self.sys.accessors, each)
 
     def _start(self):
         """Every guess that type-checks, per place, as (given, tree)."""
@@ -347,7 +347,9 @@ class _Houdini:
         true, keep = z3.BoolVal(True, self.sys.ctx), []
         solver.push()
         if given:
-            solver.add(self._build(place, self._healthy(), head))
+            each = self._instances()
+            solver.add(self._build(place, self._healthy(), head, each=each.assumed))
+            solver.add(*each.facts(self.terms))
         while goals:
             if time.monotonic() > self.deadline:
                 raise chc.TooComplex("out of time")
@@ -405,9 +407,29 @@ class _Houdini:
             stack.extend(e.children())
         return by_pred.get(rule.head), target, body, apps
 
-    def _fill(self, body, apps):
-        now = {n: self._invariant(n) for n in self.places}
-        return z3.substitute(body, *[(e, self._build(n, now[n], e.children())) for e, n in apps]) if apps else body
+    def _with_known(self, place, tree):
+        names, known = self.always
+        return ["and", tree, *known] if known and names <= set(self.sys.args[self.places[place]]) else tree
+
+    def _instances(self):
+        each = formula.Instances(self.sys.ctx)
+        each.keys += [z3.Int(f"any{depth}", self.sys.ctx) for depth in range(2)]
+        return each
+
+    def _solver(self, body, apps, show=None):
+        """Everything this step may assume and, if given, the denial of what it has to show."""
+        now, each = {n: self._invariant(n) for n in self.places}, self._instances()
+        parts = [z3.substitute(body, *[(e, self._build(n, self._with_known(n, now[n]), e.children(), each=each.assumed))
+                                       for e, n in apps]) if apps else body]
+        if show:
+            place, target = show
+            parts.append(z3.Not(self._build(place, now[place], target, each=each.refuted)))
+        whole = z3.And(*parts, z3.BoolVal(True, self.sys.ctx))
+        self.terms = chc.index_terms(whole)
+        solver = z3.Solver(ctx=self.sys.ctx)
+        solver.set("timeout", 3000)
+        solver.add(whole, *each.facts(self.terms))
+        return solver
 
     def _observe(self):
         """Drop guesses that a real run of the contract already contradicts."""
@@ -480,9 +502,7 @@ class _Houdini:
             for place, target, body, apps in steps:
                 if not self.facts[place] or target is None:
                     continue
-                solver = z3.Solver(ctx=self.sys.ctx)
-                solver.set("timeout", 3000)
-                solver.add(self._fill(body, apps))
+                solver = self._solver(body, apps)
                 kept = []
                 for given in (False, True):
                     group = [f for f in self.facts[place] if f[0] is given]
@@ -497,12 +517,8 @@ class _Houdini:
         if time.monotonic() > self.deadline:
             return False
         for place, target, body, apps in [*self.goals, *self.steps]:
-            solver = z3.Solver(ctx=self.sys.ctx)
-            solver.set("timeout", 3000)
-            solver.add(self._fill(body, apps))
-            if place is not None and target is not None:
-                solver.add(z3.Not(self._build(place, self._invariant(place), target)))
-            if solver.check() != z3.unsat:
+            show = (place, target) if place is not None and target is not None else None
+            if self._solver(body, apps, show).check() != z3.unsat:
                 return False
         return True
 

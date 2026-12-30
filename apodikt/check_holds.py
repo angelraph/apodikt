@@ -6,11 +6,12 @@ counted in solver steps, not seconds, so validators agree on slow machines.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 import cvc5
 import z3
 
-from . import chc, formula
+from . import chc, formula, totals
 from .encode import Task
 
 Z3_RLIMIT = 40_000_000
@@ -93,7 +94,14 @@ def _cvc5_run(text: str, method: dict[str, str]) -> str:
             result = said.split()[0]
 
 
-def obligations(query: str, invariants: dict[str, str]):
+def obligations(query: str, invariants: dict[str, str], source: str = ""):
+    """Every proof step as (place, formula). Each formula must be impossible."""
+    for place, goal, _ in _steps(query, invariants, source):
+        yield place, goal()
+
+
+def _steps(query: str, invariants: dict[str, str], source: str):
+    """Every step twice: as it stands, and in an easier form that assumes less."""
     s = chc.parse(query)
     cyclic = s.cyclic()
     by_label = {label(p): p for p in cyclic}
@@ -102,18 +110,35 @@ def obligations(query: str, invariants: dict[str, str]):
     unknown = set(invariants) - set(by_label)
     if unknown:
         raise formula.BadFormula(f"no such place: {sorted(unknown)[0][:60]!r}")
-    chosen = {}
-    for name, text in invariants.items():
-        pred, tree = by_label[name], formula.read(text)
+    trees = {by_label[name]: formula.read(text) for name, text in invariants.items()}
 
-        def make(args, pred=pred, tree=tree):
-            return formula.build(tree, dict(zip(s.args[pred], args)), s.ctx, s.accessors)
+    names, known = totals.always(source)
+    known = [formula.read(fact) for fact in known]
 
-        chosen[pred] = make
+    def written(each=None, assumed=False):
+        def make(pred):
+            def build(args):
+                env = dict(zip(s.args[pred], args))
+                facts = [trees[pred], *(known if assumed and names <= set(env) else ())]
+                return z3.And(*[formula.build(tree, env, s.ctx, s.accessors, each) for tree in facts], z3.BoolVal(True, s.ctx))
+            return build
+        return {pred: make(pred) for pred in trees}
+
+    chosen = {pred: lambda args, pred=pred: formula.build(trees[pred], dict(zip(s.args[pred], args)), s.ctx, s.accessors)
+              for pred in trees}
     if not s.acyclic_without(set(chosen)):
         missing = sorted(label(p) for p in cyclic - set(chosen))
         raise formula.BadFormula("missing invariant for: " + ", ".join(missing))
-    return chc.Reducer(s, chosen).obligations()
+    if not known and not any("forall" in text for text in invariants.values()):
+        for place, goal in chc.Reducer(s, chosen).obligations():
+            yield place, lambda goal=goal: goal, None
+        return
+    for rule in s.rules:
+        if rule.head is None or rule.head in trees:
+            each = formula.Instances(s.ctx)
+            place, goal = chc.Reducer(s, written(each.assumed, assumed=True), written(each.refuted)).obligation(rule)
+            whole = lru_cache(lambda rule=rule: chc.Reducer(s, chosen).obligation(rule)[1])
+            yield place, whole, z3.And(goal, *each.facts(chc.index_terms(goal)))
 
 
 def check(task: Task, invariants: list[dict[str, str]]) -> Verdict:
@@ -125,10 +150,10 @@ def check(task: Task, invariants: list[dict[str, str]]) -> Verdict:
         for query, inv in zip(task.queries, invariants):
             if not isinstance(inv, dict):
                 return Verdict(False, "malformed certificate")
-            for place, goal in obligations(query, inv):
+            for place, whole, easier in _steps(query, inv, getattr(task, "source", "")):
                 count += 1
                 for name, solve in (("z3", _z3_refutes), ("cvc5", _cvc5_refutes)):
-                    answer = solve(goal)
+                    answer = "unsat" if easier is not None and solve(easier) == "unsat" else solve(whole())
                     if answer != "unsat":
                         why = "is false" if answer == "sat" else f"was not settled by {name} ({answer})"
                         return Verdict(False, f"a proof step {why}", count, label(place))

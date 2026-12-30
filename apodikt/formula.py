@@ -42,14 +42,57 @@ def read(text: str):
     return stack[0][0]
 
 
-def build(tree, env: dict[str, z3.ExprRef], ctx: z3.Context, accessors: dict) -> z3.ExprRef:
-    e = _build(tree, env, ctx, accessors)
+class Instances:
+    """Replaces `forall` by plain facts about single keys.
+
+    A fact that must be refuted fails for some key, so that key gets a name.
+    A fact that is assumed is only used for the keys that matter. That assumes
+    less than the original, so whatever is refuted this way is refuted for good.
+    """
+
+    MOST = 1500
+
+    def __init__(self, ctx: z3.Context):
+        self.ctx, self.keys, self.waiting, self.made = ctx, [], [], 0
+
+    def _name(self, prefix: str, sort):
+        self.made += 1
+        return z3.Const(f"{prefix}!{self.made}", sort)
+
+    def assumed(self, positive: bool, fact):
+        if positive:
+            mark = self._name("each", z3.BoolSort(self.ctx))
+            self.waiting.append((mark, fact, set()))
+            return mark
+        self.keys.append(self._name("key", z3.IntSort(self.ctx)))
+        return fact(self.keys[-1])
+
+    def refuted(self, positive: bool, fact):
+        return self.assumed(not positive, fact)
+
+    def facts(self, more=()) -> list[z3.ExprRef]:
+        """What the assumed facts say about every named key, and about the keys in `more`."""
+        out, busy = [], True
+        while busy:
+            busy = False
+            for mark, fact, done in list(self.waiting):
+                for key in [*self.keys, *more]:
+                    if key.get_id() not in done and len(out) < self.MOST:
+                        done.add(key.get_id())
+                        out.append(z3.Implies(mark, fact(key)))
+                        busy = True
+        return out
+
+
+def build(tree, env: dict[str, z3.ExprRef], ctx: z3.Context, accessors: dict, each=None) -> z3.ExprRef:
+    """`each` is one of the two methods of `Instances`; without it `forall` stays as it is."""
+    e = _build(tree, env, ctx, accessors, each)
     if not z3.is_bool(e):
         raise BadFormula("an invariant must be true or false")
     return e
 
 
-def _build(t, env, ctx, acc):
+def _build(t, env, ctx, acc, each=None, positive=True):
     if isinstance(t, str):
         if t in env:
             return env[t]
@@ -63,11 +106,23 @@ def _build(t, env, ctx, acc):
     if t[0] == "forall":
         if len(t) != 3 or not isinstance(t[1], str) or not re.fullmatch(r"[a-z]\w{0,15}", t[1]) or t[1] in env:
             raise BadFormula("write (forall key fact) with a new key name")
+        if each:
+            def fact(value):
+                body = _build(t[2], {**env, t[1]: value}, ctx, acc, each, positive)
+                _bools([body])
+                return body
+
+            return each(positive, fact)
         key = z3.Int(f"key!{t[1]}", ctx)
         body = _build(t[2], {**env, t[1]: key}, ctx, acc)
         _bools([body])
         return z3.ForAll([key], body)
-    op, xs = t[0], [_build(x, env, ctx, acc) for x in t[1:]]
+    op = t[0]
+    if op in ("and", "or", "not", "=>"):
+        flipped = len(t) - 1 if op == "not" else op == "=>" and 1  # how many of the first parts are denied
+        xs = [_build(x, env, ctx, acc, each, positive != (i < flipped)) for i, x in enumerate(t[1:])]
+    else:
+        xs = [_build(x, env, ctx, acc) for x in t[1:]]
     try:
         return _apply(op, xs, acc)
     except (z3.Z3Exception, IndexError, TypeError, AttributeError) as err:
