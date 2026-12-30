@@ -42,7 +42,7 @@ def main() -> None:
     count: Counter[str] = Counter()
     with Pool(args.workers, maxtasksperchild=1) as pool:
         for task_id, said, cert, took in pool.imap_unordered(one, [(t, args.attempt, args.seconds) for t in chosen]):
-            count["settled" if cert else "not settled"] += 1
+            count["settled" if cert else "not settled" if said == "nothing" else "error"] += 1
             if args.count_only:
                 continue
             e = entries()[task_id]
