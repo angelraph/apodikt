@@ -32,12 +32,28 @@ def web(box, tmp_path):
     handler = type("Handler", (inbox.Records,), {"inbox": box})
     server = inbox.Server(("127.0.0.1", 0), partial(handler, directory=str(tmp_path)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_port}"
+    yield Web(f"http://127.0.0.1:{server.server_port}", server)
     server.shutdown()
     server.server_close()
 
 
+class Web(str):
+    """The address, with the server behind it."""
+
+    def __new__(cls, url, server):
+        self = super().__new__(cls, url)
+        self.server = server
+        return self
+
+
 RAW = certificate.canonical(CERT)
+
+
+def until(ready, seconds=20):
+    end = time.monotonic() + seconds
+    while not ready():
+        assert time.monotonic() < end, "it took too long"
+        time.sleep(0.02)
 
 
 def test_a_sealed_answer_gets_in_and_others_can_read_it(box, web):
@@ -103,7 +119,7 @@ def test_oversized_and_odd_requests_are_refused(box, web):
 
 
 def test_slow_senders_are_cut_off_and_do_not_block_others(box, web, monkeypatch):
-    monkeypatch.setattr(inbox, "READ_SECONDS", 1)
+    monkeypatch.setattr(inbox, "READ_SECONDS", 3)
     box.open(7, [seal(CERT)])
     port = int(web.rsplit(":", 1)[1])
     slow = []
@@ -111,9 +127,9 @@ def test_slow_senders_are_cut_off_and_do_not_block_others(box, web, monkeypatch)
         s = socket.create_connection(("127.0.0.1", port), timeout=5)
         s.sendall(f"POST /inbox/7/{ME}-0.json HTTP/1.1\r\nHost: x\r\nContent-Length: 500\r\n\r\n{{".encode())
         slow.append(s)
-    time.sleep(0.4)
+    until(lambda: box._reading.total() == inbox.PER_ADDRESS)
     assert inbox.deliver(web, 7, ME, 0, RAW) in (503, 0)  # this address has used up its share
-    time.sleep(1.2)
+    until(lambda: not box._reading)
     assert inbox.deliver(web, 7, ME, 0, RAW) == 200
     for s in slow:
         assert b" 408 " in s.recv(200)
@@ -181,11 +197,30 @@ def test_a_flood_of_visitors_is_turned_away_and_then_served_again(web, monkeypat
     monkeypatch.setattr(inbox, "VISITORS_EACH", 5)
     port = int(web.rsplit(":", 1)[1])
     idle = [socket.create_connection(("127.0.0.1", port), timeout=5) for _ in range(5)]
-    time.sleep(0.3)
+    until(lambda: web.server._here.total() == 5)
     with pytest.raises(OSError):
         urllib.request.urlopen(web + "/", timeout=3)
     for s in idle:
         s.close()
-    time.sleep(0.5)
+    until(lambda: not web.server._here)
     with urllib.request.urlopen(web + "/", timeout=3) as r:
         assert r.status == 200
+
+
+def test_many_miners_can_hand_in_at_the_same_moment(box, web, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setattr(inbox, "PER_ADDRESS", inbox.AT_ONCE)  # in this test they all come from one address
+    names = ["5" + c + "C" * 46 for c in "ABCDEFGHJKLMNPQRSTUVWXYZ"]
+    box.open(7, [seal(CERT, n) for n in names])
+
+    def hand_in(name):
+        for _ in range(20):
+            if inbox.deliver(web, 7, name, 0, RAW) == 200:
+                return True
+            time.sleep(0.2)
+        return False
+
+    with ThreadPoolExecutor(len(names)) as pool:
+        assert all(pool.map(hand_in, names))
+    assert all(box.get(7, n, 0) == CERT for n in names)

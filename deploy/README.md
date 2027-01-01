@@ -11,7 +11,7 @@ Our validator and miner run this way on one server that also does other work.
        systemctl --user daemon-reload
        systemctl --user enable --now apodikt-validator apodikt-miner
 
-Both start again by themselves after a crash, a lost connection or a restart of the server. Their logs are in `~/run`. Ports 8090 (records) and 8091 (the miner's certificates) must be reachable from outside.
+Both start again by themselves after a crash, a lost connection or a restart of the server. Their logs are in `~/run`. Port 8090 must be reachable from outside: it serves the records, and miners hand in their answers there. Port 8091 is needed only if the miner serves its own certificates with `--ip`.
 
 The other services are optional, and each needs a hotkey and a place of its own:
 

@@ -164,7 +164,12 @@ async def main(args) -> None:
         logs = [open(folder / f"{n}.log", "w") for n in ("validator", "honest")]  # noqa: SIM115
         validator = subprocess.Popen([*common, "neurons.validator", *shared, "--wallet", "validator/default", "--records", str(folder / "records"),
                                       "--port", "8190", "--allow-private", "--rounds", str(args.rounds)], cwd=ROOT, stderr=logs[0], stdout=logs[0])
-        await asyncio.sleep(6)
+        for _ in range(60):  # it serves its records once it has the contracts
+            try:
+                await asyncio.to_thread(published_rounds, RECORDS)
+                break
+            except OSError:
+                await asyncio.sleep(2)
         reach = [] if args.no_port else ["--ip", HERE, "--port", "8191"]
         honest = subprocess.Popen([*common, "neurons.miner", *shared, "--wallet", "honest/default", "--validator", RECORDS, *reach,
                                    "--answers", str(folder / "honest"), "--solvers", "3"], cwd=ROOT, stderr=logs[1], stdout=logs[1])

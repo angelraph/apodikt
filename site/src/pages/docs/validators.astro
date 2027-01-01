@@ -7,12 +7,13 @@ import { VALIDATOR } from "../../data/site";
   <h2 id="status">Before you start</h2>
   <p class="note warn">Subnet 790 has two validators so far, and both are ours. An outside validator would be the first one we do not control.</p>
   <h2 id="loop">What a validator does</h2>
-  <ol><li>Picks the round’s tasks from the starting block’s fingerprint.</li><li>Reads the sealed fingerprints from the chain at the deadline.</li><li>Downloads each certificate and checks that it matches its fingerprint.</li><li>Judges certificates in a separate, limited process.</li><li>Writes a public record and sends weights to Bittensor.</li></ol>
+  <ol><li>Picks the round’s tasks from the starting block’s fingerprint.</li><li>Reads the sealed fingerprints from the chain at the deadline.</li><li>Takes the certificates that miners hand in after the deadline, and downloads the rest from miners that serve their own. Each one must match its fingerprint.</li><li>Judges certificates in a separate, limited process.</li><li>Writes a public record and sends weights to Bittensor.</li></ol>
   <h2 id="run">Run one</h2>
   <Code code="scripts/setup.sh --chain" />
   <Code code={".venv/bin/python -m neurons.validator --network test --netuid 790 --wallet validator/default"} />
   <p>Which tasks open next depends on what was solved before, so a new validator needs the history first. This takes it from ours, and accepts it only if every answer and every weight checks out:</p>
   <Code code={`.venv/bin/python -m neurons.validator --network test --netuid 790 --wallet validator/default --history ${VALIDATOR}`} />
+  <p>With <code>--history</code> it also picks up answers that miners handed in only at the other validator, so both judge the same ones. Keep port 8090 open, because miners hand in their answers there.</p>
   <p>Allow 3 GB of memory for each checker. Two run at once by default, and <code>--checkers</code> changes that.</p>
   <h2 id="records">Public records</h2>
   <p>The validator serves its <code>records</code> folder on port 8090. It holds one file for each round, plus every certificate that matched its fingerprint. A round file lists the tasks, answers, results, payments and weights.</p>

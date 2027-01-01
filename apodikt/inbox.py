@@ -188,6 +188,7 @@ class Server(ThreadingHTTPServer):
     """Serves a limited number of visitors at once, so a flood cannot use up the validator's memory."""
 
     daemon_threads = True
+    request_queue_size = 128  # all miners knock at the same moment, right after the deadline
 
     def __init__(self, *args, **kwargs):
         self._here: Counter[str] = Counter()

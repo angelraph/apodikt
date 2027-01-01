@@ -2,6 +2,10 @@
 import Base from "../layouts/Base.astro";
 import { REPO } from "../data/site";
 const days = [
+  ["1 January 2027", [
+    ["Mine without an open port", "Most home connections cannot be reached from outside, and that kept a builder from another team from joining. A miner can now hand its answers to the validator after the deadline. The validator takes only what was sealed on chain.", "/docs/miners"],
+    ["A slow miner cannot hold up a round", "Every download now has a fixed time limit as a whole. Before, a miner could have sent its answer one byte at a time and kept our validator waiting. Nobody had done it. We found it while building the change above."],
+  ]],
   ["30 December 2026", [
     ["A fairer queue", "When our validator ran out of time on an answer, that miner went to the back of the queue for 14 rounds, as if it had cheated. From round 58,482 it can still be paid when its answer was first and correct. We found this while trying Subnet Red Team Kit, made by another team in the hackathon.", "/docs/miners"],
     ["A much stronger miner", "It now settles 11 rules that had beaten it for days, most of them about tokens that move balances without an overflow check. Building a proof step is about five times faster.", "/explore"],
