@@ -2,10 +2,12 @@
 import os
 import signal
 import sys
+import time
 
 import pytest
 
 import corpus
+from apodikt import certificate
 from neurons.desk import Refused, apart
 
 linux = pytest.mark.skipif(sys.platform != "linux", reason="uses Linux process controls")
@@ -38,6 +40,28 @@ def test_a_killed_search_costs_one_answer_and_not_the_miner(monkeypatch):
 @linux
 def test_a_search_is_ended_before_the_service_that_started_it():
     assert apart(points, seconds=60) == 900 > points()
+
+
+def hungry(*args):
+    import time
+
+    keep = bytearray(300_000_000)
+    time.sleep(60)
+    return len(keep)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="uses ps")
+def test_a_search_that_grows_too_large_is_ended_from_outside(monkeypatch):
+    """This is how it works on a Mac, which cannot limit a process itself."""
+    from functools import partial
+
+    monkeypatch.setattr(certificate, "MEMORY_BYTES", 200_000_000)
+    monkeypatch.setattr(certificate, "limit_memory", lambda: None)
+    monkeypatch.setattr(certificate, "wait", partial(certificate.wait, watch=True))
+    began = time.monotonic()
+    with pytest.raises(Refused):
+        apart(hungry, seconds=50)
+    assert time.monotonic() - began < 40
 
 
 def test_only_a_few_compiled_contracts_are_kept():

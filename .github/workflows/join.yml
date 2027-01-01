@@ -1,18 +1,38 @@
-# A newcomer's first steps on a machine that has never seen this code: install, check, practise.
+# A newcomer's first steps on machines that have never seen this code: install, check, practise.
 # It talks to the real validator and the real test network, and spends nothing.
+# Then every kind of computer must build the same questions, and Linux must accept its answers.
 name: join
 on:
   workflow_dispatch:
   push:
-    paths: [scripts/join.sh, scripts/setup.sh, neurons/join.py, apodikt/history.py, pyproject.toml, .github/workflows/join.yml]
+    paths: [scripts/join.sh, scripts/setup.sh, scripts/same.py, neurons/join.py, neurons/desk.py, apodikt/history.py, apodikt/certificate.py, pyproject.toml, .github/workflows/join.yml]
   schedule:
     - cron: "11 7 * * *"
 permissions:
   contents: read
 jobs:
   join:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - run: time bash scripts/join.sh
+      - run: .venv/bin/python -m pytest -q tests/test_memory.py tests/test_history.py tests/test_inbox.py tests/test_collect.py
+      - run: .venv/bin/python scripts/same.py make ${{ matrix.os }}.json
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.os }}", path: "${{ matrix.os }}.json"}
+  same:
+    needs: join
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: made, merge-multiple: true}
+      - run: bash scripts/setup.sh --chain
+      - run: .venv/bin/python scripts/same.py judge made/ubuntu-24.04.json made/*.json

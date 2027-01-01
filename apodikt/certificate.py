@@ -4,6 +4,9 @@ from __future__ import annotations
 import hashlib
 import json
 import multiprocessing as mp
+import subprocess
+import sys
+import time
 from dataclasses import asdict
 from pathlib import Path
 
@@ -51,14 +54,39 @@ def expendable(points: int) -> None:
         pass  # not Linux
 
 
-def _child(task, cert, checker, pipe):
-    expendable(600)
+def limit_memory() -> None:
+    if sys.platform == "darwin":
+        return  # a Mac refuses this limit, so `wait` watches the process from outside
     try:
         import resource
 
         resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
     except ImportError:
         pass  # not available on Windows; the CLI still works there
+
+
+def _resident(pid: int) -> int:
+    """The memory a process holds, in bytes."""
+    out = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True, timeout=10).stdout.strip()
+    return int(out) * 1024 if out.isdigit() else 0
+
+
+def wait(pipe, proc, seconds: float, watch: bool = sys.platform == "darwin") -> bool:
+    """Wait for a child's answer. Where the system cannot limit its memory, end it from here."""
+    if not watch:
+        return pipe.poll(seconds)
+    end = time.monotonic() + seconds
+    while (left := end - time.monotonic()) > 0:
+        if pipe.poll(min(1, left)):
+            return True
+        if _resident(proc.pid) > MEMORY_BYTES:
+            proc.kill()
+    return False
+
+
+def _child(task, cert, checker, pipe):
+    expendable(600)
+    limit_memory()
     try:
         pipe.send(judge(task, cert, checker))
     except BaseException as err:  # noqa: BLE001 - report, never crash the validator
@@ -72,7 +100,7 @@ def judge_safely(task: Task, cert: dict, seconds: int = WALL_SECONDS, checker: i
     proc.start()
     there.close()
     try:
-        if here.poll(seconds):
+        if wait(here, proc, seconds):
             return here.recv()
         return {"ok": False, "undecided": True, "reason": "checker ran out of time"}
     except EOFError:

@@ -166,12 +166,7 @@ def aftermath(task: Task, trace: dict, rule: str) -> list[dict]:
 
 def _child(work, args, pipe):
     certificate.expendable(900)
-    try:
-        import resource
-
-        resource.setrlimit(resource.RLIMIT_AS, (certificate.MEMORY_BYTES, certificate.MEMORY_BYTES))
-    except ImportError:
-        pass
+    certificate.limit_memory()
     try:
         pipe.send(("ok", work(*args)))
     except Unsupported as err:
@@ -188,7 +183,7 @@ def apart(work, *args, seconds: float):
     proc.start()
     there.close()
     try:
-        kind, value = here.recv() if here.poll(seconds) else ("refused", "This took too long, so we stopped it.")
+        kind, value = here.recv() if certificate.wait(here, proc, seconds) else ("refused", "This took too long, so we stopped it.")
     except EOFError:
         kind, value = "failed", "the checker stopped"
     finally:
