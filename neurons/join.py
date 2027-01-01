@@ -69,8 +69,8 @@ def practise(rounds: list[dict], count: int) -> bool:
     return say(False, "no practice rule was answered. Please tell us: https://github.com/angelraph/apodikt/issues")
 
 
-async def place(network: str, netuid: int, wallet: str, folder: str | None) -> bool:
-    """Does the wallet's hotkey have a place on the subnet?"""
+async def place(network: str, netuid: int, wallet: str, folder: str | None) -> bool | None:
+    """Does the wallet's hotkey have a place on the subnet? None if Bittensor cannot be reached."""
     import bittensor as bt
 
     name, _, hotkey = wallet.partition("/")
@@ -85,7 +85,8 @@ async def place(network: str, netuid: int, wallet: str, folder: str | None) -> b
             address = bt.Wallet(wallet, **({"path": folder} if folder else {})).hotkey.ss58_address
             found = (await chain.members(await net.at(block), netuid)).get(address)
     except Exception as err:  # the library raises many kinds
-        return say(False, f"Bittensor {network} network: {type(err).__name__}: {str(err)[:200]}")
+        say(False, f"Bittensor {network} network: {type(err).__name__}: {str(err)[:200]}")
+        return None
     if found:
         return say(True, f"{wallet} has place {found.uid} on subnet {netuid}")
     say(None, f"{wallet} has no place on subnet {netuid} yet")
@@ -107,7 +108,7 @@ def main() -> int:
     print("\nThe subnet")
     rounds = validator(args.validator)
     member = asyncio.run(place(args.network, args.netuid, args.wallet, args.wallet_path))
-    if not rounds:
+    if not rounds or member is None:
         return 1
     if args.practice:
         print("\nPractice. These rules are already settled, so this earns nothing")

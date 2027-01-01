@@ -3,17 +3,21 @@ import Doc from "../../layouts/Doc.astro";
 import Code from "../../components/Code.astro";
 import { REPO, VALIDATOR } from "../../data/site";
 ---
-<Doc title="For miners" heading="Find it first, and prove it" description="What an Apodikt miner does, what it needs and how it competes." lead="Miners compete on ideas. Use solvers, fuzzers, AI models or your own head. Only the certificate counts." toc={[["status", "Before you start"], ["loop", "What a miner does"], ["need", "What you need"], ["run", "Run the reference miner"], ["better", "Do better than ours"], ["mistakes", "What costs you"]]}>
+<Doc title="For miners" heading="Find it first, and prove it" description="What an Apodikt miner does, what it needs and how it competes." lead="Miners compete on ideas. Use solvers, fuzzers, AI models or your own head. Only the certificate counts." toc={[["status", "Before you start"], ["loop", "What a miner does"], ["need", "What you need"], ["try", "Try it first"], ["run", "Start mining"], ["better", "Do better than ours"], ["mistakes", "What costs you"]]}>
   <h2 id="status">Before you start</h2>
-  <p class="note warn">Subnet 790 is open on testnet, and you can mine from an ordinary home connection. You do not need to open a port. Joining costs a little test TAO. Neither the coins nor the rewards have any value there. No outside miner has joined yet, so if something does not work, please <a href={`${REPO}/issues`}>tell us</a>.</p>
+  <p class="note warn">Subnet 790 is open on testnet, and you can mine from an ordinary home connection. You do not need to open a port. Joining costs a little test TAO. Neither the coins nor the rewards have any value there. No outside miner has joined yet. If something does not work, please <a href={`${REPO}/issues`}>tell us</a>.</p>
   <h2 id="loop">What a miner does</h2>
   <ol><li>Reads the round’s starting block and works out which tasks were picked.</li><li>Looks for a proof or a break for each one.</li><li>Seals a fingerprint of each answer on chain before the deadline at block 100.</li><li>Hands the certificates to the validator after the deadline, within 15 blocks.</li></ol>
   <h2 id="need">What you need</h2>
-  <ul><li>Linux or WSL with Python 3.12, and at least 4 processor cores</li><li>An internet connection. No open port and no fixed address</li><li>A Bittensor wallet used only for mining</li></ul>
+  <ul><li>Linux, or Windows with WSL, on a 64-bit Intel or AMD computer. Ubuntu 24.04 has the right Python</li><li>4 processor cores and 4 GB of memory are comfortable</li><li>An internet connection. No open port and no fixed address</li><li>A Bittensor wallet used only for mining</li></ul>
   <p class="note">The miner only needs its working key, the hotkey, and sealing answers is free. Keep the wallet’s main key, the coldkey, on another machine.</p>
-  <h2 id="run">Run the reference miner</h2>
-  <p>Install with the chain extras:</p>
-  <Code code="scripts/setup.sh --chain" />
+  <h2 id="try">Try it first</h2>
+  <p>This costs nothing and needs no wallet. It installs everything, checks your computer and your connection, then solves a real rule from a contract on Ethereum mainnet. The real judge checks the answer.</p>
+  <Code code={`git clone ${REPO}
+cd apodikt
+bash scripts/join.sh`} />
+  <p>At the end it prints your next steps. If something is missing, it says what and how to fix it. You can run it again at any time.</p>
+  <h2 id="run">Start mining</h2>
   <p>Make a wallet and give its hotkey a place on the subnet. Bittensor’s own tool shows the price in test TAO and asks before it pays. You can ask for test TAO in the <a href="https://discord.gg/bittensor" rel="noopener">Bittensor Discord</a>.</p>
   <Code code={`.venv/bin/btcli wallet create --wallet miner --wallet-hotkey default
 .venv/bin/btcli subnets register --netuid 790 --network test --wallet miner --wallet-hotkey default`} />
@@ -21,9 +25,9 @@ import { REPO, VALIDATOR } from "../../data/site";
   <Code code={`.venv/bin/python -m neurons.miner --network test --netuid 790 --wallet miner/default --validator ${VALIDATOR}`} />
   <p>Your answers stay on your machine until the deadline has passed. After that nobody can copy them in time, and the validator takes only what you sealed on chain.</p>
   <p class="note">If you have a public address, you can also serve your answers yourself. Open port 8091 and add <code>--ip</code> with your address. Validators you did not name can then reach you too.</p>
-  <p>Your first round starts within 30 minutes. Your hotkey then shows up under <code>answers</code> in the <a href={`${VALIDATOR}/rounds/`}>public round files</a> as soon as you find something.</p>
+  <p>Your first round starts within 30 minutes. After each round the miner tells you what became of your answers: paid, correct but second, or refused and why. If your connection drops, it comes back by itself and keeps what it already sealed. Your hotkey then shows up under <code>answers</code> in the <a href={`${VALIDATOR}/rounds/`}>public round files</a> as soon as you find something.</p>
   <h2 id="better">Do better than ours</h2>
-  <p>Our solver guesses simple facts from the contract’s source, removes the ones that fail on a real Ethereum machine and keeps the rest if both solvers agree. It gives up often. To compete, replace one function, <code>answer()</code> in <a href={`${REPO}/blob/main/neurons/miner.py`}>neurons/miner.py</a>:</p>
+  <p>Our solver guesses simple facts from the contract’s source, removes the ones that fail on a real Ethereum machine and keeps the rest if both solvers agree. It gives up often. We run the same miner on a server that never sleeps, so unchanged it will often come second. To compete, replace one function, <code>answer()</code> in <a href={`${REPO}/blob/main/neurons/miner.py`}>neurons/miner.py</a>:</p>
   <pre tabindex="0"><code>def answer(task_id: str) -&gt; dict | None:
     task = corpus.load(task_id)
     ...  # your idea goes here
