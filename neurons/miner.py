@@ -17,13 +17,14 @@ import json
 import logging
 import re
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import bittensor as bt
 
 import corpus
-from apodikt import certificate, chain, history, inbox, ledger, score, solver
+from apodikt import certificate, chain, history, inbox, ledger, pace, score, solver
 from apodikt.params import CHECKER, checker, deadline, round_of, settle_at, start
 
 from .desk import Refused, apart
@@ -39,7 +40,14 @@ def answer(task_id: str, attempt: int = 0, seconds: float = 200, version: int = 
     """
     task = corpus.load(task_id)
     cert = solver.solve(task, tries=5000, seconds=seconds, seed=attempt)
-    return cert if cert and certificate.judge(task, cert, version)["ok"] else None
+    began = time.monotonic()
+    if not cert or not certificate.judge(task, cert, version)["ok"]:
+        return None
+    took = time.monotonic() - began
+    if took > pace.SECOND_SECONDS / 3:
+        log.warning("rule %s: this answer took %.0f s to check here. Validators stop after %s s, so a shorter proof is safer.",
+                    task_id[:10], took, pace.SECOND_SECONDS)
+    return cert
 
 
 def attempt(task_id: str, number: int, version: int = CHECKER) -> dict | None:

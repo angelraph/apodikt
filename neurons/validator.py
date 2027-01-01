@@ -15,7 +15,7 @@ from functools import partial
 import bittensor as bt
 
 import corpus
-from apodikt import certificate, chain, inbox, ledger
+from apodikt import certificate, chain, inbox, ledger, pace
 from apodikt.params import CHALLENGE_SLOT, checker, deadline, round_of, settle_at, start
 from apodikt.rounds import TASKS_PER_ROUND
 
@@ -67,15 +67,9 @@ class Validator:
         self.ledger = ledger.Ledger(args.records)
         self.inbox = inbox.Inbox(args.records)
 
-    def judge(self, version: int, batch: list[dict]) -> list[dict]:
-        def one(a):
-            return certificate.judge_safely(corpus.load(a["task"]), self.ledger.certificate(a["digest"]), checker=version)
-
-        with ThreadPoolExecutor(self.args.checkers) as pool:
-            results = list(pool.map(one, batch))
-        # The clock is not the same on every machine. An unfinished check gets one more try, on its own.
-        return [one(a) if r.get("undecided") else r for a, r in zip(batch, results)]
-
+    def judge(self, version: int, a: dict, seconds: float) -> dict:
+        return certificate.judge_safely(corpus.load(a["task"]), self.ledger.certificate(a["digest"]),
+                                        seconds=seconds, checker=version)
     def collect(self, round_id: int, sealed, members, where) -> list[dict]:
         """Find the certificate behind each seal: handed in here, at the miner's own address, or
         handed in at the other validator. It counts only if it matches what was sealed."""
@@ -125,10 +119,12 @@ class Validator:
         answers = await asyncio.to_thread(self.collect, round_id, found, members, where)
         self.inbox.close()
         log.info("round %s: %s sealed, %s revealed", round_id, len(found), len(answers))
-        judged = await asyncio.to_thread(
-            ledger.judge_round, tasks, answers, ledger.standing_proofs(history),
-            ledger.strikes(history, round_id), beacon, partial(self.judge, checker(round_id)),
-            ledger.slow(history, round_id))
+        struck, late = ledger.strikes(history, round_id), ledger.slow(history, round_id)
+        time = pace.Pace(partial(self.judge, checker(round_id)), self.args.checkers, struck | late,
+                         say=lambda text: log.info("  %s", text))
+        judged = await asyncio.to_thread(ledger.judge_round, tasks, answers, ledger.standing_proofs(history),
+                                         struck, beacon, time.judge, late)
+        log.info("round %s: judged in %.0f s", round_id, time.spent())
         record = ledger.close(round_id, beacon, tasks, judged,
                               {h: [m.uid, m.registered] for h, m in members.items()}, history, root, corpus.worth)
         self.ledger.save(record)

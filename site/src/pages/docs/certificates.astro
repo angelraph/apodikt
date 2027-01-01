@@ -25,7 +25,7 @@ const short = { ...breakExample.certificate, trace: { constructor_args: "0x", st
   <pre tabindex="0"><code>{pretty(short)}</code></pre>
   <p><code>data</code> is the encoded function call, <code>value</code> is the amount sent in wei, and <code>wait</code> is the number of seconds that pass before the step. A step can also deploy a helper contract with <code>deploy</code> and <code>at</code>. The break counts only if one of the target’s own rules fails.</p>
   <h2 id="limits">Limits</h2>
-  <ul><li>64,000 bytes per certificate</li><li>64 transactions and 30 million gas per break</li><li>240 seconds and 3 GB of memory to judge one, with a second try if time runs out</li><li>fixed solver step budgets, so the same proof gets the same result on every machine</li></ul>
+  <ul><li>64,000 bytes per certificate</li><li>64 transactions and 30 million gas per break</li><li>3 GB of memory to judge one, and 60 seconds for a first try. An unfinished answer gets a second try of up to 360 seconds, after all the others had their first</li><li>fixed solver step budgets, so the same proof gets the same result on every machine</li></ul>
   <h2 id="digest">Fingerprint</h2>
   <p>A certificate’s fingerprint is the SHA-256 of its JSON with sorted keys and no spaces. A miner seals this text, hashed with SHA-256:</p>
   <pre tabindex="0"><code>apodikt-v1|hotkey|round|task|verdict|fingerprint</code></pre>
