@@ -9,38 +9,18 @@ import asyncio
 import json
 import logging
 import threading
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import bittensor as bt
 
 import corpus
-from apodikt import certificate, chain, ledger, score
-from apodikt.params import CHALLENGE_SLOT, checker, round_of, settle_at, start
+from apodikt import certificate, chain, inbox, ledger
+from apodikt.params import CHALLENGE_SLOT, checker, deadline, round_of, settle_at, start
 from apodikt.rounds import TASKS_PER_ROUND
 
 log = logging.getLogger("validator")
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args):  # a miner must not send us elsewhere
-        return None
-
-
-_http = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({}))
-
-
-def download(url: str, limit: int = certificate.MAX_BYTES) -> dict | None:
-    try:
-        with _http.open(url, timeout=10) as r:
-            raw = r.read(limit + 1)
-        value = json.loads(raw) if len(raw) <= limit else None
-    except (OSError, ValueError, RecursionError, urllib.error.URLError):
-        return None
-    return value if isinstance(value, dict) else None
+SLOTS = [*range(TASKS_PER_ROUND), CHALLENGE_SLOT]
 
 
 def catch_up(url: str, book: ledger.Ledger) -> None:
@@ -85,6 +65,7 @@ class Validator:
         self.args = args
         self.wallet = bt.Wallet(args.wallet, **({"path": args.wallet_path} if args.wallet_path else {}))
         self.ledger = ledger.Ledger(args.records)
+        self.inbox = inbox.Inbox(args.records)
 
     def judge(self, version: int, batch: list[dict]) -> list[dict]:
         def one(a):
@@ -96,34 +77,53 @@ class Validator:
         return [one(a) if r.get("undecided") else r for a, r in zip(batch, results)]
 
     def collect(self, round_id: int, sealed, members, where) -> list[dict]:
-        """Fetch each certificate and keep it only if it matches what was sealed."""
+        """Find the certificate behind each seal: handed in here, at the miner's own address, or
+        handed in at the other validator. It counts only if it matches what was sealed."""
+        web = inbox.Fetcher()
+
         def one(s):
-            cert = download(f"{where[s.hotkey]}/{round_id}/{s.slot}") if s.hotkey in where else None
+            places = [lambda: self.inbox.get(round_id, s.hotkey, s.slot)]
+            if s.hotkey in where:
+                places.append(lambda: web.get(where[s.hotkey], f"/{round_id}/{s.slot}"))
+            if self.args.history:
+                places.append(lambda: web.get(self.args.history.rstrip("/"), inbox.address("", round_id, s.hotkey, s.slot)))
+            cert = next((c for c in (p() for p in places) if inbox.fits(c, s.hotkey, round_id, s.commitment)), None)
             if cert is None:
                 return None
-            task, verdict = str(cert.get("task")), str(cert.get("verdict"))
-            digest = certificate.digest(cert)
-            if score.commitment(s.hotkey, round_id, task, verdict, digest) != s.commitment:
-                return None
             self.ledger.keep(cert)
-            return {"hotkey": s.hotkey, "slot": s.slot, "block": s.block, "commitment": s.commitment, "task": task,
-                    "verdict": verdict, "digest": digest, "size": len(certificate.canonical(cert)),
+            return {"hotkey": s.hotkey, "slot": s.slot, "block": s.block, "commitment": s.commitment, "task": str(cert.get("task")),
+                    "verdict": str(cert.get("verdict")), "digest": certificate.digest(cert), "size": len(certificate.canonical(cert)),
                     "registered": members[s.hotkey].registered}
 
-        with ThreadPoolExecutor(16) as pool:
+        with ThreadPoolExecutor(32) as pool:
             return [a for a in pool.map(one, sealed) if a]
+
+    async def read_seals(self, net, round_id: int):
+        """Everything as it stood at the deadline: who is a member, and what each of them sealed."""
+        end = start(round_id) + self.args.commit_blocks
+        view = await net.at(end)
+        members = await chain.members(view, self.args.netuid)
+        return view, members, await chain.sealed(net, self.args.netuid, list(members), SLOTS, start(round_id), end)
+
+    async def open_inbox(self, net, round_id: int) -> None:
+        """Take answers from miners that cannot be reached from outside. Nothing else depends on it."""
+        await net.wait_for_block(deadline(round_id) + 2)
+        try:
+            _, _, found = await self.read_seals(net, round_id)
+            await asyncio.to_thread(self.inbox.open, round_id, found)
+            log.info("round %s: inbox open for %s seals", round_id, len(found))
+        except (bt.BittensorError, OSError, RuntimeError) as err:
+            log.warning("round %s: the inbox stays closed: %s", round_id, str(err)[:160])
 
     async def run_round(self, net, round_id: int) -> dict:
         history = self.ledger.rounds()
         beacon = await chain.block_hash(net, start(round_id))
         task_list, root = corpus.at(round_id)
         tasks = ledger.plan(task_list, history, beacon)
-        view = await net.at(start(round_id) + self.args.commit_blocks)
-        members = await chain.members(view, self.args.netuid)
-        slots = [*range(TASKS_PER_ROUND), CHALLENGE_SLOT]
-        found = await chain.sealed(net, self.args.netuid, list(members), slots, start(round_id), start(round_id) + self.args.commit_blocks)
+        view, members, found = await self.read_seals(net, round_id)
         where = await chain.endpoints(view, self.args.netuid, sorted({s.hotkey for s in found}), self.args.allow_private)
         answers = await asyncio.to_thread(self.collect, round_id, found, members, where)
+        self.inbox.close()
         log.info("round %s: %s sealed, %s revealed", round_id, len(found), len(answers))
         judged = await asyncio.to_thread(
             ledger.judge_round, tasks, answers, ledger.standing_proofs(history),
@@ -154,20 +154,12 @@ class Validator:
             count = 0
             while not self.args.rounds or count < self.args.rounds:
                 log.info("waiting for block %s to settle round %s", settle_at(target), target)
+                await self.open_inbox(net, target)
                 await net.wait_for_block(settle_at(target))
                 record = await self.run_round(net, target)
                 await self.set_weights(net, record)
                 count += 1
                 target = max(target + 1, round_of(await net.block()))
-
-
-class _Files(SimpleHTTPRequestHandler):
-    def log_message(self, *args):
-        pass
-
-    def end_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        super().end_headers()
 
 
 def main() -> None:
@@ -179,8 +171,8 @@ def main() -> None:
     p.add_argument("--wallet", default="validator/default", help="WALLET/HOTKEY")
     p.add_argument("--wallet-path", help="wallet folder (default: ~/.bittensor/wallets)")
     p.add_argument("--records", default="records", help="folder for public round files")
-    p.add_argument("--history", help="web address of another validator; rounds we missed are taken from there and checked")
-    p.add_argument("--port", type=int, default=8090, help="serves the records; 0 turns it off")
+    p.add_argument("--history", help="web address of another validator; rounds we missed and answers handed in there are taken over and checked")
+    p.add_argument("--port", type=int, default=8090, help="serves the records and takes answers from miners; 0 turns it off")
     p.add_argument("--checkers", type=int, default=2, help="certificates checked at once")
     p.add_argument("--rounds", type=int, default=0, help="stop after this many (0 = keep going)")
     p.add_argument("--allow-private", action="store_true", help="development only: accept miners on private addresses")
@@ -192,7 +184,8 @@ def main() -> None:
     if args.history:
         catch_up(args.history, validator.ledger)
     if args.port:
-        server = ThreadingHTTPServer(("", args.port), partial(_Files, directory=args.records))
+        handler = type("Handler", (inbox.Records,), {"inbox": validator.inbox})
+        server = inbox.Server(("", args.port), partial(handler, directory=args.records))
         threading.Thread(target=server.serve_forever, daemon=True).start()
     asyncio.run(validator.run())
 

@@ -165,8 +165,9 @@ async def main(args) -> None:
         validator = subprocess.Popen([*common, "neurons.validator", *shared, "--wallet", "validator/default", "--records", str(folder / "records"),
                                       "--port", "8190", "--allow-private", "--rounds", str(args.rounds)], cwd=ROOT, stderr=logs[0], stdout=logs[0])
         await asyncio.sleep(6)
-        honest = subprocess.Popen([*common, "neurons.miner", *shared, "--wallet", "honest/default", "--validator", RECORDS, "--ip", HERE,
-                                   "--port", "8191", "--answers", str(folder / "honest"), "--solvers", "3"], cwd=ROOT, stderr=logs[1], stdout=logs[1])
+        reach = [] if args.no_port else ["--ip", HERE, "--port", "8191"]
+        honest = subprocess.Popen([*common, "neurons.miner", *shared, "--wallet", "honest/default", "--validator", RECORDS, *reach,
+                                   "--answers", str(folder / "honest"), "--solvers", "3"], cwd=ROOT, stderr=logs[1], stdout=logs[1])
         try:
             job = asyncio.create_task(cheat(net, netuid, wallets, folder, args.rounds))
             while validator.poll() is None:
@@ -198,4 +199,5 @@ if __name__ == "__main__":
     p.add_argument("--network", default="ws://127.0.0.1:9966")
     p.add_argument("--rounds", type=int, default=2)
     p.add_argument("--folder", default="devnet")
+    p.add_argument("--no-port", action="store_true", help="the honest miner cannot be reached; it hands its answers in")
     asyncio.run(main(p.parse_args()))

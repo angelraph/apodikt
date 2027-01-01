@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       rounds: {description: Rounds to settle, default: "2"}
+      no_port: {description: The honest miner has no open port, type: boolean, default: false}
 permissions:
   contents: read
 jobs:
@@ -16,10 +17,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: bash scripts/setup.sh --chain
+      - run: .venv/bin/python -m pytest -q tests/test_collect.py tests/test_seals.py tests/test_attack.py
       - run: docker run -d --name chain -p 127.0.0.1:9966:9944 ghcr.io/raofoundation/subtensor-localnet:testnet False
       - run: sleep 45
-      - run: .venv/bin/python scripts/devnet.py --rounds "$ROUNDS"
-        env: {ROUNDS: "${{ inputs.rounds }}", PYTHONUNBUFFERED: "1"}
+      - run: .venv/bin/python scripts/devnet.py --rounds "$ROUNDS" ${NO_PORT:+--no-port}
+        env: {ROUNDS: "${{ inputs.rounds }}", NO_PORT: "${{ inputs.no_port && 'yes' || '' }}", PYTHONUNBUFFERED: "1"}
       - name: Recompute every judgement and weight from the public records
         run: .venv/bin/apodikt recompute devnet/records
         env: {APODIKT_ROUND_BLOCKS: "80", APODIKT_COMMIT_BLOCKS: "60", APODIKT_REVEAL_BLOCKS: "10"}

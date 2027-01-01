@@ -1,6 +1,9 @@
 """Miner: solve this round's tasks, seal the answers, publish them afterwards.
 
-    python -m neurons.miner --network test --netuid N --wallet miner/default --ip YOUR_PUBLIC_IP
+    python -m neurons.miner --network test --netuid N --wallet miner/default --validator URL
+
+It needs no open port: after the deadline it hands its answers to the validators it knows.
+With --ip it also serves them itself, for validators it does not know.
 
 Replace `answer()` with something smarter: that is where miners compete.
 Only the hotkey is used here. Keep the coldkey on another machine.
@@ -20,8 +23,8 @@ from pathlib import Path
 import bittensor as bt
 
 import corpus
-from apodikt import certificate, chain, ledger, score, solver
-from apodikt.params import CHECKER, checker, deadline, round_of, start
+from apodikt import certificate, chain, inbox, ledger, score, solver
+from apodikt.params import CHECKER, checker, deadline, round_of, settle_at, start
 
 from .desk import Refused, apart
 
@@ -64,6 +67,9 @@ class Vault:
     def get(self, round_id: int, slot: int) -> bytes | None:
         path = self.path(round_id, slot)
         return path.read_bytes() if self.block > deadline(round_id) and path.exists() else None
+
+    def slots(self, round_id: int) -> list[int]:
+        return sorted(int(p.stem.split("-")[1]) for p in self.folder.glob(f"{round_id}-*.json"))
 
 
 def serve(vault: Vault, port: int) -> None:
@@ -109,7 +115,7 @@ class Miner:
         return sorted(range(len(tasks)), key=lambda s: -1 if tasks[s] in self.known else self.tried.get(tasks[s], 0))
 
     async def play(self, net, round_id: int) -> None:
-        history = await asyncio.to_thread(published_rounds, self.args.validator)
+        history = await asyncio.to_thread(published_rounds, self.args.validator[0])
         history = [r for r in history if r["round"] < round_id]
         beacon = await chain.block_hash(net, start(round_id))
         tasks = list(ledger.plan(corpus.at(round_id)[0], history, beacon))
@@ -143,6 +149,27 @@ class Miner:
             result = await chain.seal(net, self.wallet, self.args.netuid, seals)
             log.info("  slot %s: %s sealed in %s", slot, cert["verdict"], result.extrinsic_id or result.message)
 
+    async def hand_in(self, round_id: int) -> None:
+        """After the deadline, send this round's answers to every validator we know."""
+        while self.vault.block <= deadline(round_id) + 2:
+            await asyncio.sleep(1)
+        todo = {(url, slot) for url in self.args.validator for slot in self.vault.slots(round_id)}
+        said: dict[str, list[int]] = {}
+        while todo and self.vault.block < settle_at(round_id):
+            for url, slot in sorted(todo):
+                raw = self.vault.get(round_id, slot)
+                code = await asyncio.to_thread(inbox.deliver, url, round_id, self.hotkey, slot, raw) if raw else 404
+                if code in inbox.FINAL:
+                    todo.discard((url, slot))
+                    said.setdefault(url, []).append(code)
+            if todo:
+                await asyncio.sleep(3)
+        for url in self.args.validator:
+            codes = said.get(url, [])
+            missed = len(codes) - codes.count(200) + sum(u == url for u, _ in todo)
+            if codes or missed:
+                log.info("round %s: %s took %s answers%s", round_id, url, codes.count(200), f", {missed} not taken" if missed else "")
+
     async def clock(self, net) -> None:
         async for header in net.blocks():
             self.vault.block = header.number
@@ -156,17 +183,24 @@ class Miner:
                 if not result.success:  # validators could never fetch an answer
                     raise SystemExit(f"the chain refused the address {self.args.ip}: {result.message}")
                 log.info("announced %s:%s", self.args.ip, self.args.port)
-            last, count = -1, 0
+            else:
+                log.info("no address given: answers are handed to the validators after each deadline")
+            last, count, sending, sent = -1, 0, None, -1
             while not self.args.rounds or count < self.args.rounds:
                 if clock.done():
                     clock.result()
                 now = round_of(self.vault.block)
                 if now > last and self.vault.block < deadline(now):
+                    if now > sent:  # beside the search, which can run past the deadline
+                        sending, sent = asyncio.create_task(self.hand_in(now)), now
                     try:
                         await self.play(net, now)
                         last, count = now, count + 1
                     except OSError as err:
                         log.warning("validator records not reachable: %s", err)
+                if sending and sending.done() and sending.exception():
+                    log.warning("handing in failed: %s", sending.exception())
+                    sending = None
                 await asyncio.sleep(1)
             await net.wait_for_block(start(last + 1))  # keep serving until the round is settled
             clock.cancel()
@@ -178,9 +212,10 @@ def main() -> None:
     p.add_argument("--netuid", type=int, required=True)
     p.add_argument("--wallet", default="miner/default", help="WALLET/HOTKEY")
     p.add_argument("--wallet-path", help="wallet folder (default: ~/.bittensor/wallets)")
-    p.add_argument("--validator", required=True, help="web address of a validator's public records")
-    p.add_argument("--ip", help="public address where validators can reach this miner")
-    p.add_argument("--port", type=int, default=8091)
+    p.add_argument("--validator", required=True, nargs="+", metavar="URL",
+                   help="web address of a validator's public records; answers are handed in there. The first also tells which tasks are open")
+    p.add_argument("--ip", help="optional: public address where validators can reach this miner")
+    p.add_argument("--port", type=int, default=8091, help="used only with --ip")
     p.add_argument("--answers", default="answers", help="folder for certificates")
     p.add_argument("--solvers", type=int, default=2, help="tasks attempted at once")
     p.add_argument("--rounds", type=int, default=0)
@@ -188,7 +223,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     corpus.download()
     miner = Miner(args)
-    serve(miner.vault, args.port)
+    if args.ip:
+        serve(miner.vault, args.port)
     asyncio.run(miner.run())
 
 
