@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -16,15 +17,48 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import corpus  # noqa: E402
 from apodikt import certificate, history, solver  # noqa: E402
-from neurons.join import VALIDATOR  # noqa: E402
 
 
-def fingerprint(task_id: str) -> str:
+def _hash(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def meaning(query: str) -> str:
+    """A hash of a proof question that ignores only the order of the parts of an `and`.
+
+    Where two branches meet, the compiler writes "a and b" or "b and a", depending on
+    where its memory happens to lie. That varies even on one computer and means the same.
+    """
+    def closed(node):
+        return _hash("and " + " ".join(sorted(node))) if isinstance(node, list) else node
+
+    stack: list[list] = [[]]
+    for token in re.findall(r'"[^"]*"|\|[^|]*\||[()]|[^\s()|"]+', re.sub(r"(?m)^\s*;.*$", "", query)):
+        if token == "(":
+            stack.append([])
+        elif token == ")":
+            node = stack.pop()
+            if node and node[0] == "and":
+                stack[-1].append([part for n in node[1:] for part in (n if isinstance(n, list) else [n])])
+            else:
+                stack[-1].append(_hash("(" + " ".join(map(closed, node)) + ")"))
+        else:
+            stack[-1].append(token)
+    if len(stack) != 1:
+        raise ValueError("unbalanced question")
+    return _hash(" ".join(map(closed, stack[0])))
+
+
+def fingerprint(task_id: str) -> list[str]:
+    """What must be equal everywhere, and the exact text, which may differ in order."""
     task = corpus.load(task_id)
-    return hashlib.sha256(json.dumps([task.queries, task.bytecode, task.abi, task.storage], sort_keys=True).encode()).hexdigest()
+    rest = json.dumps([task.bytecode, task.abi, task.storage], sort_keys=True)
+    return [_hash(rest + "".join(map(meaning, task.queries))), _hash("".join(task.queries))]
 
 
 def make(path: str) -> None:
+    from neurons.join import VALIDATOR  # needs the Bittensor library, and comparing does not
+
     ids = sorted(corpus.entries())[::6]
     with ThreadPoolExecutor(3) as pool:
         prints = dict(zip(ids, pool.map(fingerprint, ids)))
@@ -41,11 +75,13 @@ def judge(paths: list[str]) -> int:
     found = [json.loads(Path(p).read_text()) for p in paths]
     bad = 0
     for f in found:
-        other = [k for k, v in f["prints"].items() if found[0]["prints"][k] != v]
+        other = [k for k, v in f["prints"].items() if found[0]["prints"][k][0] != v[0]]
+        order = [k for k, v in f["prints"].items() if found[0]["prints"][k][1] != v[1] and k not in other]
         verdicts = [certificate.judge_safely(corpus.load(c["task"]), c) for c in f["certificates"]]
         refused = [v["reason"] for v in verdicts if not v["ok"]]
         bad += len(other) + len(refused) + (not verdicts)
-        print(f"{f['on']}: {len(f['prints'])} contracts, {len(other)} differ; {len(verdicts)} answers, {len(refused)} refused here", *refused[:3])
+        print(f"{f['on']}: {len(f['prints'])} contracts, {len(other)} differ, {len(order)} only in order;",
+              f"{len(verdicts)} answers, {len(refused)} refused here", *refused[:3])
     return bool(bad)
 
 

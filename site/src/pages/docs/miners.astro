@@ -9,7 +9,7 @@ import { REPO, VALIDATOR } from "../../data/site";
   <h2 id="loop">What a miner does</h2>
   <ol><li>Reads the round’s starting block and works out which tasks were picked.</li><li>Looks for a proof or a break for each one.</li><li>Seals a fingerprint of each answer on chain before the deadline at block 100.</li><li>Hands the certificates to the validator after the deadline, within 15 blocks.</li></ol>
   <h2 id="need">What you need</h2>
-  <ul><li>Linux, or Windows with WSL, on a 64-bit Intel or AMD computer. Ubuntu 24.04 has the right Python</li><li>4 processor cores and 4 GB of memory are comfortable</li><li>An internet connection. No open port and no fixed address</li><li>A Bittensor wallet used only for mining</li></ul>
+  <ul><li>A Mac, a Linux computer, or Windows with WSL. Apple, ARM, Intel and AMD processors all work</li><li>Python 3.12. Ubuntu 24.04 has it. On a Mac, <code>brew install python@3.12</code> adds it</li><li>4 processor cores and 4 GB of memory are comfortable</li><li>An internet connection. No open port and no fixed address</li><li>A Bittensor wallet used only for mining</li></ul>
   <p class="note">The miner only needs its working key, the hotkey, and sealing answers is free. Keep the wallet’s main key, the coldkey, on another machine.</p>
   <h2 id="try">Try it first</h2>
   <p>This costs nothing and needs no wallet. It installs everything, checks your computer and your connection, then solves a real rule from a contract on Ethereum mainnet. The real judge checks the answer.</p>
@@ -17,6 +17,7 @@ import { REPO, VALIDATOR } from "../../data/site";
 cd apodikt
 bash scripts/join.sh`} />
   <p>At the end it prints your next steps. If something is missing, it says what and how to fix it. You can run it again at any time.</p>
+  <p class="note">A laptop that sleeps misses rounds. On a Mac, put <code>caffeinate -i</code> in front of the start command to keep it awake while it mines.</p>
   <h2 id="run">Start mining</h2>
   <p>Make a wallet and give its hotkey a place on the subnet. Bittensor’s own tool shows the price in test TAO and asks before it pays. You can ask for test TAO in the <a href="https://discord.gg/bittensor" rel="noopener">Bittensor Discord</a>.</p>
   <Code code={`.venv/bin/btcli wallet create --wallet miner --wallet-hotkey default

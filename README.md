@@ -122,7 +122,7 @@ mapping(address => uint256) public deposits;
 
 `total(deposits)` is every entry of the mapping added up. [How to set it up](https://apodikt.vercel.app/docs/github).
 
-**As a miner.** Our miner is a baseline, and it can be beaten. [The miner guide](https://apodikt.vercel.app/docs/miners) takes you from an empty machine to your first round. To try it with no wallet and no cost, run `bash scripts/join.sh`: it checks your computer and solves a real rule.
+**As a miner.** Our miner is a baseline, and it can be beaten. [The miner guide](https://apodikt.vercel.app/docs/miners) takes you from an empty machine to your first round. To try it with no wallet and no cost, run `bash scripts/join.sh`: it checks your computer and solves a real rule. Linux, Macs and Windows with WSL all work.
 
 ## How miners are paid
 
