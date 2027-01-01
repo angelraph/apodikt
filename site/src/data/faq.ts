@@ -7,7 +7,7 @@ export const faq: { name: string; items: { q: string; a: string[] }[] }[] = [
       { q: "What does Apodikt do?", a: ["You give it a smart contract and one rule the contract must never break. It returns either a proof that the rule always holds, or the exact transactions that break it."] },
       { q: "Do I need to know crypto to follow this site?", a: ["No. Start with <a href='/start'>New here</a>, which explains the idea with an everyday example. The <a href='/glossary'>glossary</a> covers every technical word we use."] },
       { q: "Do I need a wallet or an account?", a: ["No. Everything on this site is open. You can send in a contract, replay a break and download the evidence without signing in to anything."] },
-      { q: "Can I use it now?", a: ["The checker, the command-line tool and the results on this site are real and work today. The Bittensor subnet runs on testnet as number 790. For now we operate every miner and validator on it, on a server that stays on. <a href='/roadmap'>Status and roadmap</a> lists exactly what is and is not running."] },
+      { q: "Can I use it now?", a: ["The checker, the command-line tool and the results on this site are real and work today. The Bittensor subnet runs on testnet as number 790. We operate both validators and every miner except one, on a server that stays on. <a href='/roadmap'>Status and roadmap</a> lists exactly what is and is not running."] },
       { q: "What does it cost?", a: ["Checking a contract yourself with the open-source tool is free. Sending a contract to the subnet is free too. There is no paid product yet and no token to buy. <a href='/pitch'>The pitch</a> shows the prices we have in mind."] },
     ],
   },
@@ -37,7 +37,7 @@ export const faq: { name: string; items: { q: string; a: string[] }[] }[] = [
       { q: "How do miners get paid?", a: ["Each task has one fixed share of the round. It goes to the miner whose valid answer was sealed on chain first. See <a href='/economics'>Rewards</a> for the exact formula."] },
       { q: "Can miners copy each other?", a: ["During the answer window, only a fingerprint of each answer is public. It is tied to the miner’s own key, so copying it is useless. The answers themselves are published after the deadline."] },
       { q: "Do I need a graphics card to mine?", a: ["No. Our reference miner runs on an ordinary processor. Miners who use AI models to suggest ideas may want one."] },
-      { q: "When can I start mining?", a: ["Now, on testnet. Our validator is on a public server and can fetch answers from any miner on subnet 790. Joining costs a little test TAO, which is free and has no value, and rewards on testnet have no value either. No outside miner has joined yet, so you would be the first. <a href='/docs/miners'>For miners</a> has the steps."] },
+      { q: "When can I start mining?", a: ["Now, on testnet. Our validator is on a public server and can fetch answers from any miner on subnet 790. Joining costs a little test TAO, which is free and has no value, and rewards on testnet have no value either. The first outside miner joined on 1 January 2027, as an open swap with the team behind <a href='https://github.com/fexx301/quench'>Quench</a>. <a href='/docs/miners'>For miners</a> has the steps."] },
     ],
   },
   {
