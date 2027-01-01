@@ -12,18 +12,18 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
 import re
 import threading
-import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import bittensor as bt
 
 import corpus
-from apodikt import certificate, chain, inbox, ledger, score, solver
+from apodikt import certificate, chain, history, inbox, ledger, score, solver
 from apodikt.params import CHECKER, checker, deadline, round_of, settle_at, start
 
 from .desk import Refused, apart
@@ -90,17 +90,6 @@ def serve(vault: Vault, port: int) -> None:
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
-def published_rounds(url: str) -> list[dict]:
-    """The validator's public history, which fixes which tasks are open."""
-    with urllib.request.urlopen(f"{url}/rounds/", timeout=10) as r:
-        names = re.findall(r'href="(\d+)\.json"', r.read(4_000_000).decode())
-    out = []
-    for n in sorted(map(int, names)):
-        with urllib.request.urlopen(f"{url}/rounds/{n}.json", timeout=10) as r:
-            out.append(json.loads(r.read(8_000_000)))
-    return out
-
-
 class Miner:
     def __init__(self, args):
         self.args = args
@@ -109,18 +98,49 @@ class Miner:
         self.vault = Vault(args.answers)
         self.known: dict[str, dict] = {}
         self.tried: dict[str, int] = {}
+        # Every miner starts its random searches somewhere else, so two of them don't repeat each other's work.
+        self.first = int.from_bytes(hashlib.sha256(self.hotkey.encode()).digest()[:4], "big")
+        self.told: int | None = None
 
     def order(self, tasks: list[str]) -> list[int]:
         """The slots of a round, answers we already have first and then the rules tried least."""
         return sorted(range(len(tasks)), key=lambda s: -1 if tasks[s] in self.known else self.tried.get(tasks[s], 0))
 
+    def kept(self, round_id: int, tasks: list[str]) -> dict[int, str]:
+        """Seals we made earlier in this round, if the miner was stopped or lost its connection.
+        A record on chain is replaced as a whole, so leaving them out would throw them away."""
+        seals = {}
+        for slot in self.vault.slots(round_id):
+            try:
+                cert = json.loads(self.vault.path(round_id, slot).read_bytes())
+            except ValueError:
+                continue
+            if slot < len(tasks) and cert.get("task") == tasks[slot]:
+                self.known[tasks[slot]] = cert
+                seals[slot] = score.commitment(self.hotkey, round_id, tasks[slot], cert["verdict"], certificate.digest(cert))
+        return seals
+
+    def tell(self, rounds: list[dict]) -> None:
+        """Say what became of our answers in the rounds settled since we last looked."""
+        newest = max((r["round"] for r in rounds), default=-1)
+        for r in rounds:
+            if self.told is not None and r["round"] > self.told:
+                for line in history.outcome(r, self.hotkey):
+                    log.info("result of round %s: %s", r["round"], line)
+        self.told = newest
+
     async def play(self, net, round_id: int) -> None:
-        history = await asyncio.to_thread(published_rounds, self.args.validator[0])
-        history = [r for r in history if r["round"] < round_id]
+        rounds = await asyncio.to_thread(history.published, self.args.validator[0], self.vault.folder / "rounds")
+        rounds = [r for r in rounds if r["round"] < round_id]
+        self.tell(rounds)
         beacon = await chain.block_hash(net, start(round_id))
-        tasks = list(ledger.plan(corpus.at(round_id)[0], history, beacon))
+        tasks = list(ledger.plan(corpus.at(round_id)[0], rounds, beacon))
         log.info("round %s: %s tasks", round_id, len(tasks))
-        seals: dict[int, str] = {}
+        seals = self.kept(round_id, tasks)
+        if seals:
+            log.info("  kept from before: slots %s", sorted(seals))
+            if await net.block() < deadline(round_id):
+                await chain.seal(net, self.wallet, self.args.netuid, seals)
         free = asyncio.Semaphore(self.args.solvers)
 
         async def one(slot: int, task_id: str):
@@ -128,14 +148,14 @@ class Miner:
                 number = self.tried.get(task_id, 0)
                 self.tried[task_id] = number + 1
                 async with free:
-                    cert = await asyncio.to_thread(attempt, task_id, number, checker(round_id))
+                    cert = await asyncio.to_thread(attempt, task_id, self.first + number, checker(round_id))
                 if cert is None:
                     return slot, task_id, None
                 self.known[task_id] = cert
             return slot, task_id, self.known[task_id]
 
         # Rules we have tried least go first, so a hard old rule never takes the time of a new one.
-        work = [asyncio.create_task(one(slot, tasks[slot])) for slot in self.order(tasks)]
+        work = [asyncio.create_task(one(slot, tasks[slot])) for slot in self.order(tasks) if slot not in seals]
         for next_done in asyncio.as_completed(work):
             slot, task_id, cert = await next_done
             if cert is None:
@@ -177,6 +197,9 @@ class Miner:
     async def run(self) -> None:
         async with chain.connect(self.args.network) as net:
             self.vault.block = await net.block()
+            if self.hotkey not in await chain.members(await net.at(self.vault.block), self.args.netuid):
+                raise SystemExit(f"{self.args.wallet} ({self.hotkey}) has no place on subnet {self.args.netuid} yet. "
+                                 "Take one with: btcli subnets register")
             clock = asyncio.create_task(self.clock(net))
             if self.args.ip:
                 result = await chain.announce(net, self.wallet, self.args.netuid, self.args.ip, self.args.port)
@@ -186,24 +209,39 @@ class Miner:
             else:
                 log.info("no address given: answers are handed to the validators after each deadline")
             last, count, sending, sent = -1, 0, None, -1
-            while not self.args.rounds or count < self.args.rounds:
-                if clock.done():
-                    clock.result()
-                now = round_of(self.vault.block)
-                if now > last and self.vault.block < deadline(now):
-                    if now > sent:  # beside the search, which can run past the deadline
+            try:
+                while not self.args.rounds or count < self.args.rounds:
+                    if clock.done():
+                        clock.result()
+                    now = round_of(self.vault.block)
+                    if now > sent and self.vault.block < settle_at(now):  # beside the search, which can run past the deadline
                         sending, sent = asyncio.create_task(self.hand_in(now)), now
-                    try:
-                        await self.play(net, now)
-                        last, count = now, count + 1
-                    except OSError as err:
-                        log.warning("validator records not reachable: %s", err)
-                if sending and sending.done() and sending.exception():
-                    log.warning("handing in failed: %s", sending.exception())
-                    sending = None
-                await asyncio.sleep(1)
-            await net.wait_for_block(start(last + 1))  # keep serving until the round is settled
-            clock.cancel()
+                    if now > last and self.vault.block < deadline(now):
+                        try:
+                            await self.play(net, now)
+                            last, count = now, count + 1
+                        except OSError as err:
+                            log.warning("validator records not reachable: %s", err)
+                    if sending and sending.done() and sending.exception():
+                        log.warning("handing in failed: %s", sending.exception())
+                        sending = None
+                    await asyncio.sleep(1)
+                await net.wait_for_block(start(last + 1))  # keep serving until the round is settled
+            finally:
+                clock.cancel()
+                if sending:
+                    sending.cancel()
+
+    async def keep_going(self) -> None:
+        """A dropped connection or a sleeping laptop must not end the miner."""
+        while True:
+            try:
+                return await self.run()
+            except Exception as err:  # the chain library raises many kinds
+                if self.args.rounds:
+                    raise
+                log.warning("connection lost (%s: %s), trying again in 15 seconds", type(err).__name__, str(err)[:200])
+                await asyncio.sleep(15)
 
 
 def main() -> None:
@@ -225,7 +263,7 @@ def main() -> None:
     miner = Miner(args)
     if args.ip:
         serve(miner.vault, args.port)
-    asyncio.run(miner.run())
+    asyncio.run(miner.keep_going())
 
 
 if __name__ == "__main__":

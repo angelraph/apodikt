@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
@@ -41,8 +42,10 @@ def worth(task_id: str) -> int:
 
 def download() -> None:
     """Get every source before the first round, so a slow website cannot cost an answer."""
-    for e in entries().values():
-        fetch(e["address"], e["contract"], e["sha256"])
+    sources = {(e["address"], e["contract"], e["sha256"]) for e in entries().values()}
+    with ThreadPoolExecutor(8) as pool:
+        for _ in pool.map(lambda s: fetch(*s), sorted(sources)):
+            pass
 
 
 @lru_cache(maxsize=16)  # a round needs six; keeping them all slowly fills a small server

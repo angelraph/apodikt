@@ -38,8 +38,9 @@ from bittensor.keyfiles import Keypair  # noqa: E402
 
 import corpus  # noqa: E402
 from apodikt import certificate, chain, ledger, score  # noqa: E402
+from apodikt.history import published  # noqa: E402
 from apodikt.params import deadline, round_of, start  # noqa: E402
-from neurons.miner import Vault, published_rounds, serve  # noqa: E402
+from neurons.miner import Vault, serve  # noqa: E402
 
 RECORDS = "http://127.0.0.1:8190"
 HERE = "127.0.0.2"  # this machine too; the chain refuses 127.0.0.1
@@ -113,7 +114,7 @@ async def cheat(net, netuid: int, wallets: dict, folder: Path, rounds: int) -> N
             await asyncio.sleep(1)
             continue
         last, played = now, played + 1
-        history = [r for r in await asyncio.to_thread(published_rounds, RECORDS) if r["round"] < now]
+        history = [r for r in await asyncio.to_thread(published, RECORDS) if r["round"] < now]
         tasks = ledger.plan(corpus.at(now)[0], history, await chain.block_hash(net, start(now)))
         me = wallets["forger"].hotkey.ss58_address
         fakes, copies = {}, {}
@@ -166,7 +167,7 @@ async def main(args) -> None:
                                       "--port", "8190", "--allow-private", "--rounds", str(args.rounds)], cwd=ROOT, stderr=logs[0], stdout=logs[0])
         for _ in range(60):  # it serves its records once it has the contracts
             try:
-                await asyncio.to_thread(published_rounds, RECORDS)
+                await asyncio.to_thread(published, RECORDS)
                 break
             except OSError:
                 await asyncio.sleep(2)

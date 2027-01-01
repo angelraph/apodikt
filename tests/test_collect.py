@@ -88,3 +88,36 @@ def test_a_miner_without_a_port_hands_in_after_the_deadline(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_a_restarted_miner_keeps_the_answers_it_sealed(tmp_path):
+    m = Miner.__new__(Miner)
+    m.hotkey, m.known, m.vault = ME, {}, Vault(tmp_path)
+    m.vault.put(7, 0, CERT)
+    m.vault.put(7, 1, CERT)                          # a different rule sits in this slot
+    m.vault.path(7, 2).write_text('{"task": "t')     # the computer went off while writing
+    assert m.kept(7, ["t1", "t2", "t3"]) == {0: SEAL.commitment}
+    assert m.known == {"t1": CERT}
+    assert m.kept(8, ["t1"]) == {}
+
+
+def test_a_lost_connection_does_not_end_the_miner(monkeypatch):
+    import asyncio
+
+    from neurons import miner
+
+    m, tries = Miner.__new__(Miner), []
+    m.args = SimpleNamespace(rounds=0)
+
+    async def run():
+        tries.append(1)
+        if len(tries) < 3:
+            raise ConnectionError("gone")
+
+    async def at_once(seconds):
+        pass
+
+    m.run = run
+    monkeypatch.setattr(miner.asyncio, "sleep", at_once)
+    asyncio.run(m.keep_going())
+    assert len(tries) == 3

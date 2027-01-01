@@ -28,9 +28,10 @@ import bittensor as bt
 
 import corpus
 from apodikt import certificate, chain, ledger, score
+from apodikt.history import published
 from apodikt.params import checker, deadline, round_of, start
 
-from .miner import Vault, published_rounds, serve
+from .miner import Vault, serve
 
 log = logging.getLogger("attack")
 KEEP = 2000  # rounds kept in the diary
@@ -192,7 +193,7 @@ async def run(args) -> None:
                 await asyncio.sleep(5)
                 continue
             try:
-                history = [r for r in await asyncio.to_thread(published_rounds, args.validator) if r["round"] < now]
+                history = [r for r in await asyncio.to_thread(published, args.validator) if r["round"] < now]
             except OSError as err:
                 log.warning("validator records not reachable: %s", err)
                 await asyncio.sleep(15)

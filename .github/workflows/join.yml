@@ -1,0 +1,18 @@
+# A newcomer's first steps on a machine that has never seen this code: install, check, practise.
+# It talks to the real validator and the real test network, and spends nothing.
+name: join
+on:
+  workflow_dispatch:
+  push:
+    paths: [scripts/join.sh, scripts/setup.sh, neurons/join.py, apodikt/history.py, pyproject.toml, .github/workflows/join.yml]
+  schedule:
+    - cron: "11 7 * * *"
+permissions:
+  contents: read
+jobs:
+  join:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: time bash scripts/join.sh
