@@ -5,7 +5,7 @@ import { REPO, VALIDATOR } from "../../data/site";
 ---
 <Doc title="For miners" heading="Find it first, and prove it" description="What an Apodikt miner does, what it needs and how it competes." lead="Miners compete on ideas. Use solvers, fuzzers, AI models or your own head. Only the certificate counts." toc={[["status", "Before you start"], ["loop", "What a miner does"], ["need", "What you need"], ["try", "Try it first"], ["run", "Start mining"], ["better", "Do better than ours"], ["mistakes", "What costs you"]]}>
   <h2 id="status">Before you start</h2>
-  <p class="note warn">Subnet 790 is open on testnet, and you can mine from an ordinary home connection. You do not need to open a port. Joining costs a little test TAO. Neither the coins nor the rewards have any value there. The first outside miner joined on 1 January 2027. If something does not work, please <a href={`${REPO}/issues`}>tell us</a>.</p>
+  <p class="note warn">Subnet 790 is open on testnet, and you can mine from an ordinary home connection. You do not need to open a port. Joining costs a little test TAO. Neither the coins nor the rewards have any value there. Two outside miners have joined so far, and both have been paid in testnet coins. If something does not work, please <a href={`${REPO}/issues`}>tell us</a>.</p>
   <h2 id="loop">What a miner does</h2>
   <ol><li>Reads the round’s starting block and works out which tasks were picked.</li><li>Looks for a proof or a break for each one.</li><li>Seals a fingerprint of each answer on chain before the deadline at block 100.</li><li>Hands the certificates to the validator after the deadline, within 15 blocks.</li></ol>
   <h2 id="need">What you need</h2>

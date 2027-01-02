@@ -31,7 +31,7 @@ const parts = [["Works today", done, "done"], ["In progress", now, "now"], ["Pla
 <Base title="Status and roadmap" description="What works on Apodikt today, what is in progress and what is planned.">
   <div class="wrap">
     <header class="page-head"><h1>What works, and what does not yet</h1><p class="lead">Last updated {STATUS_DATE}.</p></header>
-    <p class="note warn" style="margin-bottom:48px"><strong>Apodikt runs on testnet as subnet {NETUID}.</strong> We operate both validators and every miner except one, all on one server that stays on. The outside miner belongs to the builder of <a href="https://github.com/fexx301/quench">Quench</a>. It joined on 1 January 2027 as an open swap: we run a miner on their subnet too. Testnet coins have no value, and there is no Apodikt token to buy. Anyone offering you an Apodikt token is not us.</p>
+    <p class="note warn" style="margin-bottom:48px"><strong>Apodikt runs on testnet as subnet {NETUID}.</strong> We operate both validators and every miner except two, all on one server that stays on. The outside miners belong to the builders of <a href="https://github.com/fexx301/quench">Quench</a> and <a href="https://github.com/AncungAulia/assay">Assay</a>. They joined on 1 and 2 January 2027 as open swaps: our miners run on their subnets too. Testnet coins have no value, and there is no Apodikt token to buy. Anyone offering you an Apodikt token is not us.</p>
     {parts.map(([name, items, k]) => <section class="stage"><h2><i class={k}></i>{name}</h2><dl>{items.map(([t, d, link]) => <div><dt>{t}</dt><dd>{d}{link && <> <a href={link}>See it</a></>}</dd></div>)}</dl></section>)}
   </div>
 </Base>

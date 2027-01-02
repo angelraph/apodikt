@@ -91,7 +91,7 @@ Counted on 30 December 2026, after round 58,476. You can check every line withou
 | **Three famous token bugs** broken, fixed and proven | [bZx, BeautyChain and SmartMesh](https://apodikt.vercel.app/hacks), and [their code](examples/bugs) |
 | Cheats earned nothing on a private chain before launch | [Two recorded rounds](evidence/devnet-2026-12-25/README.md) |
 
-**What we have not shown yet.** The first outside miner joined on 1 January 2027. It belongs to Fexx, who builds [Quench](https://github.com/fexx301/quench), and it is a swap: we run a miner on Quench in return. In round 58,609 it settled two rules that our own miner had no answer for. Every other miner and both validators are ours, and nobody has paid us. Many rounds end with no answer, because some rules still beat our miner.
+**What we have not shown yet.** Two outside miners have joined, and both are swaps. Fexx, who builds [Quench](https://github.com/fexx301/quench), joined on 1 January 2027, and we run a miner on Quench in return. In round 58,609 their miner settled two rules that our own had no answer for. Aulia, who builds [Assay](https://github.com/AncungAulia/assay), joined on 2 January, and our miner runs on Assay. Theirs was first paid in round 58,626, for breaking a rule that nobody else settled. Every other miner and both validators are ours, and nobody has paid us. Many rounds end with no answer, because some rules still beat our miner.
 
 ## Try it
 
